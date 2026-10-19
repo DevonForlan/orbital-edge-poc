@@ -51,5 +51,6 @@ Dependencies are written in each Issue ("Depends on #n"); work starts only when 
 ## 5. Safety rules
 
 * `main` is protected as far as the GitHub plan allows (see `DEVELOPMENT_STATUS.md` → GitHub Collaboration Setup). Where protection cannot be enforced technically, the rule "no direct push to main" is procedural and binding.
+* **Verified 2026-10-19:** on the current plan (GitHub Free, private repository) branch protection and rulesets are **not available** (API: HTTP 403 "Upgrade to GitHub Pro or make this repository public"). The repository stays private; protection of `main` is procedural. Repository settings that *are* applied: squash merge only, delete branch on merge.
 * No force push, no history rewrite, no change of repository visibility.
 * CI must not call external services with secrets and must not send webhooks outside the runner.
