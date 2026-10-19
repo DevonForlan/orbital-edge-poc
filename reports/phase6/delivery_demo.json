@@ -1,0 +1,35 @@
+{
+  "acknowledged": 59,
+  "attempts_total": 62,
+  "audit_chain": {
+    "entries": 537,
+    "head_hash": "07304f972ad838bb09fa03c64d01227dd9a2eb97092cceb59475e1d7e97b479a",
+    "valid": true
+  },
+  "dataset": {
+    "data_origin": "public_dataset",
+    "file": "subset_italy_20261014.csv",
+    "provider": "NASA FIRMS (LANCE)",
+    "sha256": "50c705eb29963b2b4b7ffa6475a5695574e1571ccba92a9a9c81c35754dbae87"
+  },
+  "deliveries": 59,
+  "delivery_status": {
+    "delivered": 59
+  },
+  "dispatch_rounds": 2,
+  "event_states_after_ack": {
+    "acknowledged": 59
+  },
+  "events_ingested": 59,
+  "events_rejected": 0,
+  "kind": "phase6_delivery_demo",
+  "measurement": "local wall-clock demo on loopback; not a performance claim about any real system",
+  "receiver_stats": {
+    "accepted": 59,
+    "duplicates": 0,
+    "rejected_signature": 0,
+    "requests": 62,
+    "scripted_errors": 3
+  },
+  "wall_clock_s": 2.21
+}

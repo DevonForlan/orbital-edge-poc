@@ -1,0 +1,34 @@
+{
+  "adapter_errors": 0,
+  "baseline_level": "L1_controlled_simulation",
+  "code_sha256": "c1089071455a84f1ecad08a4642e3a6494ec6be925ce4ab9a3f2b463de0aa558",
+  "code_version": "0.1.0",
+  "data_origins": {
+    "synthetic": 600
+  },
+  "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+  "epoch": "2026-01-01T00:00:00+00:00",
+  "events_accepted": 600,
+  "events_rejected": 0,
+  "input_fingerprint_sha256": "413d27700795ad9aef831da925040a5691e512e8553525ea086625a97b5be334",
+  "measurement": "simulated",
+  "parameter_origin": "controlled_assumption",
+  "platform_family": "Windows",
+  "policies": [
+    "fifo",
+    "priority_only",
+    "orbital_edge"
+  ],
+  "priority_policy": "wildfire-priority@0.1.0",
+  "python": "3.13",
+  "run_id": "run-31399a6d0af6",
+  "scenario_id": "S04_sla_conflict",
+  "scenario_sha256": "c31775700cd96bc0b5de268f785cb0daf8f53a680af63a01275448e46cc29def",
+  "seed": 20261014,
+  "sla_feasibility_by_contact_plan": {
+    "feasible_by_contact_plan": 355,
+    "infeasible_capacity_before_deadline": 5,
+    "infeasible_no_contact_before_deadline": 240
+  },
+  "title": "SLA conflict: more urgent events than capacity before their deadlines"
+}

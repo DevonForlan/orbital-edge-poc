@@ -1,0 +1,508 @@
+{
+  "$defs": {
+    "CategoricalConfidence": {
+      "additionalProperties": false,
+      "properties": {
+        "is_probability": {
+          "const": false,
+          "default": false,
+          "title": "Is Probability",
+          "type": "boolean"
+        },
+        "scheme": {
+          "const": "categorical_low_nominal_high",
+          "default": "categorical_low_nominal_high",
+          "title": "Scheme",
+          "type": "string"
+        },
+        "source_field": {
+          "default": "confidence",
+          "title": "Source Field",
+          "type": "string"
+        },
+        "source_value": {
+          "description": "Verbatim code from the source, e.g. 'n'.",
+          "title": "Source Value",
+          "type": "string"
+        },
+        "value": {
+          "enum": [
+            "low",
+            "nominal",
+            "high"
+          ],
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "source_value"
+      ],
+      "title": "CategoricalConfidence",
+      "type": "object"
+    },
+    "DataOrigin": {
+      "enum": [
+        "public_dataset",
+        "synthetic",
+        "partner_provided"
+      ],
+      "title": "DataOrigin",
+      "type": "string"
+    },
+    "DetectionAttributes": {
+      "additionalProperties": false,
+      "properties": {
+        "brightness_field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source field used for brightness_k.",
+          "title": "Brightness Field"
+        },
+        "brightness_k": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Primary brightness temperature, K.",
+          "title": "Brightness K"
+        },
+        "day_night": {
+          "anyOf": [
+            {
+              "enum": [
+                "day",
+                "night"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Day Night"
+        },
+        "frp_mw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fire radiative power, MW, as stated by source.",
+          "title": "Frp Mw"
+        },
+        "instrument": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instrument"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Platform"
+        }
+      },
+      "title": "DetectionAttributes",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "kind": {
+          "enum": [
+            "source_record",
+            "image_chip",
+            "product_granule",
+            "documentation",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Type"
+        },
+        "retrievable": {
+          "description": "False if the reference is descriptive only (e.g. not downloaded).",
+          "title": "Retrievable",
+          "type": "boolean"
+        },
+        "uri": {
+          "minLength": 1,
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "uri",
+        "retrievable"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "NoConfidence": {
+      "additionalProperties": false,
+      "properties": {
+        "scheme": {
+          "const": "not_provided",
+          "default": "not_provided",
+          "title": "Scheme",
+          "type": "string"
+        }
+      },
+      "title": "NoConfidence",
+      "type": "object"
+    },
+    "PercentConfidence": {
+      "additionalProperties": false,
+      "properties": {
+        "is_probability": {
+          "const": false,
+          "default": false,
+          "title": "Is Probability",
+          "type": "boolean"
+        },
+        "scheme": {
+          "const": "percent_0_100",
+          "default": "percent_0_100",
+          "title": "Scheme",
+          "type": "string"
+        },
+        "source_field": {
+          "default": "confidence",
+          "title": "Source Field",
+          "type": "string"
+        },
+        "source_value": {
+          "title": "Source Value",
+          "type": "string"
+        },
+        "value": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "source_value"
+      ],
+      "title": "PercentConfidence",
+      "type": "object"
+    },
+    "ProbabilityConfidence": {
+      "additionalProperties": false,
+      "description": "Only for sources that document a calibrated probability.",
+      "properties": {
+        "calibration_reference": {
+          "minLength": 1,
+          "title": "Calibration Reference",
+          "type": "string"
+        },
+        "is_probability": {
+          "const": true,
+          "default": true,
+          "title": "Is Probability",
+          "type": "boolean"
+        },
+        "scheme": {
+          "const": "calibrated_probability",
+          "default": "calibrated_probability",
+          "title": "Scheme",
+          "type": "string"
+        },
+        "source_field": {
+          "default": "confidence",
+          "title": "Source Field",
+          "type": "string"
+        },
+        "source_value": {
+          "title": "Source Value",
+          "type": "string"
+        },
+        "value": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "source_value",
+        "calibration_reference"
+      ],
+      "title": "ProbabilityConfidence",
+      "type": "object"
+    },
+    "SourceNative": {
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Attributes",
+          "type": "object"
+        },
+        "record_format": {
+          "description": "e.g. 'firms_viirs_csv' or 'synthetic_detection'",
+          "title": "Record Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_format",
+        "attributes"
+      ],
+      "title": "SourceNative",
+      "type": "object"
+    },
+    "SourceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "data_origin": {
+          "$ref": "#/$defs/DataOrigin"
+        },
+        "dataset": {
+          "description": "e.g. 'VIIRS_NOAA20_NRT'",
+          "minLength": 1,
+          "title": "Dataset",
+          "type": "string"
+        },
+        "license_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Note"
+        },
+        "product_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Verbatim version string from the source.",
+          "title": "Product Version"
+        },
+        "provider": {
+          "description": "e.g. 'NASA FIRMS' or 'orbital_edge.synthetic'",
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "record_key": {
+          "description": "Deterministic key of the source record.",
+          "minLength": 1,
+          "title": "Record Key",
+          "type": "string"
+        },
+        "retrieval_uri": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieval Uri"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        }
+      },
+      "required": [
+        "provider",
+        "dataset",
+        "record_key",
+        "data_origin"
+      ],
+      "title": "SourceReference",
+      "type": "object"
+    }
+  },
+  "$id": "urn:orbital-edge:schema:detection_input.v0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What an external detection source hands to Orbital Edge (via an adapter).",
+  "properties": {
+    "attributes": {
+      "$ref": "#/$defs/DetectionAttributes",
+      "default": {
+        "brightness_field": null,
+        "brightness_k": null,
+        "day_night": null,
+        "frp_mw": null,
+        "instrument": null,
+        "platform": null
+      }
+    },
+    "confidence": {
+      "discriminator": {
+        "mapping": {
+          "calibrated_probability": "#/$defs/ProbabilityConfidence",
+          "categorical_low_nominal_high": "#/$defs/CategoricalConfidence",
+          "not_provided": "#/$defs/NoConfidence",
+          "percent_0_100": "#/$defs/PercentConfidence"
+        },
+        "propertyName": "scheme"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CategoricalConfidence"
+        },
+        {
+          "$ref": "#/$defs/PercentConfidence"
+        },
+        {
+          "$ref": "#/$defs/ProbabilityConfidence"
+        },
+        {
+          "$ref": "#/$defs/NoConfidence"
+        }
+      ],
+      "title": "Confidence"
+    },
+    "detection_method_note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detection Method Note"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "latitude": {
+      "title": "Latitude",
+      "type": "number"
+    },
+    "longitude": {
+      "title": "Longitude",
+      "type": "number"
+    },
+    "observation_time": {
+      "format": "date-time",
+      "title": "Observation Time",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceReference"
+    },
+    "source_native": {
+      "$ref": "#/$defs/SourceNative"
+    }
+  },
+  "required": [
+    "source",
+    "source_native",
+    "observation_time",
+    "longitude",
+    "latitude",
+    "confidence"
+  ],
+  "title": "DetectionInput",
+  "type": "object"
+}

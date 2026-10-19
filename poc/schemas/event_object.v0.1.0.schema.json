@@ -1,0 +1,1133 @@
+{
+  "$defs": {
+    "CategoricalConfidence": {
+      "additionalProperties": false,
+      "properties": {
+        "is_probability": {
+          "const": false,
+          "default": false,
+          "title": "Is Probability",
+          "type": "boolean"
+        },
+        "scheme": {
+          "const": "categorical_low_nominal_high",
+          "default": "categorical_low_nominal_high",
+          "title": "Scheme",
+          "type": "string"
+        },
+        "source_field": {
+          "default": "confidence",
+          "title": "Source Field",
+          "type": "string"
+        },
+        "source_value": {
+          "description": "Verbatim code from the source, e.g. 'n'.",
+          "title": "Source Value",
+          "type": "string"
+        },
+        "value": {
+          "enum": [
+            "low",
+            "nominal",
+            "high"
+          ],
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "source_value"
+      ],
+      "title": "CategoricalConfidence",
+      "type": "object"
+    },
+    "DataOrigin": {
+      "enum": [
+        "public_dataset",
+        "synthetic",
+        "partner_provided"
+      ],
+      "title": "DataOrigin",
+      "type": "string"
+    },
+    "DeliveryMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "channel": {
+          "default": "simulated_link",
+          "enum": [
+            "simulated_link",
+            "api_pull",
+            "webhook"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "partial_interruptions": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Partial Interruptions",
+          "type": "integer"
+        },
+        "serialized_size_bytes": {
+          "minimum": 0,
+          "title": "Serialized Size Bytes",
+          "type": "integer"
+        },
+        "size_basis": {
+          "const": "canonical_json_utf8",
+          "default": "canonical_json_utf8",
+          "title": "Size Basis",
+          "type": "string"
+        },
+        "webhook_attempts": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Webhook Attempts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "serialized_size_bytes"
+      ],
+      "title": "DeliveryMetadata",
+      "type": "object"
+    },
+    "Derived": {
+      "additionalProperties": false,
+      "properties": {
+        "event_type": {
+          "const": "wildfire.potential_fire",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority"
+        },
+        "routing": {
+          "$ref": "#/$defs/Routing"
+        },
+        "sla": {
+          "$ref": "#/$defs/Sla"
+        }
+      },
+      "required": [
+        "event_type",
+        "priority",
+        "sla",
+        "routing"
+      ],
+      "title": "Derived",
+      "type": "object"
+    },
+    "DetectionAttributes": {
+      "additionalProperties": false,
+      "properties": {
+        "brightness_field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source field used for brightness_k.",
+          "title": "Brightness Field"
+        },
+        "brightness_k": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Primary brightness temperature, K.",
+          "title": "Brightness K"
+        },
+        "day_night": {
+          "anyOf": [
+            {
+              "enum": [
+                "day",
+                "night"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Day Night"
+        },
+        "frp_mw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fire radiative power, MW, as stated by source.",
+          "title": "Frp Mw"
+        },
+        "instrument": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instrument"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Platform"
+        }
+      },
+      "title": "DetectionAttributes",
+      "type": "object"
+    },
+    "EventTimestamps": {
+      "additionalProperties": false,
+      "description": "All time points of the event. See spec/05_METRICS_DEFINITION.md for which\nmetric uses which pair.",
+      "properties": {
+        "acknowledgment_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "delivery_completion_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ingestion_time": {
+          "$ref": "#/$defs/Timestamp",
+          "description": "When Orbital Edge created the Event Object."
+        },
+        "observation_time": {
+          "$ref": "#/$defs/Timestamp",
+          "description": "Sensor acquisition time as stated by the source."
+        },
+        "queue_entry_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scheduled_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Start of the first transmission attempt."
+        },
+        "simulated_availability_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Simulation only: when the detection is assumed to become available to Orbital Edge. A CONTROLLED_ASSUMPTION, never an observed onboard availability time."
+        },
+        "source_publication_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the provider published the record. Usually unknown for FIRMS rows."
+        },
+        "workflow_entry_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "observation_time",
+        "ingestion_time"
+      ],
+      "title": "EventTimestamps",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "kind": {
+          "enum": [
+            "source_record",
+            "image_chip",
+            "product_granule",
+            "documentation",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Type"
+        },
+        "retrievable": {
+          "description": "False if the reference is descriptive only (e.g. not downloaded).",
+          "title": "Retrievable",
+          "type": "boolean"
+        },
+        "uri": {
+          "minLength": 1,
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "uri",
+        "retrievable"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "Integrity": {
+      "additionalProperties": false,
+      "properties": {
+        "canonicalization": {
+          "const": "oe-c14n-v1",
+          "default": "oe-c14n-v1",
+          "description": "JSON with sorted keys, compact separators, UTF-8, no NaN. Not RFC 8785 certified.",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "core_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Core Sha256",
+          "type": "string"
+        },
+        "covered_sections": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Covered Sections",
+          "type": "array"
+        }
+      },
+      "required": [
+        "covered_sections",
+        "core_sha256"
+      ],
+      "title": "Integrity",
+      "type": "object"
+    },
+    "Lifecycle": {
+      "additionalProperties": false,
+      "properties": {
+        "history": {
+          "items": {
+            "$ref": "#/$defs/LifecycleTransition"
+          },
+          "minItems": 1,
+          "title": "History",
+          "type": "array"
+        },
+        "state": {
+          "$ref": "#/$defs/LifecycleState"
+        }
+      },
+      "required": [
+        "state",
+        "history"
+      ],
+      "title": "Lifecycle",
+      "type": "object"
+    },
+    "LifecycleState": {
+      "enum": [
+        "created",
+        "validated",
+        "prioritized",
+        "queued",
+        "transmitting",
+        "delivered",
+        "workflow_entered",
+        "acknowledged",
+        "rejected",
+        "failed",
+        "expired",
+        "undelivered_at_horizon"
+      ],
+      "title": "LifecycleState",
+      "type": "string"
+    },
+    "LifecycleTransition": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "state": {
+          "$ref": "#/$defs/LifecycleState"
+        }
+      },
+      "required": [
+        "state",
+        "at"
+      ],
+      "title": "LifecycleTransition",
+      "type": "object"
+    },
+    "NoConfidence": {
+      "additionalProperties": false,
+      "properties": {
+        "scheme": {
+          "const": "not_provided",
+          "default": "not_provided",
+          "title": "Scheme",
+          "type": "string"
+        }
+      },
+      "title": "NoConfidence",
+      "type": "object"
+    },
+    "Normalized": {
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {
+          "$ref": "#/$defs/DetectionAttributes"
+        },
+        "confidence": {
+          "discriminator": {
+            "mapping": {
+              "calibrated_probability": "#/$defs/ProbabilityConfidence",
+              "categorical_low_nominal_high": "#/$defs/CategoricalConfidence",
+              "not_provided": "#/$defs/NoConfidence",
+              "percent_0_100": "#/$defs/PercentConfidence"
+            },
+            "propertyName": "scheme"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CategoricalConfidence"
+            },
+            {
+              "$ref": "#/$defs/PercentConfidence"
+            },
+            {
+              "$ref": "#/$defs/ProbabilityConfidence"
+            },
+            {
+              "$ref": "#/$defs/NoConfidence"
+            }
+          ],
+          "title": "Confidence"
+        },
+        "detection_type": {
+          "const": "thermal_anomaly_hotspot",
+          "title": "Detection Type",
+          "type": "string"
+        },
+        "geometry": {
+          "$ref": "#/$defs/PointGeometry"
+        }
+      },
+      "required": [
+        "detection_type",
+        "geometry",
+        "confidence",
+        "attributes"
+      ],
+      "title": "Normalized",
+      "type": "object"
+    },
+    "PercentConfidence": {
+      "additionalProperties": false,
+      "properties": {
+        "is_probability": {
+          "const": false,
+          "default": false,
+          "title": "Is Probability",
+          "type": "boolean"
+        },
+        "scheme": {
+          "const": "percent_0_100",
+          "default": "percent_0_100",
+          "title": "Scheme",
+          "type": "string"
+        },
+        "source_field": {
+          "default": "confidence",
+          "title": "Source Field",
+          "type": "string"
+        },
+        "source_value": {
+          "title": "Source Value",
+          "type": "string"
+        },
+        "value": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "source_value"
+      ],
+      "title": "PercentConfidence",
+      "type": "object"
+    },
+    "PointGeometry": {
+      "additionalProperties": false,
+      "description": "GeoJSON (RFC 7946) Point: coordinates are [longitude, latitude], WGS 84.",
+      "properties": {
+        "coordinates": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Coordinates",
+          "type": "array"
+        },
+        "type": {
+          "const": "Point",
+          "default": "Point",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates"
+      ],
+      "title": "PointGeometry",
+      "type": "object"
+    },
+    "Priority": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "level": {
+          "description": "1 is most urgent.",
+          "maximum": 9,
+          "minimum": 1,
+          "title": "Level",
+          "type": "integer"
+        },
+        "policy_id": {
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "policy_version": {
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Reason Codes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "level",
+        "label",
+        "policy_id",
+        "policy_version",
+        "reason_codes"
+      ],
+      "title": "Priority",
+      "type": "object"
+    },
+    "ProbabilityConfidence": {
+      "additionalProperties": false,
+      "description": "Only for sources that document a calibrated probability.",
+      "properties": {
+        "calibration_reference": {
+          "minLength": 1,
+          "title": "Calibration Reference",
+          "type": "string"
+        },
+        "is_probability": {
+          "const": true,
+          "default": true,
+          "title": "Is Probability",
+          "type": "boolean"
+        },
+        "scheme": {
+          "const": "calibrated_probability",
+          "default": "calibrated_probability",
+          "title": "Scheme",
+          "type": "string"
+        },
+        "source_field": {
+          "default": "confidence",
+          "title": "Source Field",
+          "type": "string"
+        },
+        "source_value": {
+          "title": "Source Value",
+          "type": "string"
+        },
+        "value": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "source_value",
+        "calibration_reference"
+      ],
+      "title": "ProbabilityConfidence",
+      "type": "object"
+    },
+    "ProcessingStep": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "agent_version": {
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "parameters_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. 'wildfire-priority@0.1.0'",
+          "title": "Parameters Ref"
+        },
+        "step": {
+          "enum": [
+            "ingest",
+            "normalize",
+            "validate",
+            "prioritize",
+            "route",
+            "serialize"
+          ],
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "agent",
+        "agent_version",
+        "at"
+      ],
+      "title": "ProcessingStep",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "detection_method_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the source says produced the detection; not asserted by Orbital Edge.",
+          "title": "Detection Method Note"
+        },
+        "processing": {
+          "items": {
+            "$ref": "#/$defs/ProcessingStep"
+          },
+          "minItems": 1,
+          "title": "Processing",
+          "type": "array"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceReference"
+        },
+        "source_record_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Record Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "source_record_sha256",
+        "processing"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Routing": {
+      "additionalProperties": false,
+      "properties": {
+        "recipients": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Recipients",
+          "type": "array"
+        },
+        "rule_codes": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Rule Codes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "recipients",
+        "rule_codes"
+      ],
+      "title": "Routing",
+      "type": "object"
+    },
+    "SimulationContext": {
+      "additionalProperties": false,
+      "properties": {
+        "availability_offset_s": {
+          "description": "CONTROLLED_ASSUMPTION: availability = observation + offset.",
+          "minimum": 0,
+          "title": "Availability Offset S",
+          "type": "integer"
+        },
+        "inline_evidence_bytes": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Inline Evidence Bytes",
+          "type": "integer"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "scenario_id": {
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "simulation_only": {
+          "const": true,
+          "default": true,
+          "title": "Simulation Only",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "availability_offset_s"
+      ],
+      "title": "SimulationContext",
+      "type": "object"
+    },
+    "Sla": {
+      "additionalProperties": false,
+      "properties": {
+        "deadline": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "feasibility": {
+          "$ref": "#/$defs/SlaFeasibility",
+          "default": "unchecked"
+        },
+        "nature": {
+          "const": "controlled_simulation_target",
+          "default": "controlled_simulation_target",
+          "description": "SLA values are simulation targets, not customer contract terms.",
+          "title": "Nature",
+          "type": "string"
+        },
+        "reference_time": {
+          "enum": [
+            "simulated_availability_time",
+            "ingestion_time"
+          ],
+          "title": "Reference Time",
+          "type": "string"
+        },
+        "sla_class": {
+          "title": "Sla Class",
+          "type": "string"
+        },
+        "target_latency_s": {
+          "exclusiveMinimum": 0,
+          "title": "Target Latency S",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sla_class",
+        "target_latency_s",
+        "reference_time",
+        "deadline"
+      ],
+      "title": "Sla",
+      "type": "object"
+    },
+    "SlaFeasibility": {
+      "enum": [
+        "unchecked",
+        "feasible_by_contact_plan",
+        "infeasible_no_contact_before_deadline",
+        "infeasible_capacity_before_deadline"
+      ],
+      "title": "SlaFeasibility",
+      "type": "string"
+    },
+    "SourceNative": {
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Attributes",
+          "type": "object"
+        },
+        "record_format": {
+          "description": "e.g. 'firms_viirs_csv' or 'synthetic_detection'",
+          "title": "Record Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_format",
+        "attributes"
+      ],
+      "title": "SourceNative",
+      "type": "object"
+    },
+    "SourceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "data_origin": {
+          "$ref": "#/$defs/DataOrigin"
+        },
+        "dataset": {
+          "description": "e.g. 'VIIRS_NOAA20_NRT'",
+          "minLength": 1,
+          "title": "Dataset",
+          "type": "string"
+        },
+        "license_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Note"
+        },
+        "product_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Verbatim version string from the source.",
+          "title": "Product Version"
+        },
+        "provider": {
+          "description": "e.g. 'NASA FIRMS' or 'orbital_edge.synthetic'",
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "record_key": {
+          "description": "Deterministic key of the source record.",
+          "minLength": 1,
+          "title": "Record Key",
+          "type": "string"
+        },
+        "retrieval_uri": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieval Uri"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        }
+      },
+      "required": [
+        "provider",
+        "dataset",
+        "record_key",
+        "data_origin"
+      ],
+      "title": "SourceReference",
+      "type": "object"
+    },
+    "TimeBasis": {
+      "enum": [
+        "source",
+        "wall_clock",
+        "simulated"
+      ],
+      "title": "TimeBasis",
+      "type": "string"
+    },
+    "Timestamp": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "basis": {
+          "$ref": "#/$defs/TimeBasis"
+        }
+      },
+      "required": [
+        "at",
+        "basis"
+      ],
+      "title": "Timestamp",
+      "type": "object"
+    }
+  },
+  "$id": "urn:orbital-edge:schema:event_object.v0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "delivery": {
+      "$ref": "#/$defs/DeliveryMetadata"
+    },
+    "derived": {
+      "$ref": "#/$defs/Derived"
+    },
+    "event_id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "integrity": {
+      "$ref": "#/$defs/Integrity"
+    },
+    "lifecycle": {
+      "$ref": "#/$defs/Lifecycle"
+    },
+    "normalized": {
+      "$ref": "#/$defs/Normalized"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "simulation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SimulationContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source_native": {
+      "$ref": "#/$defs/SourceNative"
+    },
+    "timestamps": {
+      "$ref": "#/$defs/EventTimestamps"
+    },
+    "trace_id": {
+      "description": "W3C trace-context compatible length.",
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Trace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "trace_id",
+    "timestamps",
+    "source_native",
+    "normalized",
+    "derived",
+    "evidence",
+    "provenance",
+    "delivery",
+    "lifecycle",
+    "integrity"
+  ],
+  "title": "EventObject",
+  "type": "object"
+}

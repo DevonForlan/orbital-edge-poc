@@ -1,0 +1,1205 @@
+{
+  "fifo": {
+    "metrics": {
+      "by_level": {
+        "1": {
+          "contention_wait_s": {
+            "max": 243.231,
+            "mean": 96.74709999999996,
+            "n": 10,
+            "p50": 45.5780000000002,
+            "p95": 243.231
+          },
+          "deadline_misses": {
+            "late_delivered": 6,
+            "undelivered": 0
+          },
+          "delivered": 10,
+          "delivery_latency_s": {
+            "max": 5047.797,
+            "mean": 1846.6197,
+            "n": 10,
+            "p50": 1171.512,
+            "p95": 5047.797
+          },
+          "events": 10,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5027.436,
+            "mean": 1826.2786,
+            "n": 10,
+            "p50": 1151.166,
+            "p95": 5027.436
+          },
+          "queue_wait_s": {
+            "max": 5027.436,
+            "mean": 1826.2786,
+            "n": 10,
+            "p50": 1151.166,
+            "p95": 5027.436
+          },
+          "sla": {
+            "met": 4,
+            "missed": 6,
+            "n": 10,
+            "rate": 0.4
+          },
+          "sla_feasible_only": {
+            "met": 4,
+            "missed": 0,
+            "n": 4,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5049.797,
+            "mean": 2160.084125,
+            "n": 8,
+            "p50": 1727.868,
+            "p95": 5049.797
+          }
+        },
+        "2": {
+          "contention_wait_s": {
+            "max": 223.05000000000018,
+            "mean": 78.56150000000005,
+            "n": 16,
+            "p50": 81.07100000000037,
+            "p95": 223.05000000000018
+          },
+          "deadline_misses": {
+            "late_delivered": 4,
+            "undelivered": 0
+          },
+          "delivered": 16,
+          "delivery_latency_s": {
+            "max": 5048.765,
+            "mean": 2499.226375,
+            "n": 16,
+            "p50": 2181.079,
+            "p95": 5048.765
+          },
+          "events": 16,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5028.474,
+            "mean": 2478.9404375,
+            "n": 16,
+            "p50": 2160.799,
+            "p95": 5028.474
+          },
+          "queue_wait_s": {
+            "max": 5028.474,
+            "mean": 2478.9404375,
+            "n": 16,
+            "p50": 2160.799,
+            "p95": 5028.474
+          },
+          "sla": {
+            "met": 12,
+            "missed": 4,
+            "n": 16,
+            "rate": 0.75
+          },
+          "sla_feasible_only": {
+            "met": 12,
+            "missed": 0,
+            "n": 12,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5050.765,
+            "mean": 2518.0485384615386,
+            "n": 13,
+            "p50": 2183.079,
+            "p95": 5050.765
+          }
+        },
+        "3": {
+          "contention_wait_s": {
+            "max": 304.13500000000005,
+            "mean": 94.67884000000001,
+            "n": 75,
+            "p50": 81.07500000000005,
+            "p95": 263.6020000000001
+          },
+          "deadline_misses": {
+            "late_delivered": 0,
+            "undelivered": 0
+          },
+          "delivered": 75,
+          "delivery_latency_s": {
+            "max": 5120.274,
+            "mean": 2577.163466666667,
+            "n": 75,
+            "p50": 2209.125,
+            "p95": 4973.225
+          },
+          "events": 75,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5097.03,
+            "mean": 2488.891453333333,
+            "n": 75,
+            "p50": 2184.534,
+            "p95": 4902.669
+          },
+          "queue_wait_s": {
+            "max": 5097.03,
+            "mean": 2488.891453333333,
+            "n": 75,
+            "p50": 2184.534,
+            "p95": 4902.669
+          },
+          "sla": {
+            "met": 75,
+            "missed": 0,
+            "n": 75,
+            "rate": 1.0
+          },
+          "sla_feasible_only": {
+            "met": 75,
+            "missed": 0,
+            "n": 75,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5123.857,
+            "mean": 2598.048242857143,
+            "n": 70,
+            "p50": 2211.125,
+            "p95": 5005.225
+          }
+        },
+        "4": {
+          "contention_wait_s": {
+            "max": 324.40999999999997,
+            "mean": 104.77289795918368,
+            "n": 49,
+            "p50": 101.34799999999996,
+            "p95": 258.222
+          },
+          "deadline_misses": {
+            "late_delivered": 0,
+            "undelivered": 0
+          },
+          "delivered": 49,
+          "delivery_latency_s": {
+            "max": 4993.795,
+            "mean": 2132.8390408163264,
+            "n": 49,
+            "p50": 2175.584,
+            "p95": 4280.514
+          },
+          "events": 49,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 4973.539,
+            "mean": 2112.5826326530614,
+            "n": 49,
+            "p50": 2155.326,
+            "p95": 4260.258
+          },
+          "queue_wait_s": {
+            "max": 4973.539,
+            "mean": 2112.5826326530614,
+            "n": 49,
+            "p50": 2155.326,
+            "p95": 4260.258
+          },
+          "sla": {
+            "met": 49,
+            "missed": 0,
+            "n": 49,
+            "rate": 1.0
+          },
+          "sla_feasible_only": {
+            "met": 49,
+            "missed": 0,
+            "n": 49,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 4995.795,
+            "mean": 2132.626777777778,
+            "n": 45,
+            "p50": 2170.686,
+            "p95": 4282.514
+          }
+        }
+      },
+      "critical": {
+        "contention_wait_s": {
+          "max": 243.231,
+          "mean": 96.74709999999996,
+          "n": 10,
+          "p50": 45.5780000000002,
+          "p95": 243.231
+        },
+        "deadline_misses": {
+          "late_delivered": 6,
+          "undelivered": 0
+        },
+        "delivered": 10,
+        "delivery_latency_s": {
+          "max": 5047.797,
+          "mean": 1846.6197,
+          "n": 10,
+          "p50": 1171.512,
+          "p95": 5047.797
+        },
+        "events": 10,
+        "level": 1,
+        "never_transmitted": 0,
+        "queue_wait_censored_lb_s": {
+          "max": 5027.436,
+          "mean": 1826.2786,
+          "n": 10,
+          "p50": 1151.166,
+          "p95": 5027.436
+        },
+        "queue_wait_s": {
+          "max": 5027.436,
+          "mean": 1826.2786,
+          "n": 10,
+          "p50": 1151.166,
+          "p95": 5027.436
+        },
+        "sla": {
+          "met": 4,
+          "missed": 6,
+          "n": 10,
+          "rate": 0.4
+        },
+        "sla_feasible_only": {
+          "met": 4,
+          "missed": 0,
+          "n": 4,
+          "rate": 1.0
+        },
+        "workflow_entry_latency_s": {
+          "max": 5049.797,
+          "mean": 2160.084125,
+          "n": 8,
+          "p50": 1727.868,
+          "p95": 5049.797
+        }
+      },
+      "delivered_events": 150,
+      "delivered_payload_bytes": 3639463,
+      "events_total": 150,
+      "invariants": {
+        "all_passed": true,
+        "checks": {
+          "I1_conservation": true,
+          "I2_capacity": true,
+          "I3_causality": true,
+          "I4_delivered_bytes": true,
+          "I5_attempt_bound": true,
+          "I6_no_early_start": true,
+          "I7_fifo_order": true
+        }
+      },
+      "lifecycle_completeness": 1.0,
+      "link_utilization": 0.16893810185185185,
+      "max_backlog_bytes": 413590,
+      "max_backlog_events": 17,
+      "measurement": "simulated",
+      "offered_capacity_bytes": 21600000,
+      "overall": {
+        "contention_wait_s": {
+          "max": 324.40999999999997,
+          "mean": 96.39493333333334,
+          "n": 150,
+          "p50": 81.07500000000005,
+          "p95": 258.222
+        },
+        "deadline_misses": {
+          "late_delivered": 10,
+          "undelivered": 0
+        },
+        "delivered": 150,
+        "delivery_latency_s": {
+          "max": 5120.274,
+          "mean": 2375.00128,
+          "n": 150,
+          "p50": 2181.079,
+          "p95": 4922.939
+        },
+        "events": 150,
+        "never_transmitted": 0,
+        "queue_wait_censored_lb_s": {
+          "max": 5097.03,
+          "mean": 2320.728273333333,
+          "n": 150,
+          "p50": 2155.326,
+          "p95": 4856.394
+        },
+        "queue_wait_s": {
+          "max": 5097.03,
+          "mean": 2320.728273333333,
+          "n": 150,
+          "p50": 2155.326,
+          "p95": 4856.394
+        },
+        "sla": {
+          "met": 140,
+          "missed": 10,
+          "n": 150,
+          "rate": 0.9333333333333333
+        },
+        "sla_feasible_only": {
+          "met": 140,
+          "missed": 0,
+          "n": 140,
+          "rate": 1.0
+        },
+        "workflow_entry_latency_s": {
+          "max": 5123.857,
+          "mean": 2410.6388676470588,
+          "n": 136,
+          "p50": 2186.294,
+          "p95": 4995.795
+        }
+      },
+      "provenance_completeness": 1.0,
+      "repeatability": {
+        "identical": true,
+        "records_sha256": "429aa94a9a3bdc97cc5d9cb711ffaf461a7dd3f8caeffd6926bf8ecf1ea1fce3",
+        "runs": 1
+      },
+      "sla_macro_avg_by_level": 0.7875,
+      "starvation": {
+        "lowest_level": 4,
+        "lowest_level_delivered": 49,
+        "lowest_level_max_queue_wait_s": 4973.539
+      },
+      "status_counts": {
+        "delivered": 150
+      },
+      "transmitted_bytes": 3649063,
+      "undelivered_at_horizon": 0,
+      "wasted_bytes": 0,
+      "webhook": {
+        "acknowledged": 136,
+        "attempted_events": 150,
+        "success_rate": 0.9066666666666666,
+        "total_attempts": 186
+      },
+      "workflow_entry_latency_s": {
+        "max": 5123.857,
+        "mean": 2410.6388676470588,
+        "n": 136,
+        "p50": 2186.294,
+        "p95": 4995.795
+      }
+    },
+    "policy": {
+      "name": "fifo",
+      "version": "0.1.0"
+    }
+  },
+  "orbital_edge": {
+    "metrics": {
+      "by_level": {
+        "1": {
+          "contention_wait_s": {
+            "max": 20.332000000000335,
+            "mean": 3.0012000000000336,
+            "n": 10,
+            "p50": 0.0,
+            "p95": 20.332000000000335
+          },
+          "deadline_misses": {
+            "late_delivered": 6,
+            "undelivered": 0
+          },
+          "delivered": 10,
+          "delivery_latency_s": {
+            "max": 5068.129,
+            "mean": 1752.8738,
+            "n": 10,
+            "p50": 928.281,
+            "p95": 5068.129
+          },
+          "events": 10,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5047.768,
+            "mean": 1732.5327000000002,
+            "n": 10,
+            "p50": 907.935,
+            "p95": 5047.768
+          },
+          "queue_wait_s": {
+            "max": 5047.768,
+            "mean": 1732.5327000000002,
+            "n": 10,
+            "p50": 907.935,
+            "p95": 5047.768
+          },
+          "sla": {
+            "met": 4,
+            "missed": 6,
+            "n": 10,
+            "rate": 0.4
+          },
+          "sla_feasible_only": {
+            "met": 4,
+            "missed": 0,
+            "n": 4,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5070.129,
+            "mean": 2073.305625,
+            "n": 8,
+            "p50": 1525.186,
+            "p95": 5070.129
+          }
+        },
+        "2": {
+          "contention_wait_s": {
+            "max": 142.01299999999992,
+            "mean": 41.86300000000004,
+            "n": 16,
+            "p50": 20.3449999999998,
+            "p95": 142.01299999999992
+          },
+          "deadline_misses": {
+            "late_delivered": 4,
+            "undelivered": 0
+          },
+          "delivered": 16,
+          "delivery_latency_s": {
+            "max": 5170.487,
+            "mean": 2462.527875,
+            "n": 16,
+            "p50": 2120.351,
+            "p95": 5170.487
+          },
+          "events": 16,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5150.196,
+            "mean": 2442.2419375,
+            "n": 16,
+            "p50": 2100.071,
+            "p95": 5150.196
+          },
+          "queue_wait_s": {
+            "max": 5150.196,
+            "mean": 2442.2419375,
+            "n": 16,
+            "p50": 2100.071,
+            "p95": 5150.196
+          },
+          "sla": {
+            "met": 12,
+            "missed": 4,
+            "n": 16,
+            "rate": 0.75
+          },
+          "sla_feasible_only": {
+            "met": 12,
+            "missed": 0,
+            "n": 12,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5172.487,
+            "mean": 2468.1926923076926,
+            "n": 13,
+            "p50": 2122.351,
+            "p95": 5172.487
+          }
+        },
+        "3": {
+          "contention_wait_s": {
+            "max": 263.606,
+            "mean": 83.90842666666668,
+            "n": 75,
+            "p50": 81.09199999999998,
+            "p95": 202.85100000000006
+          },
+          "deadline_misses": {
+            "late_delivered": 0,
+            "undelivered": 0
+          },
+          "delivered": 75,
+          "delivery_latency_s": {
+            "max": 5152.751,
+            "mean": 2566.6643333333336,
+            "n": 75,
+            "p50": 2270.034,
+            "p95": 5034.119
+          },
+          "events": 75,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5132.48,
+            "mean": 2478.12104,
+            "n": 75,
+            "p50": 2164.278,
+            "p95": 4922.947
+          },
+          "queue_wait_s": {
+            "max": 5132.48,
+            "mean": 2478.12104,
+            "n": 75,
+            "p50": 2164.278,
+            "p95": 4922.947
+          },
+          "sla": {
+            "met": 75,
+            "missed": 0,
+            "n": 75,
+            "rate": 1.0
+          },
+          "sla_feasible_only": {
+            "met": 75,
+            "missed": 0,
+            "n": 75,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5184.751,
+            "mean": 2587.664757142857,
+            "n": 70,
+            "p50": 2272.034,
+            "p95": 5066.119
+          }
+        },
+        "4": {
+          "contention_wait_s": {
+            "max": 324.40999999999997,
+            "mean": 152.3745510204082,
+            "n": 49,
+            "p50": 142.00199999999995,
+            "p95": 304.12699999999995
+          },
+          "deadline_misses": {
+            "late_delivered": 0,
+            "undelivered": 0
+          },
+          "delivered": 49,
+          "delivery_latency_s": {
+            "max": 5034.336,
+            "mean": 2180.440693877551,
+            "n": 49,
+            "p50": 2249.87,
+            "p95": 4361.689
+          },
+          "events": 49,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5014.08,
+            "mean": 2160.1842857142856,
+            "n": 49,
+            "p50": 2229.615,
+            "p95": 4341.433
+          },
+          "queue_wait_s": {
+            "max": 5014.08,
+            "mean": 2160.1842857142856,
+            "n": 49,
+            "p50": 2229.615,
+            "p95": 4341.433
+          },
+          "sla": {
+            "met": 49,
+            "missed": 0,
+            "n": 49,
+            "rate": 1.0
+          },
+          "sla_feasible_only": {
+            "met": 49,
+            "missed": 0,
+            "n": 49,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5036.336,
+            "mean": 2181.3041333333335,
+            "n": 45,
+            "p50": 2251.87,
+            "p95": 4363.689
+          }
+        }
+      },
+      "critical": {
+        "contention_wait_s": {
+          "max": 20.332000000000335,
+          "mean": 3.0012000000000336,
+          "n": 10,
+          "p50": 0.0,
+          "p95": 20.332000000000335
+        },
+        "deadline_misses": {
+          "late_delivered": 6,
+          "undelivered": 0
+        },
+        "delivered": 10,
+        "delivery_latency_s": {
+          "max": 5068.129,
+          "mean": 1752.8738,
+          "n": 10,
+          "p50": 928.281,
+          "p95": 5068.129
+        },
+        "events": 10,
+        "level": 1,
+        "never_transmitted": 0,
+        "queue_wait_censored_lb_s": {
+          "max": 5047.768,
+          "mean": 1732.5327000000002,
+          "n": 10,
+          "p50": 907.935,
+          "p95": 5047.768
+        },
+        "queue_wait_s": {
+          "max": 5047.768,
+          "mean": 1732.5327000000002,
+          "n": 10,
+          "p50": 907.935,
+          "p95": 5047.768
+        },
+        "sla": {
+          "met": 4,
+          "missed": 6,
+          "n": 10,
+          "rate": 0.4
+        },
+        "sla_feasible_only": {
+          "met": 4,
+          "missed": 0,
+          "n": 4,
+          "rate": 1.0
+        },
+        "workflow_entry_latency_s": {
+          "max": 5070.129,
+          "mean": 2073.305625,
+          "n": 8,
+          "p50": 1525.186,
+          "p95": 5070.129
+        }
+      },
+      "delivered_events": 150,
+      "delivered_payload_bytes": 3639463,
+      "events_total": 150,
+      "invariants": {
+        "all_passed": true,
+        "checks": {
+          "I1_conservation": true,
+          "I2_capacity": true,
+          "I3_causality": true,
+          "I4_delivered_bytes": true,
+          "I5_attempt_bound": true,
+          "I6_no_early_start": true
+        }
+      },
+      "lifecycle_completeness": 1.0,
+      "link_utilization": 0.16893810185185185,
+      "max_backlog_bytes": 413590,
+      "max_backlog_events": 17,
+      "measurement": "simulated",
+      "offered_capacity_bytes": 21600000,
+      "overall": {
+        "contention_wait_s": {
+          "max": 324.40999999999997,
+          "mean": 96.39536666666669,
+          "n": 150,
+          "p50": 81.10100000000011,
+          "p95": 258.222
+        },
+        "deadline_misses": {
+          "late_delivered": 10,
+          "undelivered": 0
+        },
+        "delivered": 150,
+        "delivery_latency_s": {
+          "max": 5170.487,
+          "mean": 2375.1373533333335,
+          "n": 150,
+          "p50": 2184.546,
+          "p95": 4943.217
+        },
+        "events": 150,
+        "never_transmitted": 0,
+        "queue_wait_censored_lb_s": {
+          "max": 5150.196,
+          "mean": 2320.7287066666668,
+          "n": 150,
+          "p50": 2100.071,
+          "p95": 4856.394
+        },
+        "queue_wait_s": {
+          "max": 5150.196,
+          "mean": 2320.7287066666668,
+          "n": 150,
+          "p50": 2100.071,
+          "p95": 4856.394
+        },
+        "sla": {
+          "met": 140,
+          "missed": 10,
+          "n": 150,
+          "rate": 0.9333333333333333
+        },
+        "sla_feasible_only": {
+          "met": 140,
+          "missed": 0,
+          "n": 140,
+          "rate": 1.0
+        },
+        "workflow_entry_latency_s": {
+          "max": 5184.751,
+          "mean": 2411.5306544117648,
+          "n": 136,
+          "p50": 2186.546,
+          "p95": 5036.336
+        }
+      },
+      "provenance_completeness": 1.0,
+      "repeatability": {
+        "identical": true,
+        "records_sha256": "c3165777e652940f2d4ccdcdbba4fd021c6ed8ace3772862d6169090726f6881",
+        "runs": 1
+      },
+      "sla_macro_avg_by_level": 0.7875,
+      "starvation": {
+        "lowest_level": 4,
+        "lowest_level_delivered": 49,
+        "lowest_level_max_queue_wait_s": 5014.08
+      },
+      "status_counts": {
+        "delivered": 150
+      },
+      "transmitted_bytes": 3649063,
+      "undelivered_at_horizon": 0,
+      "wasted_bytes": 0,
+      "webhook": {
+        "acknowledged": 136,
+        "attempted_events": 150,
+        "success_rate": 0.9066666666666666,
+        "total_attempts": 186
+      },
+      "workflow_entry_latency_s": {
+        "max": 5184.751,
+        "mean": 2411.5306544117648,
+        "n": 136,
+        "p50": 2186.546,
+        "p95": 5036.336
+      }
+    },
+    "policy": {
+      "name": "orbital_edge",
+      "params": {
+        "aging_enabled": true,
+        "aging_step_s": 1800,
+        "deadline_order": true,
+        "demote_unmeetable": true,
+        "floor_level": 2,
+        "max_promotion_levels": 2
+      },
+      "version": "0.1.0"
+    }
+  },
+  "priority_only": {
+    "metrics": {
+      "by_level": {
+        "1": {
+          "contention_wait_s": {
+            "max": 20.36099999999999,
+            "mean": 3.004099999999999,
+            "n": 10,
+            "p50": 0.0,
+            "p95": 20.36099999999999
+          },
+          "deadline_misses": {
+            "late_delivered": 6,
+            "undelivered": 0
+          },
+          "delivered": 10,
+          "delivery_latency_s": {
+            "max": 5047.797,
+            "mean": 1752.8767,
+            "n": 10,
+            "p50": 928.281,
+            "p95": 5047.797
+          },
+          "events": 10,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5027.436,
+            "mean": 1732.5356,
+            "n": 10,
+            "p50": 907.935,
+            "p95": 5027.436
+          },
+          "queue_wait_s": {
+            "max": 5027.436,
+            "mean": 1732.5356,
+            "n": 10,
+            "p50": 907.935,
+            "p95": 5027.436
+          },
+          "sla": {
+            "met": 4,
+            "missed": 6,
+            "n": 10,
+            "rate": 0.4
+          },
+          "sla_feasible_only": {
+            "met": 4,
+            "missed": 0,
+            "n": 4,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5049.797,
+            "mean": 2073.30925,
+            "n": 8,
+            "p50": 1525.186,
+            "p95": 5049.797
+          }
+        },
+        "2": {
+          "contention_wait_s": {
+            "max": 81.2170000000001,
+            "mean": 24.129875000000027,
+            "n": 16,
+            "p50": 20.342999999999847,
+            "p95": 81.2170000000001
+          },
+          "deadline_misses": {
+            "late_delivered": 4,
+            "undelivered": 0
+          },
+          "delivered": 16,
+          "delivery_latency_s": {
+            "max": 5069.108,
+            "mean": 2444.79475,
+            "n": 16,
+            "p50": 2120.351,
+            "p95": 5069.108
+          },
+          "events": 16,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5048.817,
+            "mean": 2424.5088125,
+            "n": 16,
+            "p50": 2100.071,
+            "p95": 5048.817
+          },
+          "queue_wait_s": {
+            "max": 5048.817,
+            "mean": 2424.5088125,
+            "n": 16,
+            "p50": 2100.071,
+            "p95": 5048.817
+          },
+          "sla": {
+            "met": 12,
+            "missed": 4,
+            "n": 16,
+            "rate": 0.75
+          },
+          "sla_feasible_only": {
+            "met": 12,
+            "missed": 0,
+            "n": 12,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5071.108,
+            "mean": 2454.1635384615383,
+            "n": 13,
+            "p50": 2122.351,
+            "p95": 5071.108
+          }
+        },
+        "3": {
+          "contention_wait_s": {
+            "max": 243.35000000000002,
+            "mean": 83.37390666666667,
+            "n": 75,
+            "p50": 81.0949999999998,
+            "p95": 202.794
+          },
+          "deadline_misses": {
+            "late_delivered": 0,
+            "undelivered": 0
+          },
+          "delivered": 75,
+          "delivery_latency_s": {
+            "max": 5157.942,
+            "mean": 2566.1298133333335,
+            "n": 75,
+            "p50": 2270.034,
+            "p95": 5034.119
+          },
+          "events": 75,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5137.671,
+            "mean": 2477.58652,
+            "n": 75,
+            "p50": 2164.278,
+            "p95": 4922.947
+          },
+          "queue_wait_s": {
+            "max": 5137.671,
+            "mean": 2477.58652,
+            "n": 75,
+            "p50": 2164.278,
+            "p95": 4922.947
+          },
+          "sla": {
+            "met": 75,
+            "missed": 0,
+            "n": 75,
+            "rate": 1.0
+          },
+          "sla_feasible_only": {
+            "met": 75,
+            "missed": 0,
+            "n": 75,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5184.751,
+            "mean": 2587.0915,
+            "n": 70,
+            "p50": 2272.034,
+            "p95": 5066.119
+          }
+        },
+        "4": {
+          "contention_wait_s": {
+            "max": 324.40999999999997,
+            "mean": 158.99522448979596,
+            "n": 49,
+            "p50": 162.17000000000007,
+            "p95": 304.12699999999995
+          },
+          "deadline_misses": {
+            "late_delivered": 0,
+            "undelivered": 0
+          },
+          "delivered": 49,
+          "delivery_latency_s": {
+            "max": 5115.448,
+            "mean": 2187.061367346939,
+            "n": 49,
+            "p50": 2249.87,
+            "p95": 4413.835
+          },
+          "events": 49,
+          "never_transmitted": 0,
+          "queue_wait_censored_lb_s": {
+            "max": 5095.192,
+            "mean": 2166.8049591836734,
+            "n": 49,
+            "p50": 2229.615,
+            "p95": 4393.577
+          },
+          "queue_wait_s": {
+            "max": 5095.192,
+            "mean": 2166.8049591836734,
+            "n": 49,
+            "p50": 2229.615,
+            "p95": 4393.577
+          },
+          "sla": {
+            "met": 49,
+            "missed": 0,
+            "n": 49,
+            "rate": 1.0
+          },
+          "sla_feasible_only": {
+            "met": 49,
+            "missed": 0,
+            "n": 49,
+            "rate": 1.0
+          },
+          "workflow_entry_latency_s": {
+            "max": 5117.448,
+            "mean": 2188.5133111111113,
+            "n": 45,
+            "p50": 2251.87,
+            "p95": 4415.835
+          }
+        }
+      },
+      "critical": {
+        "contention_wait_s": {
+          "max": 20.36099999999999,
+          "mean": 3.004099999999999,
+          "n": 10,
+          "p50": 0.0,
+          "p95": 20.36099999999999
+        },
+        "deadline_misses": {
+          "late_delivered": 6,
+          "undelivered": 0
+        },
+        "delivered": 10,
+        "delivery_latency_s": {
+          "max": 5047.797,
+          "mean": 1752.8767,
+          "n": 10,
+          "p50": 928.281,
+          "p95": 5047.797
+        },
+        "events": 10,
+        "level": 1,
+        "never_transmitted": 0,
+        "queue_wait_censored_lb_s": {
+          "max": 5027.436,
+          "mean": 1732.5356,
+          "n": 10,
+          "p50": 907.935,
+          "p95": 5027.436
+        },
+        "queue_wait_s": {
+          "max": 5027.436,
+          "mean": 1732.5356,
+          "n": 10,
+          "p50": 907.935,
+          "p95": 5027.436
+        },
+        "sla": {
+          "met": 4,
+          "missed": 6,
+          "n": 10,
+          "rate": 0.4
+        },
+        "sla_feasible_only": {
+          "met": 4,
+          "missed": 0,
+          "n": 4,
+          "rate": 1.0
+        },
+        "workflow_entry_latency_s": {
+          "max": 5049.797,
+          "mean": 2073.30925,
+          "n": 8,
+          "p50": 1525.186,
+          "p95": 5049.797
+        }
+      },
+      "delivered_events": 150,
+      "delivered_payload_bytes": 3639463,
+      "events_total": 150,
+      "invariants": {
+        "all_passed": true,
+        "checks": {
+          "I1_conservation": true,
+          "I2_capacity": true,
+          "I3_causality": true,
+          "I4_delivered_bytes": true,
+          "I5_attempt_bound": true,
+          "I6_no_early_start": true
+        }
+      },
+      "lifecycle_completeness": 1.0,
+      "link_utilization": 0.16893810185185185,
+      "max_backlog_bytes": 413590,
+      "max_backlog_events": 17,
+      "measurement": "simulated",
+      "offered_capacity_bytes": 21600000,
+      "overall": {
+        "contention_wait_s": {
+          "max": 324.40999999999997,
+          "mean": 96.39952000000002,
+          "n": 150,
+          "p50": 81.10399999999993,
+          "p95": 258.222
+        },
+        "deadline_misses": {
+          "late_delivered": 10,
+          "undelivered": 0
+        },
+        "delivered": 150,
+        "delivery_latency_s": {
+          "max": 5157.942,
+          "mean": 2375.141506666667,
+          "n": 150,
+          "p50": 2184.546,
+          "p95": 4943.217
+        },
+        "events": 150,
+        "never_transmitted": 0,
+        "queue_wait_censored_lb_s": {
+          "max": 5137.671,
+          "mean": 2320.73286,
+          "n": 150,
+          "p50": 2103.279,
+          "p95": 4856.394
+        },
+        "queue_wait_s": {
+          "max": 5137.671,
+          "mean": 2320.73286,
+          "n": 150,
+          "p50": 2103.279,
+          "p95": 4856.394
+        },
+        "sla": {
+          "met": 140,
+          "missed": 10,
+          "n": 150,
+          "rate": 0.9333333333333333
+        },
+        "sla_feasible_only": {
+          "met": 140,
+          "missed": 0,
+          "n": 140,
+          "rate": 1.0
+        },
+        "workflow_entry_latency_s": {
+          "max": 5184.751,
+          "mean": 2412.2801764705882,
+          "n": 136,
+          "p50": 2186.546,
+          "p95": 5049.797
+        }
+      },
+      "provenance_completeness": 1.0,
+      "repeatability": {
+        "identical": true,
+        "records_sha256": "be40b42440430597538a47784341cfd078af35143ff04e72a53593af3ee927a4",
+        "runs": 1
+      },
+      "sla_macro_avg_by_level": 0.7875,
+      "starvation": {
+        "lowest_level": 4,
+        "lowest_level_delivered": 49,
+        "lowest_level_max_queue_wait_s": 5095.192
+      },
+      "status_counts": {
+        "delivered": 150
+      },
+      "transmitted_bytes": 3649063,
+      "undelivered_at_horizon": 0,
+      "wasted_bytes": 0,
+      "webhook": {
+        "acknowledged": 136,
+        "attempted_events": 150,
+        "success_rate": 0.9066666666666666,
+        "total_attempts": 186
+      },
+      "workflow_entry_latency_s": {
+        "max": 5184.751,
+        "mean": 2412.2801764705882,
+        "n": 136,
+        "p50": 2186.546,
+        "p95": 5049.797
+      }
+    },
+    "policy": {
+      "name": "priority_only",
+      "version": "0.1.0"
+    }
+  }
+}

@@ -1,0 +1,512 @@
+{
+ "cells": [
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "C00_center",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "center",
+   "scenario_sha256_seed0": "6a185703ee9dddead3557dde91e8025cfa7a87a3fb898272b66a1ae5cae7fed7"
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_capacity_low",
+   "factors": {
+    "capacity": "low",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "394351acb697cf50b714ac9a29bad003c356638fc975e0ced1214636a7e6858c",
+   "varied": [
+    "capacity"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_capacity_high",
+   "factors": {
+    "capacity": "high",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "be91663857d35bc73f80fa10a7c08854ff2213d901e3c29d97a8095b0cdc3a3e",
+   "varied": [
+    "capacity"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_comms_irregular",
+   "factors": {
+    "capacity": "medium",
+    "comms": "irregular",
+    "distribution": "balanced",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "46420db5ea74f671727a7e16c4909761997bc629d544893e88dd38856ee0d86e",
+   "varied": [
+    "comms"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_comms_interrupted",
+   "factors": {
+    "capacity": "medium",
+    "comms": "interrupted",
+    "distribution": "balanced",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "bcb26e37d0e014d8b6e2cd68b7fb5ebc807f309dc0174d892677e1aa06ff83ab",
+   "varied": [
+    "comms"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_distribution_critical_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "critical_heavy",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "d11544e37d71692892462b75f11a3eb170b6a321b9627d5aa2a97d1e85f71b7b",
+   "varied": [
+    "distribution"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_distribution_low_priority_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "low_priority_heavy",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "e8cacfdbab6d21f16bca00931617ec77889cbfa5fcf9c810ef6fcf879df82c38",
+   "varied": [
+    "distribution"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_load_low",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "low",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "91db2c6b6e93db9f4a0639f1587c98f56160692de447006c7e793c019976fc90",
+   "varied": [
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_load_medium",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "medium",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "7960bda97cfdbf80a1752754e472bf0d91d4628ad6af31496f43fa13ff158432",
+   "varied": [
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_load_overload",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "213078a44d3eb77c5ff1d0e71aa026d07d44c607bbb7f7ea958fdbb172c8eda2",
+   "varied": [
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_load_severe_overload",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "severe_overload",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "09590074f0b6ca2a6b788aafc42cc2e43577a0445e265348712c8635211619f8",
+   "varied": [
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_sla_relaxed",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "high",
+    "sla": "relaxed"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "6acfcadeb764647e5cecf7f15887bfadce4ed2649df7393c773fdb056194f2ef",
+   "varied": [
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_sla_tight",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "high",
+    "sla": "tight"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "b8c590427a18b9e52103e1b9dabd96b218f40447c2b38d6565419d07ddb7f475",
+   "varied": [
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I01_overload_x_critical_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "critical_heavy",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "abb1e36eae6782ad9af710bcc92ade8bed836211aa741433d2f6b3811a223ccc",
+   "varied": [
+    "distribution",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I02_overload_x_low_priority_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "low_priority_heavy",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "020e7344fc39a96a285d8da2b3c25f69d07aa9847b56dfa03bf7d7164c3d72f8",
+   "varied": [
+    "distribution",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I03_overload_x_tight_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "overload",
+    "sla": "tight"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "87ef87524f34dda44755c61788f3adcdc597e9bc9e987d58cb8ca2cf96bd089d",
+   "varied": [
+    "load",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I04_overload_x_relaxed_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "overload",
+    "sla": "relaxed"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "62961fd99dc5044a2464beae807fb7e4779468628b65d0dca1247cd30b75f6e3",
+   "varied": [
+    "load",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I05_overload_x_irregular",
+   "factors": {
+    "capacity": "medium",
+    "comms": "irregular",
+    "distribution": "balanced",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "c83e0020aea5bb696816f9d7495b1100165af5c0d49b2cba81b1600a9650605c",
+   "varied": [
+    "comms",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I06_overload_x_interrupted",
+   "factors": {
+    "capacity": "medium",
+    "comms": "interrupted",
+    "distribution": "balanced",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "90c6adc51db3eec5613b0c627fcdc3e206a59b7f534b8c6f872ae28b5e62e985",
+   "varied": [
+    "comms",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I07_low_load_x_tight_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "load": "low",
+    "sla": "tight"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "999922ae6a27ecbbd9e7bae61b503d94a445708d30f7448c14a66a2d1f11051e",
+   "varied": [
+    "load",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I08_severe_overload_x_critical_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "critical_heavy",
+    "load": "severe_overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "24b1efdaba1069208deb831b9154bbf6545bcc32cd9ea6db3e592f8d8d16bf45",
+   "varied": [
+    "distribution",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "A01_S02_original",
+   "factors": {},
+   "kind": "anchor",
+   "scenario": "scenarios/S02_congestion.json",
+   "scenario_sha256_seed0": "d304159299c313cbe3534a365fe7155887245c5b3e912a369ca83c31eb41a1b3"
+  },
+  {
+   "arrival_window_s": [
+    0,
+    259200
+   ],
+   "cell_id": "A02_S10_public_replay",
+   "factors": {},
+   "kind": "anchor",
+   "scenario": "scenarios/S10_public_dataset_replay.json",
+   "scenario_sha256_seed0": "422a0aea3d4d333e73a12bb8aa1e37d003421c373a9d38677fd3b5ee03285c8b"
+  }
+ ],
+ "code_sha256": "c1089071455a84f1ecad08a4642e3a6494ec6be925ce4ab9a3f2b463de0aa558",
+ "config_sha256": "0102d9c02b8c08d8193ee42f0f0fb03517cb7698044ac6cc0e32f6ed5e9de4b3",
+ "counts": {
+  "cells": 23,
+  "policy_runs": 1696,
+  "workloads": 212
+ },
+ "credibility": {
+  "invariants_all_ok": true,
+  "replay_all_ok": true,
+  "replay_checks": 184,
+  "units_all_ok": true
+ },
+ "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+ "measurement": "MEASURED_SIMULATION_RESULT (controlled simulation; not mission data)",
+ "nominal_event_bytes": 24320,
+ "parameter_origin": "CONTROLLED_ASSUMPTION",
+ "policies": {
+  "edf": {
+   "mechanisms": "baseline (not an Orbital Edge variant)",
+   "version": "0.1.0"
+  },
+  "fifo": {
+   "mechanisms": "baseline (not an Orbital Edge variant)",
+   "version": "0.1.0"
+  },
+  "oe_no_aging": {
+   "mechanisms": {
+    "aging_enabled": false
+   },
+   "version": "0.1.0"
+  },
+  "oe_no_feasibility": {
+   "mechanisms": {
+    "demote_unmeetable": false
+   },
+   "version": "0.1.0"
+  },
+  "oe_no_sla_order": {
+   "mechanisms": {
+    "deadline_order": false
+   },
+   "version": "0.1.0"
+  },
+  "orbital_edge": {
+   "mechanisms": {},
+   "version": "0.1.0"
+  },
+  "priority_edf": {
+   "mechanisms": {
+    "aging_enabled": false,
+    "demote_unmeetable": false
+   },
+   "version": "0.1.0"
+  },
+  "priority_only": {
+   "mechanisms": "baseline (not an Orbital Edge variant)",
+   "version": "0.1.0"
+  }
+ },
+ "reference_capacity_bytes_in_arrival_window": 10800000,
+ "schema_version": "phase5-results/1.0",
+ "seeds": [
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009,
+  1010
+ ],
+ "sweep_id": "phase5_sensitivity",
+ "units": {
+  "link_rate": "bits per second",
+  "offered_load": "dimensionless: sum(size+overhead) of events arriving in the arrival window / link capacity offered in the same window",
+  "rate": "fraction in [0,1]",
+  "size": "bytes",
+  "time": "seconds (float) unless the column name ends in _ms"
+ }
+}

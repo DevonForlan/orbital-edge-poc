@@ -1,0 +1,35 @@
+{
+  "adapter_errors": 0,
+  "baseline_level": "L1_controlled_simulation",
+  "code_sha256": "c1089071455a84f1ecad08a4642e3a6494ec6be925ce4ab9a3f2b463de0aa558",
+  "code_version": "0.1.0",
+  "data_origins": {
+    "synthetic": 1500
+  },
+  "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+  "epoch": "2026-01-01T00:00:00+00:00",
+  "events_accepted": 1500,
+  "events_rejected": 0,
+  "input_fingerprint_sha256": "6332407b4cfdb3f070c853d51837b8056ecba79f4c7cc68bd665a730cc462e8b",
+  "measurement": "simulated",
+  "parameter_origin": "controlled_assumption",
+  "platform_family": "Windows",
+  "policies": [
+    "fifo",
+    "priority_only",
+    "orbital_edge",
+    "edf"
+  ],
+  "priority_policy": "wildfire-priority@0.1.0",
+  "python": "3.13",
+  "run_id": "run-16c70a5f25de",
+  "scenario_id": "S02_congestion",
+  "scenario_sha256": "3a47ba94793374cb49f54c7c8fb95d3b2599de47d7200785fb8efabbcee8c821",
+  "seed": 20261014,
+  "sla_feasibility_by_contact_plan": {
+    "feasible_by_contact_plan": 1384,
+    "infeasible_capacity_before_deadline": 6,
+    "infeasible_no_contact_before_deadline": 110
+  },
+  "title": "Congestion (offered load exceeds link capacity)"
+}

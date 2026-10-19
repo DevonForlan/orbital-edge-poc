@@ -1,0 +1,308 @@
+{
+  "$defs": {
+    "AgingSpec": {
+      "additionalProperties": false,
+      "description": "Starvation prevention used by the Orbital Edge scheduling policy.",
+      "properties": {
+        "floor_level": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Floor Level",
+          "type": "integer"
+        },
+        "max_promotion_levels": {
+          "minimum": 0,
+          "title": "Max Promotion Levels",
+          "type": "integer"
+        },
+        "step_s": {
+          "exclusiveMinimum": 0,
+          "title": "Step S",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "step_s",
+        "max_promotion_levels"
+      ],
+      "title": "AgingSpec",
+      "type": "object"
+    },
+    "Conditions": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence_category_in": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "low",
+                  "nominal",
+                  "high"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Category In"
+        },
+        "confidence_percent_gte": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Percent Gte"
+        },
+        "day_night_in": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "day",
+                  "night"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Day Night In"
+        },
+        "frp_mw_gte": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frp Mw Gte"
+        },
+        "in_watch_zone": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "In Watch Zone"
+        }
+      },
+      "title": "Conditions",
+      "type": "object"
+    },
+    "LevelSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "level": {
+          "maximum": 9,
+          "minimum": 1,
+          "title": "Level",
+          "type": "integer"
+        },
+        "sla_class": {
+          "title": "Sla Class",
+          "type": "string"
+        },
+        "sla_target_s": {
+          "exclusiveMinimum": 0,
+          "title": "Sla Target S",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "level",
+        "label",
+        "sla_class",
+        "sla_target_s"
+      ],
+      "title": "LevelSpec",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^R[0-9]{2}_[A-Z0-9_]+$",
+          "title": "Code",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "level": {
+          "maximum": 9,
+          "minimum": 1,
+          "title": "Level",
+          "type": "integer"
+        },
+        "when": {
+          "$ref": "#/$defs/Conditions"
+        }
+      },
+      "required": [
+        "code",
+        "level",
+        "when",
+        "description"
+      ],
+      "title": "Rule",
+      "type": "object"
+    },
+    "WatchZone": {
+      "additionalProperties": false,
+      "properties": {
+        "bbox": {
+          "description": "[min_lon, min_lat, max_lon, max_lat], WGS 84",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "origin": {
+          "enum": [
+            "controlled_assumption",
+            "public_dataset",
+            "tas_input"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "zone_id": {
+          "title": "Zone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zone_id",
+        "bbox",
+        "origin"
+      ],
+      "title": "WatchZone",
+      "type": "object"
+    }
+  },
+  "$id": "urn:orbital-edge:schema:priority_policy.v0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "aging": {
+      "$ref": "#/$defs/AgingSpec"
+    },
+    "default_level": {
+      "title": "Default Level",
+      "type": "integer"
+    },
+    "default_rule_code": {
+      "pattern": "^R[0-9]{2}_[A-Z0-9_]+$",
+      "title": "Default Rule Code",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "levels": {
+      "items": {
+        "$ref": "#/$defs/LevelSpec"
+      },
+      "minItems": 1,
+      "title": "Levels",
+      "type": "array"
+    },
+    "nature": {
+      "const": "controlled_assumption",
+      "title": "Nature",
+      "type": "string"
+    },
+    "policy_id": {
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "policy_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "recipients_by_level": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Recipients By Level",
+      "type": "object"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/Rule"
+      },
+      "title": "Rules",
+      "type": "array"
+    },
+    "watch_zones": {
+      "items": {
+        "$ref": "#/$defs/WatchZone"
+      },
+      "title": "Watch Zones",
+      "type": "array"
+    }
+  },
+  "required": [
+    "policy_id",
+    "policy_version",
+    "nature",
+    "description",
+    "levels",
+    "rules",
+    "default_rule_code",
+    "default_level",
+    "recipients_by_level",
+    "aging"
+  ],
+  "title": "PriorityPolicy",
+  "type": "object"
+}

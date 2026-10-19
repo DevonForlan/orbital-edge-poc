@@ -1,0 +1,133 @@
+{
+  "$defs": {
+    "ParameterRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Applicability"
+        },
+        "definition": {
+          "title": "Definition",
+          "type": "string"
+        },
+        "required_for_simulation": {
+          "default": false,
+          "title": "Required For Simulation",
+          "type": "boolean"
+        },
+        "source_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "verified_public_fact",
+            "source_document_claim",
+            "to_be_obtained",
+            "tas_input_required"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "definition",
+        "status"
+      ],
+      "title": "ParameterRecord",
+      "type": "object"
+    }
+  },
+  "$id": "urn:orbital-edge:schema:mission_profile.v0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "baseline_level": {
+      "enum": [
+        "L2_public_mission_profile",
+        "L3_tas_operational"
+      ],
+      "title": "Baseline Level",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "mission": {
+      "title": "Mission",
+      "type": "string"
+    },
+    "notes": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "parameters": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ParameterRecord"
+      },
+      "title": "Parameters",
+      "type": "object"
+    },
+    "profile_id": {
+      "title": "Profile Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "profile_id",
+    "baseline_level",
+    "mission",
+    "description",
+    "parameters"
+  ],
+  "title": "MissionProfile",
+  "type": "object"
+}

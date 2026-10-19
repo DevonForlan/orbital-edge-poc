@@ -1,0 +1,99 @@
+{
+  "scenario_id": "S03_critical_late_arrival",
+  "title": "Critical event arrives late into a full queue",
+  "baseline_level": "L1_controlled_simulation",
+  "parameter_origin": "controlled_assumption",
+  "hypothesis": "A critical event that arrives behind a large backlog waits for the backlog under FIFO; priority-aware policies may serve it at the next decision point. Measured per injected event.",
+  "epoch": "2026-01-01T00:00:00Z",
+  "horizon_s": 172800,
+  "seed": 20261014,
+  "availability_offset_s": 0,
+  "inline_evidence_bytes": 20000,
+  "workload": {
+    "kind": "synthetic",
+    "count": 900,
+    "arrival": {
+      "process": "poisson",
+      "start_s": 0,
+      "end_s": 43200
+    },
+    "region_bbox": [
+      10.0,
+      38.0,
+      18.0,
+      46.0
+    ],
+    "confidence_weights": {
+      "low": 0.3,
+      "nominal": 0.5,
+      "high": 0.2
+    },
+    "frp_mw_choices": [
+      2.0,
+      5.0,
+      10.0,
+      25.0,
+      60.0,
+      120.0
+    ],
+    "watch_zone_fraction": 0.1,
+    "day_fraction": 0.5,
+    "injections": [
+      {
+        "at_s": 30000,
+        "lon": 12.5,
+        "lat": 41.5,
+        "confidence": "high",
+        "frp_mw": 80.0,
+        "day": true,
+        "note": "late critical #1"
+      },
+      {
+        "at_s": 36000,
+        "lon": 12.5,
+        "lat": 41.5,
+        "confidence": "high",
+        "frp_mw": 80.0,
+        "day": true,
+        "note": "late critical #2"
+      },
+      {
+        "at_s": 41000,
+        "lon": 12.5,
+        "lat": 41.5,
+        "confidence": "high",
+        "frp_mw": 80.0,
+        "day": true,
+        "note": "late critical #3"
+      }
+    ]
+  },
+  "contact_plan": {
+    "kind": "periodic",
+    "first_start_s": 1800,
+    "period_s": 5700,
+    "duration_s": 600,
+    "count": 30,
+    "rate_bps": 9600
+  },
+  "link": {
+    "per_message_overhead_bytes": 64,
+    "partial_transmission": "resume",
+    "failure_probability": 0.0,
+    "max_attempts": 3,
+    "expired_handling": "deliver_late"
+  },
+  "handoff": {
+    "ground_processing_ms": 2000,
+    "webhook_failure_probability": 0.0,
+    "webhook_max_attempts": 3,
+    "webhook_retry_backoff_ms": 5000,
+    "ack_delay_ms": 1000
+  },
+  "priority_policy": "policies/wildfire_priority_v0.1.0.json",
+  "notes": [
+    "All link, contact and workload parameters are CONTROLLED_ASSUMPTIONs chosen for test coverage. They do not describe any real mission.",
+    "inline_evidence_bytes models an identical per-event evidence payload for every policy (fairness).",
+    "Injected events (inj-*) are high-confidence detections inside watch zone WZ-A, i.e. level 1 under wildfire-priority@0.1.0."
+  ]
+}

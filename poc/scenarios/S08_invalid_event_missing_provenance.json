@@ -1,0 +1,118 @@
+{
+  "scenario_id": "S08_invalid_event_missing_provenance",
+  "title": "Invalid events / missing provenance are rejected",
+  "baseline_level": "L1_controlled_simulation",
+  "parameter_origin": "controlled_assumption",
+  "hypothesis": "Records that claim public origin but lack required provenance fields are rejected at ingest with reason codes and never enter the queue.",
+  "epoch": "2026-01-01T00:00:00Z",
+  "horizon_s": 172800,
+  "seed": 20261014,
+  "availability_offset_s": 0,
+  "inline_evidence_bytes": 20000,
+  "workload": {
+    "kind": "synthetic",
+    "count": 50,
+    "arrival": {
+      "process": "poisson",
+      "start_s": 0,
+      "end_s": 86400
+    },
+    "region_bbox": [
+      10.0,
+      38.0,
+      18.0,
+      46.0
+    ],
+    "confidence_weights": {
+      "low": 0.3,
+      "nominal": 0.5,
+      "high": 0.2
+    },
+    "frp_mw_choices": [
+      2.0,
+      5.0,
+      10.0,
+      25.0,
+      60.0,
+      120.0
+    ],
+    "watch_zone_fraction": 0.1,
+    "day_fraction": 0.5,
+    "injections": [
+      {
+        "at_s": 5000,
+        "lon": 12.5,
+        "lat": 41.5,
+        "confidence": "high",
+        "frp_mw": 80.0,
+        "day": true,
+        "note": "missing retrieval_uri",
+        "drop_provenance_fields": [
+          "retrieval_uri"
+        ]
+      },
+      {
+        "at_s": 6000,
+        "lon": 12.5,
+        "lat": 41.5,
+        "confidence": "high",
+        "frp_mw": 80.0,
+        "day": true,
+        "note": "missing license_note and retrieved_at",
+        "drop_provenance_fields": [
+          "license_note",
+          "retrieved_at"
+        ]
+      },
+      {
+        "at_s": 7000,
+        "lon": 12.5,
+        "lat": 41.5,
+        "confidence": "high",
+        "frp_mw": 80.0,
+        "day": true,
+        "note": "missing product_version",
+        "drop_provenance_fields": [
+          "product_version"
+        ]
+      },
+      {
+        "at_s": 8000,
+        "lon": 12.5,
+        "lat": 41.5,
+        "confidence": "high",
+        "frp_mw": 80.0,
+        "day": true,
+        "note": "valid control event"
+      }
+    ]
+  },
+  "contact_plan": {
+    "kind": "periodic",
+    "first_start_s": 1800,
+    "period_s": 5700,
+    "duration_s": 600,
+    "count": 30,
+    "rate_bps": 9600
+  },
+  "link": {
+    "per_message_overhead_bytes": 64,
+    "partial_transmission": "resume",
+    "failure_probability": 0.0,
+    "max_attempts": 3,
+    "expired_handling": "deliver_late"
+  },
+  "handoff": {
+    "ground_processing_ms": 2000,
+    "webhook_failure_probability": 0.0,
+    "webhook_max_attempts": 3,
+    "webhook_retry_backoff_ms": 5000,
+    "ack_delay_ms": 1000
+  },
+  "priority_policy": "policies/wildfire_priority_v0.1.0.json",
+  "notes": [
+    "All link, contact and workload parameters are CONTROLLED_ASSUMPTIONs chosen for test coverage. They do not describe any real mission.",
+    "inline_evidence_bytes models an identical per-event evidence payload for every policy (fairness).",
+    "Injections with drop_provenance_fields are synthetic records relabelled as public_dataset to exercise the validator; they are not real public data."
+  ]
+}

@@ -1,0 +1,198 @@
+# Development Status — Orbital Edge PoC
+
+> Last updated: 2026-10-16 (Phase 6). Prepared with AI assistance; **requires human review before use or external sharing** (applicable AI usage policy). Status: concept / pre-validation; independent personal project of the project owner — no TAS collaboration, no organisational involvement or commitment, no customer validation, onboard implementation, TAS mission data or flight readiness is implied.
+
+## 1. Completed phases
+
+| Phase | Status | Output |
+|---|---|---|
+| 0 Inventory | ✔ | Existing proposal, decks and logs read. `orbital_edge_poc_context.md` and "PoC Specification v0.1" **not found** → v0.1 reconstructed from Supporting Document / Reader Deck (spec/01 §1) |
+| 1 Domain research | ✔ | `research/01`–`05`; 174 registered sources (A/B/C/D/E/P) |
+| 2 Specification & validation design | ✔ | `spec/01`–`07` (v0.2) |
+| 3 Technical architecture | ✔ | `design/01`–`08` |
+| 4 PoC Foundation | ✔ (foundation scope) | `poc/` package, configs, schemas, public-data snapshot, CLI, API skeleton, 108 tests, generated reports |
+| 5 Scheduling validation & sensitivity | ✔ (2026-10-14; re-verified 2026-10-16) | Sweep runner, ablation policies, new metrics, 1,696 policy runs, `reports/PHASE5_*.md`, `reports/phase5/` CSV/JSON, 128 tests |
+| 6 Event Delivery Service | ✔ core scope (2026-10-16) | `poc/src/orbital_edge/delivery/`, API delivery endpoints, mock receiver, CLI, `design/09_DELIVERY_SERVICE.md`, 154 tests |
+| GitHub collaboration setup | ⏸ upload prepared, **awaiting owner's final authorisation** (2026-10-17) | See "GitHub Collaboration Setup" below |
+
+## GitHub Collaboration Setup (status 2026-10-17)
+
+**State: upload preparation complete; nothing created, committed, staged or pushed. Waiting for the owner's final authorisation.**
+
+**Ownership (owner statement, 2026-10-17):** Orbital Edge as a Service is the project owner's independent personal project; no employer is involved and no employer resources, code or internal data were used. This is recorded as the owner's confirmation only — it is **not** a completed legal or third-party data-rights review.
+
+| Item | Status |
+|---|---|
+| GitHub CLI login in this environment | ✔ `DevonForlan` (keyring); scopes `repo`, `workflow`, `read:org`, `gist` |
+| Repository name `DevonForlan/orbital-edge-poc` | ✔ available (does not exist) |
+| Visibility | Planned **PRIVATE**; never public |
+| Local Git | Initialised (`main`), 0 commits, 0 remotes, 0 staged; repo-local `core.autocrlf=false`; author `DevonForlan <172567406+DevonForlan@users.noreply.github.com>` (R8) |
+| `.gitignore` / `.gitattributes` | ✔ merged with `poc/.gitignore`; datasets byte-exact; `local_reference/`, `local_review/`, `*_renders/` ignored |
+| Neutral attribution edits | ✔ wording implying organisational participation replaced by the actual status in `README.md`, `CLAUDE.md`, `poc/README.md`, `DEVELOPMENT_STATUS.md`, `spec/01`, `design/08`, `research/01`, `research/04`, `docs/GITHUB_SECURITY_REVIEW.md` (documentation only) |
+| Third-party programme presentation (P-04) | ✔ summary moved to `local_reference/` (not tracked); repository keeps a neutral note only |
+| Superseded review working files | ✔ moved to `local_review/` (not tracked) together with the final dry-run staging list |
+| NASA FIRMS terms (R7) | ✔ confirmed from the official NASA CMR record of `VJ114IMGTDL_NRT` v2 (accessed 2026-10-17, source C-33): UseConstraints "None. See disclaimer", FreeAndOpenData true, AccessConstraints "No constraints"; CC0 data-use guidance verified 2026-10-14 (C-11). Acknowledgment and terms in `poc/datasets/public/firms_noaa20_viirs_nrt_global_24h/README.md`. Earthdata web pages blocked automated access (HTTP 403) on 2026-10-17 |
+| Sensitive-data rescan (final candidates) | ✔ no secrets, no TAS presentation content, no TAS staff names, no local paths, no forbidden file types; only e-mail = GitHub no-reply address; only employer mention = this status table's history |
+| Final dry-run staging list | ✔ **194 files, 14.63 MB** (`git add --dry-run -A`; list in `local_review/FINAL_STAGING_LIST_2026-10-17.tsv`) |
+| Tests | ✔ **154 passed**, 0 failed (139.7 s, Windows, Python 3.13, 2026-10-17); clean-copy check earlier: 154 passed from the candidate files alone |
+| Collaboration docs | ✔ `CONTRIBUTING.md`, `docs/COLLABORATION_WORKFLOW.md`, `CLAUDE.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/` |
+| CI | ✔ `.github/workflows/ci.yml` (smoke on Python 3.11, full + schema drift on 3.13, pinned by `poc/requirements-lock.txt`, no secrets, loopback-only). **Not yet run on GitHub** |
+| Branch protection | **Unknown until plan is confirmed**: per GitHub docs, protected branches / required reviewers for *private* repositories need GitHub Pro (or Team/Enterprise). If Free → procedural protection only |
+| Issues, labels, test PR | Not started (after push) |
+
+**Still not concluded (not assumed):** a legal / IP review of the owner's statement; human review of AI-generated documents (policy); redistribution rights of the third-party programme material (excluded).
+
+**Waiting for the owner:** final authorisation of the 194-file list → then: first commit, `gh repo create DevonForlan/orbital-edge-poc --private`, visibility check, normal push (no force), CI run, branch-protection attempt (result reported as-is), labels, Phase 7 issues, docs-only test PR left open for review.
+
+## Phase 6 summary (2026-10-16)
+
+**Phase 5 verification before starting:** code hash unchanged since the Phase 5 sweep (`c1089071…`); all Phase 5 reports and machine-readable outputs present; full suite 128/128 passed. No blocking issue found.
+
+**Implemented (all local, loopback-only — no external or real emergency system is contacted):**
+
+| Capability | Where | Status |
+|---|---|---|
+| Event Delivery Service (outbox per routed recipient, priority-ordered dispatch) | `delivery/service.py`, `delivery/store.py` (SQLite, `:memory:` or file) | ✔ |
+| Real webhook sending (CloudEvents structured JSON; Standard-Webhooks-style HMAC signature) | `delivery/service.py`, `delivery/signing.py` | ✔ (interop with other libraries not tested) |
+| Retry (exponential backoff, deterministic jitter, Retry-After, attempt cap; 410 → dead letter; 4xx → permanent) | `delivery/service.py` | ✔ |
+| Idempotency (deterministic `delivery_id` = `webhook-id`, frozen payload, idempotent enqueue, receiver de-dup, idempotent ack via `ack_id` / `Idempotency-Key`) | service, mock receiver, API | ✔ |
+| Event lifecycle driven by delivery outcomes (queued → transmitting → delivered → workflow_entered → acknowledged / failed) | existing v0.1 state machine; schema unchanged | ✔ |
+| Delivery audit trail (per-attempt records + hash-chained audit log with verification) | `delivery/store.py`, `GET /v0/events/{id}/audit`, `GET /v0/audit/verify` | ✔ |
+| Workflow acknowledgment (routed recipients only, after workflow entry, idempotent) | `POST /v0/events/{id}/ack` | ✔ |
+| Local mock receiver (signature check, de-dup, scripted 5xx/429/410/400/slow) | `delivery/mock_receiver.py`, `cli mock-receiver` | ✔ |
+| Loopback-only safety guard on endpoint URLs; secrets only from env / runtime, never serialized | `delivery/config.py` | ✔ |
+| Demo on real public data (59 NASA FIRMS rows → local receiver, 3 scripted 503 retried, all acknowledged, audit chain valid) | `cli delivery-demo` → `reports/phase6/delivery_demo.json` | ✔ |
+
+**Phase 5 reproduction with Phase 6 code:** the full Phase 5 sweep was re-run with the Phase 6 code (package hash `5d564060…`, which differs only because new non-simulator modules were added): `results_long.csv` and `paired_comparisons.csv` are **byte-identical** to the Phase 5 outputs; all 1,696 invariant checks, unit checks and 184 replay checks passed. The official `reports/phase5/` files (hash `c1089071…`) were left unchanged.
+
+**Compatibility:** Event Object schema `0.1.0` unchanged (schema drift test passes; delivered/acknowledged objects validate against the committed JSON Schema). Simulator and experiment modules unchanged; golden regression tests for S01/S02 (all 8 policies) pass. With no endpoints configured the API behaves as in v0.1 (all pre-existing API tests pass unchanged).
+
+**Tests:** 154 passed, 0 failed (128 pre-existing + 26 new in `tests/test_delivery.py`), 1 Starlette deprecation warning. New tests run real HTTP against a uvicorn mock receiver on 127.0.0.1 and cover signing, loopback guard, happy path, retry/backoff, identical payload across retries, attempt exhaustion, permanent 4xx, 410 dead letter, timeout, connection error, Retry-After, priority-ordered dispatch, idempotent enqueue/duplicate ingest, receiver de-dup after a lost response, multi-recipient lifecycle + schema validation, unroutable recipient, ack rules/idempotency, audit tamper/deletion detection, file persistence, API end-to-end, example config, demo. (The last full run took 25 min because an unrelated CPU-heavy job from another project was running concurrently; without it the suite takes ≈4–5 min.)
+
+**Known Phase 6 limitations:** no background dispatcher (dispatch is triggered via API/CLI); single process; no API auth/TLS; no dead-letter redrive or circuit breaker yet; audit tail truncation needs an external head-hash anchor; delivery timings are local wall-clock demo values, not performance evidence.
+
+**Not done in Phase 6 (carried to Phase 7):** Orbital Edge v0.2 policy candidates from the Phase 5 findings.
+
+## Phase 5 summary (2026-10-14)
+
+All results below are MEASURED_SIMULATION_RESULTs under CONTROLLED_ASSUMPTIONs — not mission performance, not TAS-validated, and not a comparison with any TAS system. Details: `reports/PHASE5_VALIDATION_REPORT.md`, `PHASE5_SENSITIVITY_ANALYSIS.md`, `PHASE5_SCHEDULER_COMPARISON.md`, `PHASE5_LIMITATIONS.md`.
+
+**Experiments:** 21 sweep cells (center + 12 one-factor variations + 8 interactions) × 10 paired seeds = 210 workloads, plus 2 anchors (S02 original, S10 public FIRMS replay) = 212 workloads × 8 policies = **1,696 policy runs**; plus the 12 regenerated Level 1 scenario runs (S01–S10 + 2 EDF ablations). Credibility: invariants 1,696/1,696, unit checks all passed, 184/184 deterministic replays identical, byte-identical repeated sweeps (test), config hash `0102d9c0…`, code hash `c1089071…`.
+
+**Tests:** 128 passed, 0 failed (108 pre-existing — no regression — + 20 new in `tests/test_phase5.py`), 1 Starlette deprecation warning.
+
+**Reproduction:** S02 Phase 4 values reproduced exactly (critical p95 wait FIFO 106,065 s / Priority-only 4,918 s / Orbital Edge 4,939 s; overall SLA 13.5% → 38.6%).
+
+**Core results:**
+
+| Question | Answer (evidence in the validation report) |
+|---|---|
+| Why is Orbital Edge's overall SLA higher? | Under overload (offered load > 1.2, 11 cells) mainly **feasibility-aware selection** (median +40.8 pp overall SLA vs the variant without it), then aging (+9.0 pp) and deadline order (+8.4 pp). It redistributes fixed capacity: it stops spending capacity on deadlines already lost. Below saturation all policies tie. |
+| Who pays? | **L2** (worse than Priority-only in 6 of 21 cells: low capacity, overload, severe overload, overload × critical-heavy / irregular / interrupted). In S02, L2 met deadlines fall from 138 to 64 while L3 (+253) and L4 (+198) gain. |
+| Are critical events sacrificed? | No cell is classified worse for critical p95 wait or L1 SLA vs Priority-only; 5 cells show small median increases in critical p95 wait (largest +97 s), inside the tie tolerance. |
+| Priority-only + EDF? | Identical to Priority-only in 212/212 workloads (deadlines are level-constant offsets, so EDF inside a level = FIFO). It does not reproduce Orbital Edge. |
+| Stable across load? | Ties at offered load 0.3–1.0; better overall/macro SLA at 1.5 and 3.0 but with worse L2 at both. |
+| Where is Orbital Edge worse? | **Tight SLA (×0.5):** overall SLA −5.2 pp and L3 −13.5 pp vs Priority-only — caused by aging (without aging it equals Priority-only), because the aging step is not scaled with SLA targets. **Overload × low-priority-heavy:** L3 worse. **Severe overload:** much higher wasted bytes (partial messages abandoned). |
+| Critical SLA in general | Bounded by contact gaps, not by schedulers: at the center point only 5 of 24 critical events have a feasible deadline, and all policies meet 100% of those. |
+
+**Hypotheses not supported:** "Orbital Edge improves every class" (L2 pays under overload); "Orbital Edge is never worse than strict priority" (tight-SLA cell); "Priority-only + EDF approximates Orbital Edge" (it is identical to Priority-only); "the overall SLA gain reflects the deadline-ordering mechanism" (feasibility demotion dominates under overload); "Orbital Edge delivers at least as many events" (it delivers slightly fewer in severe overload because of abandoned partial transmissions).
+
+**Fixed / added this round:** P5-01 censored queue-wait lower bound; P5-02 level-macro SLA; P5-03 feasible-only SLA (`SimEvent.sla_feasible`); P5-04 late vs undelivered misses; P5-05 wasted bytes; P5-07 irregular contact plans + SLA scaling; ablation switches; golden regression tests (`tests/golden`, `tools/update_golden.py`); sweep runner (`experiments/sweep.py`, `cli sweep`); report generator (`tools/phase5_reports.py`); data dictionary (`reports/phase5/DATA_DICTIONARY.md`). Phase 4 run reports regenerated with the new code hash (results unchanged).
+
+**Open (Phase 5):** P5-06 Orbital Edge abandons partially sent messages (policy weakness, not changed); aging not scaled with SLA targets; aging strength and drop mode not swept; level-constant deadlines make deadline ordering inside a level degenerate; 10 seeds without confidence intervals; no TAS parameters (TAS_INPUT_REQUIRED).
+
+**Phase 6 recommendation:** see `design/08_IMPLEMENTATION_ROADMAP.md` (Phase 6 table): Orbital Edge v0.2 candidates (resume preference, SLA-relative aging, L2 protection) evaluated with the same sweep against v0.1; aging/drop-mode sweeps; per-event deadlines; more seeds; dashboard only afterwards, reading `reports/phase5/` (schema `phase5-results/1.0`).
+
+## 2. Files created in Phase 1–4
+
+* **Research:** `research/01_DOMAIN_RESEARCH.md`, `02_PUBLIC_DATASET_CATALOG.md`, `03_EXISTING_SOLUTIONS_COMPARISON.md`, `04_SOURCE_REGISTER.md`, `05_RESEARCH_FINDINGS_AND_GAPS.md`
+* **Spec:** `spec/01_POC_SPECIFICATION_V0.2.md`, `02_EXPERIMENT_VALIDATION_MATRIX.md`, `03_EVENT_OBJECT_CONTRACT.md`, `04_BASELINE_DEFINITION.md`, `05_METRICS_DEFINITION.md`, `06_ACCEPTANCE_CRITERIA.md`, `07_OPEN_QUESTIONS_AND_DECISIONS.md`
+* **Design:** `design/01_TECHNICAL_ARCHITECTURE.md` … `08_IMPLEMENTATION_ROADMAP.md`
+* **Code:** `poc/src/orbital_edge/` (events, policies, simulator, experiments, ingest, api, cli — 26 Python files incl. package `__init__`s), `poc/tools/` (2 scripts), `poc/tests/` (8 files)
+* **Config/data:** `poc/policies/wildfire_priority_v0.1.0.json`; `poc/scenarios/S01…S10.json`; `poc/scenarios/mission_profiles/L2_sentinel2.json, L2_phisat2.json, L3_tas_template.json`; `poc/schemas/*.v0.1.0.schema.json` (5); `poc/datasets/public/firms_noaa20_viirs_nrt_global_24h/` (raw snapshot + 2 subsets + 3 provenance sidecars)
+* **Reports (generated):** `reports/runs/<scenario>/<run_id>/` (12 runs), `reports/RESULTS_SUMMARY.md`
+* **Docs:** `README.md`, `poc/README.md`, `poc/frontend/README.md`, `poc/datasets/synthetic/README.md`, this file
+* **Unchanged:** all pre-existing `.pptx`, `.docx`, `.jpg`, renders and `補充資料/` (modification times verified)
+
+## 3. Tests
+
+Latest full run (2026-10-14, Windows 11, Python 3.13.16, venv): **108 passed, 0 failed, 1 warning** in 128.7 s.
+Warning: Starlette `StarletteDeprecationWarning` (TestClient with `httpx`; suggests `httpx2`) — no functional impact (Q-10).
+
+| Area | File | Tests |
+|---|---|---|
+| Event Object contract | `test_event_object.py` | 17 |
+| Priority / SLA rules | `test_priority_policy.py` | 19 (parametrized) |
+| Scheduling policies + lifecycle | `test_scheduling_policies.py` | 12 |
+| Simulator engine | `test_simulator_engine.py` | 16 |
+| Experiments: fairness, invariants, reproducibility, profiles | `test_experiments.py` | 20 (parametrized) |
+| Public data (FIRMS snapshot) | `test_public_data.py` | 10 (parametrized) |
+| JSON Schema drift + API contract | `test_schemas_and_api.py` | 14 (parametrized) |
+
+All 10 scenarios + 2 EDF ablation runs: every invariant passed for every policy; repeat runs identical; lifecycle and provenance completeness 1.0. S08 rejected exactly the 3 degraded records with the expected reason codes; S10 ingested 7,585 real FIRMS rows with 0 adapter errors.
+
+## 4. Key simulated results (Level 1, controlled parameters — not mission evidence)
+
+Generated values from `reports/RESULTS_SUMMARY.md`; run IDs given for traceability.
+
+| Observation | Evidence |
+|---|---|
+| Under congestion, Orbital Edge v0.1 keeps critical-event p95 queue wait at the strict-priority level (4,939 s vs 4,918 s; FIFO 106,065 s) | S02 `run-688e80870708` |
+| Under congestion, Orbital Edge raises the overall SLA-met rate (0.386 vs 0.135 strict priority, 0.078 FIFO) and avoids complete starvation of the lowest level (209 delivered vs 0) — **but** lowers level-2 SLA-met (0.34 vs 0.73 strict priority) | S02 |
+| In S04 (SLA conflict) Orbital Edge meets more level-1 deadlines (0.285 vs 0.011) while levels 2–3 meet **none** (FIFO meets a few) | S04 `run-5890b0bb17fa` |
+| In S06 Orbital Edge reduces never-transmitted lowest-level events vs strict priority (59 vs 145) but **not** to FIFO's level (37) | S06 `run-356dfb6bafc8` |
+| Late critical events (S03) wait 0–720 s under Orbital Edge, 102–822 s under strict priority, 80,248–115,263 s under FIFO | S03 `run-bf2563266721` |
+| Orbital Edge delivered slightly fewer events in overload (881 vs 888) at equal link utilization. Likely cause (ENGINEERING_INFERENCE, not yet verified): more bytes left in partially sent messages at the horizon | S02, S06, S09 |
+| Critical SLA (900 s) is infeasible for many events under every policy because of contact gaps (S02: 110 events infeasible by contact plan alone) | manifests |
+| EDF alone performs poorly under overload (S02 critical p95 wait 90,724 s), consistent with the overload "domino effect" (B-30) | S02 ablation `run-ee35b6dfd26d` |
+| A v0.1 Event Object is ≈4.1–4.7 KB in canonical JSON | records |
+
+Interpretation limits: the gains depend on controlled SLA targets, `deliver_late` mode and a synthetic arrival mix; no sensitivity analysis yet; a single contact plan shape; nothing here describes a real mission.
+
+## 5. Confirmed technical decisions
+See `spec/07_OPEN_QUESTIONS_AND_DECISIONS.md` (D-01…D-19). Highlights: wildfire use case kept; post-detection positioning kept without novelty claims; confidence kept in source scheme; eight timestamps with basis; uuid5 IDs; own deterministic engine (no SimPy); common random numbers; Orbital Edge v0.1 = aging (floor 2) + unmeetable demotion + EDF within level; EDF ablation only; no database; JSON configs; no frontend code; pinned NOAA-20 FIRMS snapshot; run ID includes code hash.
+
+Defects found and fixed this round: BUG-01 (aging demoted critical events), BUG-02 (FIRMS confidence words / missing instrument column), BUG-03 (S08 test design), BUG-04 (API 500 on invalid ack), BUG-05 (run ID ignored code changes).
+
+## 6. Unresolved issues
+
+| ID | Issue |
+|---|---|
+| Q-01 | Original v0.1 spec / context file not located |
+| Q-02…Q-04 | No Level 3 parameters; TAS current delivery policy unknown; PhiFireAI output format unknown |
+| Q-05 | No event-size budget; v0.1 objects are verbose |
+| Q-09 | FIRMS API/archive confidence encoding not verified (needs MAP_KEY) |
+| Q-10 | Starlette TestClient deprecation warning |
+| Q-11 | Cross-platform byte-identity not tested |
+| — | Several research items UNVERIFIED (see `research/05` §3.2) |
+| — | Level 2 profiles cannot be run (required parameters not public) |
+
+## 7. Next phase (recommended, see `design/08`)
+1. Load-sweep / sensitivity runner (offered load, SLA targets, aging parameters, window duty cycle).
+2. Per-level time series + queue snapshots; S03 per-injection report already generated.
+3. Fit-check partial mode; SABR overhead rule as an option.
+4. Real webhook sender (CloudEvents structured + Standard Webhooks signatures) with a local receiver.
+5. Minimal dashboard (Mission Replay, Baseline Comparison).
+6. Second public source and duplicate/supersede logic.
+7. With TAS input: Level 3 profile → runnable scenario; TAS current delivery policy as a baseline.
+
+## 8. Known limitations
+* All timing is simulated; availability = observation + a controlled constant (0 s in S10), not onboard availability.
+* Single link, constant-rate non-overlapping windows; no link physics; no protocol model.
+* Controlled SLA targets and priority thresholds; illustrative watch zones (Italy) — S10 (Australia) therefore has no level-1 events.
+* Queue entry = availability (no ingest latency); replay lifecycle records first transmission and counters only.
+* Orbital Edge "unmeetable" check uses the current window rate (heuristic with heterogeneous rates).
+* API: in-memory, single process, no authentication — localhost only.
+* No UI; no persistence; no multi-source fusion; no compact encoding.
+* Research is AI-assisted with some UNVERIFIED items; all content requires human review.
+
+## 9. How to reproduce
+```powershell
+cd poc
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python -m orbital_edge.cli run-all
+.\.venv\Scripts\python -m orbital_edge.cli run S02_congestion --policies fifo,priority_only,orbital_edge,edf
+.\.venv\Scripts\python -m orbital_edge.cli run S06_low_priority_starvation --policies fifo,priority_only,orbital_edge,edf
+.\.venv\Scripts\python tools\summarize_runs.py
+```
+Same code + same scenario → same `run_id` and byte-identical outputs.

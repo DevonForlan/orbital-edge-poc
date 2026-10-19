@@ -1,0 +1,33 @@
+{
+  "adapter_errors": 0,
+  "baseline_level": "L1_controlled_simulation",
+  "code_sha256": "c1089071455a84f1ecad08a4642e3a6494ec6be925ce4ab9a3f2b463de0aa558",
+  "code_version": "0.1.0",
+  "data_origins": {
+    "synthetic": 51
+  },
+  "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+  "epoch": "2026-01-01T00:00:00+00:00",
+  "events_accepted": 51,
+  "events_rejected": 3,
+  "input_fingerprint_sha256": "bb46daede51eb1122371f4288a78c27cacc511372414b440262ec7249631c58c",
+  "measurement": "simulated",
+  "parameter_origin": "controlled_assumption",
+  "platform_family": "Windows",
+  "policies": [
+    "fifo",
+    "priority_only",
+    "orbital_edge"
+  ],
+  "priority_policy": "wildfire-priority@0.1.0",
+  "python": "3.13",
+  "run_id": "run-3e014429c98f",
+  "scenario_id": "S08_invalid_event_missing_provenance",
+  "scenario_sha256": "1c2cd5508313e7ee3e860e73cf48abe86f66de2a029665ad73bb8751df3fd30c",
+  "seed": 20261014,
+  "sla_feasibility_by_contact_plan": {
+    "feasible_by_contact_plan": 48,
+    "infeasible_no_contact_before_deadline": 3
+  },
+  "title": "Invalid events / missing provenance are rejected"
+}

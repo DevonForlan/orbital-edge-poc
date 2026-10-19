@@ -1,0 +1,20 @@
+{
+  "profile_id": "L2_phisat2",
+  "baseline_level": "L2_public_mission_profile",
+  "mission": "ESA Phi-sat-2",
+  "description": "Public parameters of ONE mission (6U CubeSat with onboard AI apps incl. PhiFireAI). ESA publishes no downlink rate, contact schedule, data volume or onboard-to-ground latency, so this profile is not runnable.",
+  "parameters": {
+    "launch_date": {"value": "2024-08-16", "unit": null, "definition": "Launch date", "status": "verified_public_fact", "source_ids": ["A-03"]},
+    "orbit_altitude_km": {"value": 510, "unit": "km", "definition": "Sun-synchronous orbit altitude, LTDN 11:00", "status": "verified_public_fact", "source_ids": ["A-04"]},
+    "gsd_m": {"value": 4.8, "unit": "m", "definition": "Ground sampling distance, 7 VIS-NIR + PAN", "status": "verified_public_fact", "source_ids": ["A-04"]},
+    "acquisitions_per_day": {"value": "~12", "unit": "acquisition/day", "definition": "~12 ACQUISITIONS/DAY as stated in the ESA/CEOS deck", "status": "verified_public_fact", "source_ids": ["A-04"]},
+    "onboard_processing_time_max_min": {"value": 45, "unit": "min", "definition": "Up to 45 min processing as stated in the ESA/CEOS deck; start/end of the interval not defined there", "status": "verified_public_fact", "source_ids": ["A-04"]},
+    "comm_bands": {"value": "S/X-band", "unit": null, "definition": "Communication bands", "status": "verified_public_fact", "source_ids": ["A-04"]},
+    "phifireai_output_rule": {"value": "no data returned if no fire or burnt area detected", "unit": null, "definition": "PhiFireAI behaviour as described by ESA", "status": "verified_public_fact", "source_ids": ["A-06"]},
+    "downlink_rate_bps": {"value": null, "unit": "bit/s", "definition": "X-band / S-band downlink rate", "status": "to_be_obtained", "required_for_simulation": true},
+    "contact_windows": {"value": null, "unit": null, "definition": "Ground station pass schedule (start, end, rate)", "status": "to_be_obtained", "required_for_simulation": true},
+    "event_output_size_bytes": {"value": null, "unit": "byte", "definition": "Size of an onboard AI result per detection", "status": "to_be_obtained", "required_for_simulation": true},
+    "onboard_event_availability_latency": {"value": null, "unit": "s", "definition": "Acquisition to AI result available for downlink", "status": "to_be_obtained", "required_for_simulation": true}
+  },
+  "notes": ["GSD discrepancy between sources: 4.8 m (A-04, ESA/CEOS deck) vs 4.75 m (C-24, ESA Earth Online). Value kept as stated in A-04; not used in any computation.", "During commissioning ESA moved to releasing full Level-1 products rather than AI results only (A-07)."]
+}

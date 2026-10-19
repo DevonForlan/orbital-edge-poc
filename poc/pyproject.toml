@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orbital-edge-poc"
+version = "0.1.0"
+description = "Orbital Edge PoC Foundation - post-detection Event Object, priority/SLA and delivery-orchestration simulation (ground-based, pre-validation)"
+requires-python = ">=3.11"
+readme = "README.md"
+license = { text = "Proprietary - internal pre-validation study" }
+dependencies = [
+    "pydantic>=2.7,<3",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "jsonschema>=4.21",
+]
+
+[project.scripts]
+orbital-edge = "orbital_edge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "public_data: tests that read the committed public-data fixture (no network)",
+]

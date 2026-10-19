@@ -1,0 +1,21 @@
+{
+  "dataset": "VIIRS_NOAA20_NRT",
+  "instrument": "VIIRS",
+  "provider": "NASA FIRMS (LANCE)",
+  "product": "VIIRS 375 m active fire, NOAA-20, Collection 2, NRT (FIRMS keyless 24h global CSV)",
+  "retrieval_uri": "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_24h.csv",
+  "retrieved_at": "2026-10-14T02:26:35+00:00",
+  "retrieval_method": "HTTPS GET without API key (curl), see research/02_PUBLIC_DATASET_CATALOG.md",
+  "sha256": "2c40b471577aebb75c37a9cf6d0119c22ea74c2af7d164ed966e1d9f8be48f1e",
+  "bytes": 7041434,
+  "rows": 84229,
+  "observed_acq_range_utc": ["2026-10-12T00:39Z", "2026-10-13T22:52Z"],
+  "observed_header": "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight",
+  "license_note": "NASA data policy: data from NASA-led missions licensed CC0 unless otherwise marked; FIRMS asks for acknowledgment ('We acknowledge the use of data from the NASA LANCE FIRMS ... part of NASA ESDIS'); LANCE data provided 'as is'. Sources C-03, C-11, C-12 in research/04_SOURCE_REGISTER.md.",
+  "immutability": "Raw file. Do not edit. The runner verifies sha256 before use.",
+  "caveats": [
+    "NRT records are replaced by standard-quality data later; this file is a point-in-time snapshot.",
+    "acq_date/acq_time are satellite overpass times (UTC), not detection-availability or delivery times.",
+    "Despite the file name '24h', this download spans about 46 h of acquisitions (observed)."
+  ]
+}

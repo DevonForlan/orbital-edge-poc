@@ -1,0 +1,31 @@
+{
+  "dataset": "VIIRS_NOAA20_NRT",
+  "instrument": "VIIRS",
+  "provider": "NASA FIRMS (LANCE)",
+  "product": "VIIRS 375 m active fire, NOAA-20, Collection 2, NRT (FIRMS keyless 24h global CSV)",
+  "retrieval_uri": "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_24h.csv",
+  "retrieved_at": "2026-10-14T02:26:35+00:00",
+  "license_note": "NASA data policy: data from NASA-led missions licensed CC0 unless otherwise marked; FIRMS asks for acknowledgment ('We acknowledge the use of data from the NASA LANCE FIRMS ... part of NASA ESDIS'); LANCE data provided 'as is'. Sources C-03, C-11, C-12 in research/04_SOURCE_REGISTER.md.",
+  "sha256": "158b23b29406af4e34b1a2395f5487ef97644c3ccbdc063aef81982c90960135",
+  "rows": 7585,
+  "derived_from": {
+    "file": "J1_VIIRS_C2_Global_24h_20261014.csv",
+    "sha256": "2c40b471577aebb75c37a9cf6d0119c22ea74c2af7d164ed966e1d9f8be48f1e"
+  },
+  "derivation": {
+    "tool": "tools/derive_firms_subset.py",
+    "bbox": [
+      110.0,
+      -45.0,
+      155.0,
+      -10.0
+    ],
+    "label": "australia",
+    "rule": "keep rows with bbox[0]<=longitude<=bbox[2] and bbox[1]<=latitude<=bbox[3]; rows verbatim, original order"
+  },
+  "caveats": [
+    "NRT records are replaced by standard-quality data later; this file is a point-in-time snapshot.",
+    "acq_date/acq_time are satellite overpass times (UTC), not detection-availability or delivery times.",
+    "Despite the file name '24h', this download spans about 46 h of acquisitions (observed)."
+  ]
+}

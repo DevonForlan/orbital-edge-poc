@@ -1,0 +1,23 @@
+{
+  "profile_id": "L3_tas_template",
+  "baseline_level": "L3_tas_operational",
+  "mission": "TAS representative mission (to be specified by TAS)",
+  "description": "Template of parameters needed for a TAS Representative Operational Baseline. All values are intentionally null: TAS_INPUT_REQUIRED. No value may be filled in without a TAS-provided source reference.",
+  "parameters": {
+    "mission_reference": {"value": null, "unit": null, "definition": "Representative mission or mission class", "status": "tas_input_required"},
+    "orbit_class": {"value": null, "unit": null, "definition": "Orbit type / altitude / inclination", "status": "tas_input_required"},
+    "contact_windows": {"value": null, "unit": null, "definition": "Representative contact plan: start, end, rate per window, over at least 48 h", "status": "tas_input_required", "required_for_simulation": true},
+    "downlink_rate_bps": {"value": null, "unit": "bit/s", "definition": "Usable downlink rate per window", "status": "tas_input_required", "required_for_simulation": true},
+    "link_share_for_events": {"value": null, "unit": "fraction", "definition": "Capacity an event channel may use alongside payload data", "status": "tas_input_required", "required_for_simulation": true},
+    "typical_product_size_bytes": {"value": null, "unit": "byte", "definition": "Typical full data product size", "status": "tas_input_required"},
+    "detection_output_format": {"value": null, "unit": null, "definition": "Representative detection output fields and confidence semantics", "status": "tas_input_required", "required_for_simulation": true},
+    "event_output_size_bytes": {"value": null, "unit": "byte", "definition": "Size budget for an event message", "status": "tas_input_required", "required_for_simulation": true},
+    "onboard_event_availability_latency": {"value": null, "unit": "s", "definition": "Acquisition to detection available for delivery", "status": "tas_input_required", "required_for_simulation": true},
+    "current_delivery_policy": {"value": null, "unit": null, "definition": "How downlink is prioritised today (the operational baseline to compare against)", "status": "tas_input_required", "required_for_simulation": true},
+    "link_error_and_retransmission_model": {"value": null, "unit": null, "definition": "Frame/file loss and retransmission behaviour", "status": "tas_input_required"},
+    "operational_latency_requirement": {"value": null, "unit": "s", "definition": "User latency requirement per event class", "status": "tas_input_required", "required_for_simulation": true},
+    "ground_segment_handoff": {"value": null, "unit": null, "definition": "Ground processing and distribution path to users", "status": "tas_input_required"},
+    "operational_use_case": {"value": null, "unit": null, "definition": "Use case and recipients", "status": "tas_input_required"}
+  },
+  "notes": []
+}

@@ -1,0 +1,27 @@
+{
+  "scenario_id": "S10_public_dataset_replay",
+  "title": "Public dataset replay: NASA FIRMS NOAA-20 VIIRS NRT, Australia subset (2026-10-12/13)",
+  "baseline_level": "L1_controlled_simulation",
+  "parameter_origin": "controlled_assumption",
+  "hypothesis": "Real FIRMS detections (bursty per overpass, real confidence/FRP mix) can be ingested into valid Event Objects with complete provenance and replayed through all policies under identical controlled link conditions; policy differences are measured, not assumed.",
+  "epoch": "first_observation_hour",
+  "horizon_s": 259200,
+  "seed": 20261014,
+  "availability_offset_s": 0,
+  "inline_evidence_bytes": 0,
+  "workload": {
+    "kind": "public_replay",
+    "adapter": "firms_csv",
+    "dataset_path": "datasets/public/firms_noaa20_viirs_nrt_global_24h/subset_australia_20261014.csv"
+  },
+  "contact_plan": {"kind": "periodic", "first_start_s": 1800, "period_s": 5700, "duration_s": 600, "count": 45, "rate_bps": 9600},
+  "link": {"per_message_overhead_bytes": 64, "partial_transmission": "resume", "failure_probability": 0.0, "max_attempts": 3, "expired_handling": "deliver_late"},
+  "handoff": {"ground_processing_ms": 2000, "webhook_failure_probability": 0.0, "webhook_max_attempts": 3, "webhook_retry_backoff_ms": 5000, "ack_delay_ms": 1000},
+  "priority_policy": "policies/wildfire_priority_v0.1.0.json",
+  "notes": [
+    "Detections, observation times, confidence and FRP are REAL public data (NASA FIRMS, see dataset provenance sidecar).",
+    "availability_offset_s = 0 is a CONTROLLED_ASSUMPTION: it treats the overpass time as the moment the detection becomes available to Orbital Edge. It is NOT an onboard availability time; FIRMS NRT is published hours later on a best-effort basis.",
+    "The contact plan and link rate are CONTROLLED_ASSUMPTIONs and do not describe NOAA-20 or any other mission's downlink. Mixing FIRMS detections with a NOAA-20 downlink model would not be valid in any case: FIRMS products are produced on the ground from full downlinked data.",
+    "Watch zones in wildfire-priority@0.1.0 are illustrative boxes in Italy; for this Australian subset priority therefore derives from confidence and FRP rules only."
+  ]
+}

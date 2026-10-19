@@ -1,0 +1,19 @@
+{
+  "profile_id": "L2_sentinel2",
+  "baseline_level": "L2_public_mission_profile",
+  "mission": "Copernicus Sentinel-2 (A/B/C)",
+  "description": "Public parameters of ONE mission. Not combined with any other mission. Sentinel-2 does not produce onboard fire events; this profile only documents its public downlink/product context. Not runnable until required parameters are obtained.",
+  "parameters": {
+    "orbit_altitude_km": {"value": 786, "unit": "km", "definition": "Mean orbit altitude, sun-synchronous", "status": "verified_public_fact", "source_ids": ["A-10"]},
+    "swath_km": {"value": 290, "unit": "km", "definition": "MSI swath width", "status": "verified_public_fact", "source_ids": ["A-10"]},
+    "revisit_days_constellation": {"value": 5, "unit": "day", "definition": "Revisit with two-satellite constellation (equator)", "status": "verified_public_fact", "source_ids": ["A-09"]},
+    "realtime_downlink_stream_mbps": {"value": 490, "unit": "Mbit/s", "definition": "490 Mbps data stream for real-time downlink as stated on SentiWiki; band not labelled on the page", "status": "verified_public_fact", "source_ids": ["A-09"], "applicability": "Direct-to-ground downlink; whole-product stream, not an event channel"},
+    "edrs_relay_rate_gbps": {"value": 1.8, "unit": "Gbit/s", "definition": "EDRS laser relay data rate", "status": "verified_public_fact", "source_ids": ["A-11"], "applicability": "Relay path via EDRS; availability per pass not public"},
+    "max_delay_without_relay_min": {"value": 90, "unit": "min", "definition": "Delays of up to 90 minutes without relay, as stated by ESA", "status": "verified_public_fact", "source_ids": ["A-13"]},
+    "l2a_product_size_bytes_single_sample": {"value": 130222032, "unit": "byte", "definition": "ContentLength of ONE observed L2A product (tile 60XWF, 2026-10-14). Single observation, not a distribution.", "status": "verified_public_fact", "source_ids": ["C-17"], "applicability": "Probe of the CDSE STAC catalogue on 2026-10-14; one product only"},
+    "contact_windows": {"value": null, "unit": null, "definition": "Per-pass ground-station / relay contact schedule (start, end, rate)", "status": "to_be_obtained", "required_for_simulation": true},
+    "link_share_for_events": {"value": null, "unit": "fraction", "definition": "Share of downlink capacity that an event channel could use", "status": "to_be_obtained", "required_for_simulation": true},
+    "onboard_event_availability_latency": {"value": null, "unit": "s", "definition": "Time from acquisition to an event being available for downlink. No onboard event product exists for this mission.", "status": "to_be_obtained", "required_for_simulation": true}
+  },
+  "notes": ["The often-quoted 520 Mbit/s X-band figure was not found in primary sources (UNVERIFIED) and is deliberately not used."]
+}

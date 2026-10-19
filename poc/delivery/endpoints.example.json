@@ -1,0 +1,8 @@
+{
+  "endpoints": [
+    {"recipient": "workflow:duty-officer-alerts", "url": "http://127.0.0.1:8100/hooks/duty-officer", "secret_env": "OE_WHSEC_DUTY_OFFICER", "timeout_s": 5},
+    {"recipient": "workflow:operations-dashboard", "url": "http://127.0.0.1:8100/hooks/dashboard", "secret_env": "OE_WHSEC_DASHBOARD", "timeout_s": 5},
+    {"recipient": "workflow:batch-archive", "url": "http://127.0.0.1:8100/hooks/archive", "secret_env": "OE_WHSEC_ARCHIVE", "timeout_s": 5}
+  ],
+  "retry": {"max_attempts": 5, "base_backoff_s": 2.0, "factor": 2.0, "max_backoff_s": 300.0, "jitter_ratio": 0.1}
+}

@@ -1,0 +1,720 @@
+{
+  "$defs": {
+    "Arrival": {
+      "additionalProperties": false,
+      "properties": {
+        "end_s": {
+          "title": "End S",
+          "type": "integer"
+        },
+        "process": {
+          "enum": [
+            "uniform",
+            "poisson"
+          ],
+          "title": "Process",
+          "type": "string"
+        },
+        "start_s": {
+          "minimum": 0,
+          "title": "Start S",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "process",
+        "start_s",
+        "end_s"
+      ],
+      "title": "Arrival",
+      "type": "object"
+    },
+    "ExplicitContactPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "explicit",
+          "title": "Kind",
+          "type": "string"
+        },
+        "windows": {
+          "items": {
+            "$ref": "#/$defs/WindowSpec"
+          },
+          "minItems": 1,
+          "title": "Windows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "windows"
+      ],
+      "title": "ExplicitContactPlan",
+      "type": "object"
+    },
+    "HandoffSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "ack_delay_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Ack Delay Ms",
+          "type": "integer"
+        },
+        "ground_processing_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Ground Processing Ms",
+          "type": "integer"
+        },
+        "webhook_failure_probability": {
+          "default": 0.0,
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Webhook Failure Probability",
+          "type": "number"
+        },
+        "webhook_max_attempts": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Webhook Max Attempts",
+          "type": "integer"
+        },
+        "webhook_retry_backoff_ms": {
+          "default": 1000,
+          "minimum": 0,
+          "title": "Webhook Retry Backoff Ms",
+          "type": "integer"
+        }
+      },
+      "title": "HandoffSpec",
+      "type": "object"
+    },
+    "Injection": {
+      "additionalProperties": false,
+      "description": "An explicit synthetic detection at a fixed time (e.g. S03 late critical event).",
+      "properties": {
+        "at_s": {
+          "minimum": 0,
+          "title": "At S",
+          "type": "integer"
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "nominal",
+            "high"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "day": {
+          "default": true,
+          "title": "Day",
+          "type": "boolean"
+        },
+        "drop_provenance_fields": {
+          "default": [],
+          "items": {
+            "enum": [
+              "product_version",
+              "retrieval_uri",
+              "retrieved_at",
+              "license_note"
+            ],
+            "type": "string"
+          },
+          "title": "Drop Provenance Fields",
+          "type": "array"
+        },
+        "frp_mw": {
+          "title": "Frp Mw",
+          "type": "number"
+        },
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "title": "Lon",
+          "type": "number"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "at_s",
+        "lon",
+        "lat",
+        "confidence",
+        "frp_mw"
+      ],
+      "title": "Injection",
+      "type": "object"
+    },
+    "IrregularContactPlan": {
+      "additionalProperties": false,
+      "description": "Deterministic irregular windows (CONTROLLED_ASSUMPTION): durations and gaps are drawn\nuniformly from the ranges with a plan-specific seed.",
+      "properties": {
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "duration_s_range": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Duration S Range",
+          "type": "array"
+        },
+        "first_start_s": {
+          "minimum": 0,
+          "title": "First Start S",
+          "type": "integer"
+        },
+        "gap_s_range": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Gap S Range",
+          "type": "array"
+        },
+        "kind": {
+          "const": "irregular",
+          "title": "Kind",
+          "type": "string"
+        },
+        "plan_seed": {
+          "title": "Plan Seed",
+          "type": "integer"
+        },
+        "rate_bps": {
+          "exclusiveMinimum": 0,
+          "title": "Rate Bps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "first_start_s",
+        "count",
+        "duration_s_range",
+        "gap_s_range",
+        "rate_bps",
+        "plan_seed"
+      ],
+      "title": "IrregularContactPlan",
+      "type": "object"
+    },
+    "LinkSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "expired_handling": {
+          "default": "deliver_late",
+          "enum": [
+            "deliver_late",
+            "drop"
+          ],
+          "title": "Expired Handling",
+          "type": "string"
+        },
+        "failure_probability": {
+          "default": 0.0,
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Failure Probability",
+          "type": "number"
+        },
+        "max_attempts": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Max Attempts",
+          "type": "integer"
+        },
+        "partial_transmission": {
+          "default": "resume",
+          "enum": [
+            "resume",
+            "restart"
+          ],
+          "title": "Partial Transmission",
+          "type": "string"
+        },
+        "per_message_overhead_bytes": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Per Message Overhead Bytes",
+          "type": "integer"
+        }
+      },
+      "title": "LinkSpec",
+      "type": "object"
+    },
+    "OutageSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "end_s": {
+          "title": "End S",
+          "type": "integer"
+        },
+        "reason": {
+          "default": "link_outage",
+          "title": "Reason",
+          "type": "string"
+        },
+        "start_s": {
+          "minimum": 0,
+          "title": "Start S",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_s",
+        "end_s"
+      ],
+      "title": "OutageSpec",
+      "type": "object"
+    },
+    "PeriodicContactPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "duration_s": {
+          "exclusiveMinimum": 0,
+          "title": "Duration S",
+          "type": "integer"
+        },
+        "first_start_s": {
+          "minimum": 0,
+          "title": "First Start S",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "periodic",
+          "title": "Kind",
+          "type": "string"
+        },
+        "period_s": {
+          "exclusiveMinimum": 0,
+          "title": "Period S",
+          "type": "integer"
+        },
+        "rate_bps": {
+          "exclusiveMinimum": 0,
+          "title": "Rate Bps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "first_start_s",
+        "period_s",
+        "duration_s",
+        "count",
+        "rate_bps"
+      ],
+      "title": "PeriodicContactPlan",
+      "type": "object"
+    },
+    "PublicReplayWorkload": {
+      "additionalProperties": false,
+      "properties": {
+        "adapter": {
+          "const": "firms_csv",
+          "title": "Adapter",
+          "type": "string"
+        },
+        "dataset_path": {
+          "description": "Relative to poc/. Must have a .provenance.json sidecar.",
+          "title": "Dataset Path",
+          "type": "string"
+        },
+        "kind": {
+          "const": "public_replay",
+          "title": "Kind",
+          "type": "string"
+        },
+        "max_records": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Records"
+        }
+      },
+      "required": [
+        "kind",
+        "adapter",
+        "dataset_path"
+      ],
+      "title": "PublicReplayWorkload",
+      "type": "object"
+    },
+    "SyntheticWorkload": {
+      "additionalProperties": false,
+      "properties": {
+        "arrival": {
+          "$ref": "#/$defs/Arrival"
+        },
+        "confidence_weights": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "enum": [
+              "low",
+              "nominal",
+              "high"
+            ]
+          },
+          "title": "Confidence Weights",
+          "type": "object"
+        },
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "day_fraction": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Day Fraction",
+          "type": "number"
+        },
+        "frp_mw_choices": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "title": "Frp Mw Choices",
+          "type": "array"
+        },
+        "injections": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Injection"
+          },
+          "title": "Injections",
+          "type": "array"
+        },
+        "kind": {
+          "const": "synthetic",
+          "title": "Kind",
+          "type": "string"
+        },
+        "region_bbox": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Region Bbox",
+          "type": "array"
+        },
+        "watch_zone_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Watch Zone Fraction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "count",
+        "arrival",
+        "region_bbox",
+        "confidence_weights",
+        "frp_mw_choices",
+        "watch_zone_fraction"
+      ],
+      "title": "SyntheticWorkload",
+      "type": "object"
+    },
+    "WindowSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "end_s": {
+          "title": "End S",
+          "type": "integer"
+        },
+        "rate_bps": {
+          "exclusiveMinimum": 0,
+          "title": "Rate Bps",
+          "type": "integer"
+        },
+        "start_s": {
+          "minimum": 0,
+          "title": "Start S",
+          "type": "integer"
+        },
+        "window_id": {
+          "title": "Window Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "window_id",
+        "start_s",
+        "end_s",
+        "rate_bps"
+      ],
+      "title": "WindowSpec",
+      "type": "object"
+    }
+  },
+  "$id": "urn:orbital-edge:schema:scenario.v0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "availability_offset_s": {
+      "description": "CONTROLLED_ASSUMPTION: simulated availability = observation + offset.",
+      "minimum": 0,
+      "title": "Availability Offset S",
+      "type": "integer"
+    },
+    "baseline_level": {
+      "enum": [
+        "L1_controlled_simulation",
+        "L2_public_mission_profile",
+        "L3_tas_operational"
+      ],
+      "title": "Baseline Level",
+      "type": "string"
+    },
+    "contact_plan": {
+      "discriminator": {
+        "mapping": {
+          "explicit": "#/$defs/ExplicitContactPlan",
+          "irregular": "#/$defs/IrregularContactPlan",
+          "periodic": "#/$defs/PeriodicContactPlan"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/PeriodicContactPlan"
+        },
+        {
+          "$ref": "#/$defs/IrregularContactPlan"
+        },
+        {
+          "$ref": "#/$defs/ExplicitContactPlan"
+        }
+      ],
+      "title": "Contact Plan"
+    },
+    "critical_level": {
+      "default": 1,
+      "title": "Critical Level",
+      "type": "integer"
+    },
+    "demote_unmeetable": {
+      "default": true,
+      "title": "Demote Unmeetable",
+      "type": "boolean"
+    },
+    "epoch": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "const": "first_observation_hour",
+          "type": "string"
+        }
+      ],
+      "title": "Epoch"
+    },
+    "handoff": {
+      "$ref": "#/$defs/HandoffSpec",
+      "default": {
+        "ack_delay_ms": 0,
+        "ground_processing_ms": 0,
+        "webhook_failure_probability": 0.0,
+        "webhook_max_attempts": 3,
+        "webhook_retry_backoff_ms": 1000
+      }
+    },
+    "horizon_s": {
+      "exclusiveMinimum": 0,
+      "title": "Horizon S",
+      "type": "integer"
+    },
+    "hypothesis": {
+      "title": "Hypothesis",
+      "type": "string"
+    },
+    "inline_evidence_bytes": {
+      "default": 0,
+      "description": "Identical extra payload bytes per event for every policy (e.g. image chip).",
+      "minimum": 0,
+      "title": "Inline Evidence Bytes",
+      "type": "integer"
+    },
+    "link": {
+      "$ref": "#/$defs/LinkSpec",
+      "default": {
+        "expired_handling": "deliver_late",
+        "failure_probability": 0.0,
+        "max_attempts": 3,
+        "partial_transmission": "resume",
+        "per_message_overhead_bytes": 0
+      }
+    },
+    "mission_profile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Required for L2/L3; path relative to poc/.",
+      "title": "Mission Profile"
+    },
+    "notes": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "outages": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/OutageSpec"
+      },
+      "title": "Outages",
+      "type": "array"
+    },
+    "parameter_origin": {
+      "enum": [
+        "controlled_assumption",
+        "public_mission_profile",
+        "tas_input"
+      ],
+      "title": "Parameter Origin",
+      "type": "string"
+    },
+    "policies": {
+      "default": [
+        "fifo",
+        "priority_only",
+        "orbital_edge"
+      ],
+      "items": {
+        "enum": [
+          "fifo",
+          "priority_only",
+          "orbital_edge",
+          "edf",
+          "priority_edf",
+          "oe_no_aging",
+          "oe_no_sla_order",
+          "oe_no_feasibility"
+        ],
+        "type": "string"
+      },
+      "title": "Policies",
+      "type": "array"
+    },
+    "priority_policy": {
+      "description": "Path relative to poc/.",
+      "title": "Priority Policy",
+      "type": "string"
+    },
+    "repeat_runs": {
+      "default": 1,
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Repeat Runs",
+      "type": "integer"
+    },
+    "scenario_id": {
+      "pattern": "^S\\d{2}_[a-z0-9_]+$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "sla_scale": {
+      "default": 1.0,
+      "description": "CONTROLLED_ASSUMPTION: multiplies every SLA target of the priority policy.",
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "title": "Sla Scale",
+      "type": "number"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "workload": {
+      "discriminator": {
+        "mapping": {
+          "public_replay": "#/$defs/PublicReplayWorkload",
+          "synthetic": "#/$defs/SyntheticWorkload"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SyntheticWorkload"
+        },
+        {
+          "$ref": "#/$defs/PublicReplayWorkload"
+        }
+      ],
+      "title": "Workload"
+    }
+  },
+  "required": [
+    "scenario_id",
+    "title",
+    "baseline_level",
+    "parameter_origin",
+    "hypothesis",
+    "epoch",
+    "horizon_s",
+    "seed",
+    "availability_offset_s",
+    "workload",
+    "contact_plan",
+    "priority_policy"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

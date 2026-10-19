@@ -1,0 +1,85 @@
+# 09 — Event Delivery Service (Phase 6)
+
+> Draft for internal review (2026-10-16), AI-assisted; requires human review. Implementation: `poc/src/orbital_edge/delivery/`. This is pre-validation software that delivers Event Objects over real HTTP **to local (loopback) endpoints only**. It is not connected to, and must not be connected to, any real emergency-response or operational system. Nothing here is a performance claim about any real system.
+
+## 1. Scope
+
+| Capability | Implemented | Notes |
+|---|---|---|
+| Event Delivery Service (outbox) | ✔ | One delivery per (event, routed recipient); SQLite persistence |
+| Real webhook sending | ✔ | `httpx` POST, CloudEvents structured-mode JSON body, signed headers |
+| Retry | ✔ | Exponential backoff, deterministic jitter, Retry-After, attempt cap, outcome classification |
+| Idempotency | ✔ | Deterministic `delivery_id` = `webhook-id`; frozen payload; INSERT-OR-IGNORE enqueue; idempotent acknowledgments |
+| Event lifecycle | ✔ | Existing v0.1 state machine, driven by delivery outcomes |
+| Delivery audit trail | ✔ | Append-only, hash-chained `audit_log`; per-attempt records |
+| Workflow acknowledgment | ✔ | API + service, routed recipients only, idempotency key |
+| Mock receiver | ✔ | Local test double: signature check, de-duplication, scripted failures |
+| Background worker / scheduler | ✘ | Dispatch is explicit (`POST /v0/delivery/dispatch`, `cli dispatch`, `run_until_idle`) |
+| Authentication of the Orbital Edge API, TLS, secret rotation | ✘ | Out of PoC scope; localhost only |
+
+## 2. Components
+
+| Module | Responsibility |
+|---|---|
+| `delivery/config.py` | `Endpoint` (recipient, URL, `secret_env`, timeout) with a **loopback-only guard**; `RetryPolicy`; `DeliveryConfig` |
+| `delivery/signing.py` | Standard Webhooks v1 scheme (D-26): `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256(id.timestamp.body)>`, `whsec_` secrets; verification with timestamp tolerance. Stdlib only; interoperability with other libraries not tested → no conformance claim |
+| `delivery/store.py` | SQLite tables `events`, `deliveries`, `delivery_attempts`, `acknowledgments`, `audit_log`; hash-chain verification |
+| `delivery/service.py` | Ingest → enqueue → dispatch → classify → retry / fail / dead-letter → lifecycle settle → acknowledge |
+| `delivery/mock_receiver.py` | FastAPI test double with behaviours `ok`, `fail:<n>:<status>`, `always:<status>`, `slow:<s>`, `gone`, `retry_after:<n>:<s>` |
+| `delivery/local_server.py` | Runs an ASGI app on 127.0.0.1 in a thread (tests, demo) |
+| `delivery/clock.py` | Injectable clock (`SystemClock`, `ManualClock` for deterministic tests) |
+| `delivery/demo.py` | End-to-end demo on the 59 real FIRMS rows of the Italy subset |
+
+The deterministic simulator (`simulator/`, `experiments/`) is unchanged; the delivery service reuses the shared contract (`events/`), rules (`policies/priority_rules.py`) and CloudEvents mapping.
+
+## 3. Delivery semantics
+
+* **Enqueue:** at ingest (when endpoints are configured) one row per routed recipient; `delivery_id = uuid5(event_id | recipient)`. The CloudEvent JSON is serialized once and stored (`payload`, `payload_sha256`), so every retry sends identical bytes. Recipients without an endpoint get a `failed` row with `no_endpoint_configured` (the event will end `failed` — never silently "delivered").
+* **Dispatch order:** due `pending` rows ordered by priority level, SLA deadline, creation, id (the Orbital Edge priority applied to real delivery).
+* **Outcome classification:**
+
+| Response | Outcome | Next |
+|---|---|---|
+| 2xx | success (receipt id read from JSON if present) | delivered |
+| 410 | gone | dead letter |
+| 408, 425, 429, 5xx | retryable_http (Retry-After honoured, capped at `max_backoff_s`) | retry |
+| timeout / connection error | timeout / connection_error | retry |
+| other 4xx | permanent_http | failed |
+| attempts = `max_attempts` | — | failed (`attempts_exhausted`) |
+
+* **Backoff:** `min(max_backoff, base · factor^(n−1)) · (1 ± jitter)` with jitter from `unit_interval("backoff", delivery_id, n)` — deterministic and reproducible.
+* **Idempotency at the receiver:** `webhook-id` is constant across retries; the mock receiver returns the original receipt with `duplicate: true` and creates no second workflow item (tested by simulating a lost response).
+
+## 4. Lifecycle mapping (Event Object v0.1, unchanged schema)
+
+```text
+prioritized ──enqueue──► queued ──first attempt──► transmitting
+transmitting ──all routed recipients 2xx──► delivered ─► workflow_entered ──first ack──► acknowledged
+transmitting ──any recipient failed / dead-lettered / unroutable, none pending──► failed
+```
+
+Retries do not move the event back to `queued`; per-attempt detail is in `delivery_attempts` and the audit log. `delivery.channel = "webhook"` and `delivery.webhook_attempts` = total attempts across recipients. Timestamps use `basis: wall_clock`. The Event Object JSON Schema (`event_object.v0.1.0`) is unchanged; delivered and acknowledged events validate against it (tested).
+
+## 5. Audit trail
+
+Each entry: `seq, at, event_id, delivery_id, actor, action, detail, prev_hash, entry_hash` with `entry_hash = sha256(canonical(entry without entry_hash))` and `prev_hash` of the previous entry (genesis = 64 zeros). Actions: `event_ingested`, `event_rejected`, `delivery_enqueued`, `delivery_unroutable`, `lifecycle`, `attempt`, `retry_scheduled`, `delivered`, `delivery_failed`, `dead_lettered`, `acknowledged`, `ack_duplicate`, `ack_additional`. `verify_audit()` detects edits and deletions of non-final entries; truncation of the tail is only detectable against an externally recorded `head_hash` (limitation).
+
+## 6. API additions (see `04_API_CONTRACT.md`)
+
+`GET /v0/events/{id}/deliveries`, `GET /v0/events/{id}/audit`, `GET /v0/audit/verify`, `GET /v0/deliveries?status=`, `POST /v0/delivery/dispatch`; `POST /v0/events/{id}/ack` accepts `ack_id` or an `Idempotency-Key` header; `/health` reports `delivery.enabled`. With delivery enabled, the v0.1 `workflow-entry` stand-in returns 409.
+
+## 7. Running locally (Windows)
+
+```powershell
+cd poc
+.\.venv\Scripts\python -m orbital_edge.cli delivery-demo                 # self-contained, ~10 s
+# manual, two terminals:
+$env:OE_WHSEC_DASHBOARD = (.\.venv\Scripts\python -m orbital_edge.cli new-webhook-secret)   # repeat per endpoint
+.\.venv\Scripts\python -m orbital_edge.cli mock-receiver --config delivery\endpoints.example.json --behavior dashboard=fail:2:503
+$env:OE_DELIVERY_CONFIG = "delivery\endpoints.example.json"; $env:OE_STORE_PATH = "$env:TEMP\oe.sqlite"
+.\.venv\Scripts\python -m uvicorn orbital_edge.api.app:app --port 8000
+```
+
+## 8. Known limitations
+
+No background worker (dispatch is triggered); single process and single dispatcher; no TLS/auth on the API; secrets via environment variables only; no endpoint circuit breaker or rate limiting; dead letters have no redrive command yet; event-level lifecycle aggregates recipients (detail per recipient in deliveries); receiver idempotency is demonstrated only with the mock receiver; audit tail truncation needs an external anchor.

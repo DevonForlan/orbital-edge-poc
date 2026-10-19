@@ -1,0 +1,34 @@
+{
+  "adapter_errors": 0,
+  "baseline_level": "L1_controlled_simulation",
+  "code_sha256": "c1089071455a84f1ecad08a4642e3a6494ec6be925ce4ab9a3f2b463de0aa558",
+  "code_version": "0.1.0",
+  "data_origins": {
+    "synthetic": 150
+  },
+  "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+  "epoch": "2026-01-01T00:00:00+00:00",
+  "events_accepted": 150,
+  "events_rejected": 0,
+  "input_fingerprint_sha256": "29afda35caad0aa61813d37ee6e9fcc570edfa9118a0a86f8c3b97f28b19b2f5",
+  "measurement": "simulated",
+  "parameter_origin": "controlled_assumption",
+  "platform_family": "Windows",
+  "policies": [
+    "fifo",
+    "priority_only",
+    "orbital_edge"
+  ],
+  "priority_policy": "wildfire-priority@0.1.0",
+  "python": "3.13",
+  "run_id": "run-f992403507a1",
+  "scenario_id": "S01_normal_workload",
+  "scenario_sha256": "840477e6b5fbb61671313eeb954cd08d53c99f5d5391cf3b00443bd7b39c368c",
+  "seed": 20261014,
+  "sla_feasibility_by_contact_plan": {
+    "feasible_by_contact_plan": 140,
+    "infeasible_capacity_before_deadline": 1,
+    "infeasible_no_contact_before_deadline": 9
+  },
+  "title": "Normal workload (offered load well below link capacity)"
+}

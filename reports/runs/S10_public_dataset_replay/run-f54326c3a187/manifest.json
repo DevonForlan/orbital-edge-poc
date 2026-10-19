@@ -1,0 +1,33 @@
+{
+  "adapter_errors": 0,
+  "baseline_level": "L1_controlled_simulation",
+  "code_sha256": "c1089071455a84f1ecad08a4642e3a6494ec6be925ce4ab9a3f2b463de0aa558",
+  "code_version": "0.1.0",
+  "data_origins": {
+    "public_dataset": 7585
+  },
+  "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+  "epoch": "2026-10-12T03:00:00+00:00",
+  "events_accepted": 7585,
+  "events_rejected": 0,
+  "input_fingerprint_sha256": "c2cefac60b313121ae29e9f3cbc7ba87678c3f3a8d62b7be95a3560abf161177",
+  "measurement": "simulated",
+  "parameter_origin": "controlled_assumption",
+  "platform_family": "Windows",
+  "policies": [
+    "fifo",
+    "priority_only",
+    "orbital_edge"
+  ],
+  "priority_policy": "wildfire-priority@0.1.0",
+  "python": "3.13",
+  "run_id": "run-f54326c3a187",
+  "scenario_id": "S10_public_dataset_replay",
+  "scenario_sha256": "c47df83c69eeb1eac57a9749c76ff265825a28f22e7802c01359e6c74e5d08db",
+  "seed": 20261014,
+  "sla_feasibility_by_contact_plan": {
+    "feasible_by_contact_plan": 7583,
+    "infeasible_no_contact_before_deadline": 2
+  },
+  "title": "Public dataset replay: NASA FIRMS NOAA-20 VIIRS NRT, Australia subset (2026-10-12/13)"
+}

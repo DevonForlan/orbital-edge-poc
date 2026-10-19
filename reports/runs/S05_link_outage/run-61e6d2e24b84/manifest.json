@@ -1,0 +1,34 @@
+{
+  "adapter_errors": 0,
+  "baseline_level": "L1_controlled_simulation",
+  "code_sha256": "c1089071455a84f1ecad08a4642e3a6494ec6be925ce4ab9a3f2b463de0aa558",
+  "code_version": "0.1.0",
+  "data_origins": {
+    "synthetic": 400
+  },
+  "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+  "epoch": "2026-01-01T00:00:00+00:00",
+  "events_accepted": 400,
+  "events_rejected": 0,
+  "input_fingerprint_sha256": "a15b28815d8dcb250c324730f384e0c4eea609f13621beea570c202d741e58e6",
+  "measurement": "simulated",
+  "parameter_origin": "controlled_assumption",
+  "platform_family": "Windows",
+  "policies": [
+    "fifo",
+    "priority_only",
+    "orbital_edge"
+  ],
+  "priority_policy": "wildfire-priority@0.1.0",
+  "python": "3.13",
+  "run_id": "run-61e6d2e24b84",
+  "scenario_id": "S05_link_outage",
+  "scenario_sha256": "56212496aea5ada688d81d71b6912bd416cbe5995940e82b573ea1b8d3c664e6",
+  "seed": 20261014,
+  "sla_feasibility_by_contact_plan": {
+    "feasible_by_contact_plan": 338,
+    "infeasible_capacity_before_deadline": 2,
+    "infeasible_no_contact_before_deadline": 60
+  },
+  "title": "Link outage and transmission failures"
+}

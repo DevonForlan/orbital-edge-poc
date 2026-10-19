@@ -1,0 +1,708 @@
+[
+  {
+    "delivery": {
+      "attempts": 0,
+      "channel": "simulated_link",
+      "partial_interruptions": 0,
+      "serialized_size_bytes": 4254,
+      "size_basis": "canonical_json_utf8",
+      "webhook_attempts": 0
+    },
+    "derived": {
+      "event_type": "wildfire.potential_fire",
+      "priority": {
+        "label": "high",
+        "level": 2,
+        "policy_id": "wildfire-priority",
+        "policy_version": "0.1.0",
+        "reason_codes": [
+          "R04_HIGH_CONF_FRP",
+          "R05_HIGH_CONF"
+        ]
+      },
+      "routing": {
+        "recipients": [
+          "workflow:operations-dashboard"
+        ],
+        "rule_codes": [
+          "ROUTE_LEVEL_2"
+        ]
+      },
+      "sla": {
+        "deadline": {
+          "at": "2026-01-02T01:00:00Z",
+          "basis": "simulated"
+        },
+        "feasibility": "feasible_by_contact_plan",
+        "nature": "controlled_simulation_target",
+        "reference_time": "simulated_availability_time",
+        "sla_class": "SIM-P2",
+        "target_latency_s": 3600
+      }
+    },
+    "event_id": "02a129f8-753a-5a88-9c99-d592d59914c8",
+    "evidence": [
+      {
+        "description": "The source record itself (verbatim in source_native).",
+        "kind": "source_record",
+        "media_type": null,
+        "retrievable": false,
+        "uri": "urn:orbital-edge:source-record:orbital_edge.synthetic:synthetic:S08_invalid_event_missing_provenance:S08_invalid_event_missing_provenance-00043"
+      }
+    ],
+    "integrity": {
+      "canonicalization": "oe-c14n-v1",
+      "core_sha256": "0eb4806e177ec90cd817f4082fcb7f3a5fe210d9c4114b51a4fa00f06985cedb",
+      "covered_sections": [
+        "schema_version",
+        "event_id",
+        "source_native",
+        "normalized",
+        "derived",
+        "evidence",
+        "provenance"
+      ]
+    },
+    "lifecycle": {
+      "history": [
+        {
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "created"
+        },
+        {
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "validated"
+        },
+        {
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "prioritized"
+        }
+      ],
+      "state": "prioritized"
+    },
+    "normalized": {
+      "attributes": {
+        "brightness_field": null,
+        "brightness_k": null,
+        "day_night": "night",
+        "frp_mw": 60.0,
+        "instrument": "synthetic",
+        "platform": "synthetic"
+      },
+      "confidence": {
+        "is_probability": false,
+        "scheme": "categorical_low_nominal_high",
+        "source_field": "confidence",
+        "source_value": "h",
+        "value": "high"
+      },
+      "detection_type": "thermal_anomaly_hotspot",
+      "geometry": {
+        "coordinates": [
+          11.0664,
+          38.28863
+        ],
+        "type": "Point"
+      }
+    },
+    "provenance": {
+      "detection_method_note": "Synthetic record; no detection algorithm involved.",
+      "processing": [
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "ingest"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "normalize"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "validate"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "wildfire-priority@0.1.0",
+          "step": "prioritize"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "wildfire-priority@0.1.0",
+          "step": "route"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "oe-c14n-v1",
+          "step": "serialize"
+        }
+      ],
+      "source": {
+        "data_origin": "synthetic",
+        "dataset": "synthetic:S08_invalid_event_missing_provenance",
+        "license_note": "Synthetic data generated by this PoC; no third-party content.",
+        "product_version": null,
+        "provider": "orbital_edge.synthetic",
+        "record_key": "S08_invalid_event_missing_provenance-00043",
+        "retrieval_uri": null,
+        "retrieved_at": null
+      },
+      "source_record_sha256": "1d80ccd69e66bc8091dbeca20f57111795a40dc993ef107e7edb8b17895eb2cc"
+    },
+    "schema_version": "0.1.0",
+    "simulation": {
+      "availability_offset_s": 0,
+      "inline_evidence_bytes": 20000,
+      "run_id": null,
+      "scenario_id": "S08_invalid_event_missing_provenance",
+      "simulation_only": true
+    },
+    "source_native": {
+      "attributes": {
+        "confidence": "h",
+        "daynight": "N",
+        "frp": 60.0,
+        "latitude": 38.28863,
+        "longitude": 11.0664,
+        "observation_time": "2026-01-02T00:00:00+00:00",
+        "synthetic_id": "S08_invalid_event_missing_provenance-00043"
+      },
+      "record_format": "synthetic_detection"
+    },
+    "timestamps": {
+      "acknowledgment_time": null,
+      "delivery_completion_time": null,
+      "ingestion_time": {
+        "at": "2026-01-02T00:00:00Z",
+        "basis": "simulated"
+      },
+      "observation_time": {
+        "at": "2026-01-02T00:00:00Z",
+        "basis": "source"
+      },
+      "queue_entry_time": null,
+      "scheduled_time": null,
+      "simulated_availability_time": {
+        "at": "2026-01-02T00:00:00Z",
+        "basis": "simulated"
+      },
+      "source_publication_time": null,
+      "workflow_entry_time": null
+    },
+    "trace_id": "3c758e6ea002d3a603bd68c5824a4a51"
+  },
+  {
+    "delivery": {
+      "attempts": 0,
+      "channel": "simulated_link",
+      "partial_interruptions": 0,
+      "serialized_size_bytes": 4337,
+      "size_basis": "canonical_json_utf8",
+      "webhook_attempts": 0
+    },
+    "derived": {
+      "event_type": "wildfire.potential_fire",
+      "priority": {
+        "label": "standard",
+        "level": 3,
+        "policy_id": "wildfire-priority",
+        "policy_version": "0.1.0",
+        "reason_codes": [
+          "R06_NOMINAL_CONF"
+        ]
+      },
+      "routing": {
+        "recipients": [
+          "workflow:operations-dashboard"
+        ],
+        "rule_codes": [
+          "ROUTE_LEVEL_3"
+        ]
+      },
+      "sla": {
+        "deadline": {
+          "at": "2026-01-01T04:03:54.529000Z",
+          "basis": "simulated"
+        },
+        "feasibility": "feasible_by_contact_plan",
+        "nature": "controlled_simulation_target",
+        "reference_time": "simulated_availability_time",
+        "sla_class": "SIM-P3",
+        "target_latency_s": 10800
+      }
+    },
+    "event_id": "0f94b0c0-f33e-5587-b74f-9e2d32d875e6",
+    "evidence": [
+      {
+        "description": "The source record itself (verbatim in source_native).",
+        "kind": "source_record",
+        "media_type": null,
+        "retrievable": false,
+        "uri": "urn:orbital-edge:source-record:orbital_edge.synthetic:synthetic:S08_invalid_event_missing_provenance:S08_invalid_event_missing_provenance-00004"
+      }
+    ],
+    "integrity": {
+      "canonicalization": "oe-c14n-v1",
+      "core_sha256": "1478efa570c829a2f60d3978bfdc04cb19ef9be2a8f2021f957a182859524307",
+      "covered_sections": [
+        "schema_version",
+        "event_id",
+        "source_native",
+        "normalized",
+        "derived",
+        "evidence",
+        "provenance"
+      ]
+    },
+    "lifecycle": {
+      "history": [
+        {
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "created"
+        },
+        {
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "validated"
+        },
+        {
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "prioritized"
+        }
+      ],
+      "state": "prioritized"
+    },
+    "normalized": {
+      "attributes": {
+        "brightness_field": null,
+        "brightness_k": null,
+        "day_night": "night",
+        "frp_mw": 5.0,
+        "instrument": "synthetic",
+        "platform": "synthetic"
+      },
+      "confidence": {
+        "is_probability": false,
+        "scheme": "categorical_low_nominal_high",
+        "source_field": "confidence",
+        "source_value": "n",
+        "value": "nominal"
+      },
+      "detection_type": "thermal_anomaly_hotspot",
+      "geometry": {
+        "coordinates": [
+          15.64691,
+          38.14
+        ],
+        "type": "Point"
+      }
+    },
+    "provenance": {
+      "detection_method_note": "Synthetic record; no detection algorithm involved.",
+      "processing": [
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "ingest"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "normalize"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "validate"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "wildfire-priority@0.1.0",
+          "step": "prioritize"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "wildfire-priority@0.1.0",
+          "step": "route"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-01T01:03:54.529000Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "oe-c14n-v1",
+          "step": "serialize"
+        }
+      ],
+      "source": {
+        "data_origin": "synthetic",
+        "dataset": "synthetic:S08_invalid_event_missing_provenance",
+        "license_note": "Synthetic data generated by this PoC; no third-party content.",
+        "product_version": null,
+        "provider": "orbital_edge.synthetic",
+        "record_key": "S08_invalid_event_missing_provenance-00004",
+        "retrieval_uri": null,
+        "retrieved_at": null
+      },
+      "source_record_sha256": "5e3cd03e10273eca68417aebd32286c952d94d811497bb5e1db8f47481f65176"
+    },
+    "schema_version": "0.1.0",
+    "simulation": {
+      "availability_offset_s": 0,
+      "inline_evidence_bytes": 20000,
+      "run_id": null,
+      "scenario_id": "S08_invalid_event_missing_provenance",
+      "simulation_only": true
+    },
+    "source_native": {
+      "attributes": {
+        "confidence": "n",
+        "daynight": "N",
+        "frp": 5.0,
+        "latitude": 38.14,
+        "longitude": 15.64691,
+        "observation_time": "2026-01-01T01:03:54.529000+00:00",
+        "synthetic_id": "S08_invalid_event_missing_provenance-00004"
+      },
+      "record_format": "synthetic_detection"
+    },
+    "timestamps": {
+      "acknowledgment_time": null,
+      "delivery_completion_time": null,
+      "ingestion_time": {
+        "at": "2026-01-01T01:03:54.529000Z",
+        "basis": "simulated"
+      },
+      "observation_time": {
+        "at": "2026-01-01T01:03:54.529000Z",
+        "basis": "source"
+      },
+      "queue_entry_time": null,
+      "scheduled_time": null,
+      "simulated_availability_time": {
+        "at": "2026-01-01T01:03:54.529000Z",
+        "basis": "simulated"
+      },
+      "source_publication_time": null,
+      "workflow_entry_time": null
+    },
+    "trace_id": "d60945932570d2322377b8ed24be3bb6"
+  },
+  {
+    "delivery": {
+      "attempts": 0,
+      "channel": "simulated_link",
+      "partial_interruptions": 0,
+      "serialized_size_bytes": 4247,
+      "size_basis": "canonical_json_utf8",
+      "webhook_attempts": 0
+    },
+    "derived": {
+      "event_type": "wildfire.potential_fire",
+      "priority": {
+        "label": "standard",
+        "level": 3,
+        "policy_id": "wildfire-priority",
+        "policy_version": "0.1.0",
+        "reason_codes": [
+          "R06_NOMINAL_CONF"
+        ]
+      },
+      "routing": {
+        "recipients": [
+          "workflow:operations-dashboard"
+        ],
+        "rule_codes": [
+          "ROUTE_LEVEL_3"
+        ]
+      },
+      "sla": {
+        "deadline": {
+          "at": "2026-01-02T03:00:00Z",
+          "basis": "simulated"
+        },
+        "feasibility": "feasible_by_contact_plan",
+        "nature": "controlled_simulation_target",
+        "reference_time": "simulated_availability_time",
+        "sla_class": "SIM-P3",
+        "target_latency_s": 10800
+      }
+    },
+    "event_id": "1d022228-1b49-5471-9e8f-4753fe98be6d",
+    "evidence": [
+      {
+        "description": "The source record itself (verbatim in source_native).",
+        "kind": "source_record",
+        "media_type": null,
+        "retrievable": false,
+        "uri": "urn:orbital-edge:source-record:orbital_edge.synthetic:synthetic:S08_invalid_event_missing_provenance:S08_invalid_event_missing_provenance-00044"
+      }
+    ],
+    "integrity": {
+      "canonicalization": "oe-c14n-v1",
+      "core_sha256": "e42ad5f6891793a6c5896947c9d7f2041c4702c7648b7507237d16d1df316c41",
+      "covered_sections": [
+        "schema_version",
+        "event_id",
+        "source_native",
+        "normalized",
+        "derived",
+        "evidence",
+        "provenance"
+      ]
+    },
+    "lifecycle": {
+      "history": [
+        {
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "created"
+        },
+        {
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "validated"
+        },
+        {
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "note": null,
+          "state": "prioritized"
+        }
+      ],
+      "state": "prioritized"
+    },
+    "normalized": {
+      "attributes": {
+        "brightness_field": null,
+        "brightness_k": null,
+        "day_night": "night",
+        "frp_mw": 25.0,
+        "instrument": "synthetic",
+        "platform": "synthetic"
+      },
+      "confidence": {
+        "is_probability": false,
+        "scheme": "categorical_low_nominal_high",
+        "source_field": "confidence",
+        "source_value": "n",
+        "value": "nominal"
+      },
+      "detection_type": "thermal_anomaly_hotspot",
+      "geometry": {
+        "coordinates": [
+          15.93507,
+          41.76101
+        ],
+        "type": "Point"
+      }
+    },
+    "provenance": {
+      "detection_method_note": "Synthetic record; no detection algorithm involved.",
+      "processing": [
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "ingest"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "normalize"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": null,
+          "step": "validate"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "wildfire-priority@0.1.0",
+          "step": "prioritize"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "wildfire-priority@0.1.0",
+          "step": "route"
+        },
+        {
+          "agent": "orbital_edge.events.factory",
+          "agent_version": "0.1.0",
+          "at": {
+            "at": "2026-01-02T00:00:00Z",
+            "basis": "simulated"
+          },
+          "parameters_ref": "oe-c14n-v1",
+          "step": "serialize"
+        }
+      ],
+      "source": {
+        "data_origin": "synthetic",
+        "dataset": "synthetic:S08_invalid_event_missing_provenance",
+        "license_note": "Synthetic data generated by this PoC; no third-party content.",
+        "product_version": null,
+        "provider": "orbital_edge.synthetic",
+        "record_key": "S08_invalid_event_missing_provenance-00044",
+        "retrieval_uri": null,
+        "retrieved_at": null
+      },
+      "source_record_sha256": "32a29ff23593a08b867999bb0fd0776d5a45352e70e812a8eab01ec41b87e206"
+    },
+    "schema_version": "0.1.0",
+    "simulation": {
+      "availability_offset_s": 0,
+      "inline_evidence_bytes": 20000,
+      "run_id": null,
+      "scenario_id": "S08_invalid_event_missing_provenance",
+      "simulation_only": true
+    },
+    "source_native": {
+      "attributes": {
+        "confidence": "n",
+        "daynight": "N",
+        "frp": 25.0,
+        "latitude": 41.76101,
+        "longitude": 15.93507,
+        "observation_time": "2026-01-02T00:00:00+00:00",
+        "synthetic_id": "S08_invalid_event_missing_provenance-00044"
+      },
+      "record_format": "synthetic_detection"
+    },
+    "timestamps": {
+      "acknowledgment_time": null,
+      "delivery_completion_time": null,
+      "ingestion_time": {
+        "at": "2026-01-02T00:00:00Z",
+        "basis": "simulated"
+      },
+      "observation_time": {
+        "at": "2026-01-02T00:00:00Z",
+        "basis": "source"
+      },
+      "queue_entry_time": null,
+      "scheduled_time": null,
+      "simulated_availability_time": {
+        "at": "2026-01-02T00:00:00Z",
+        "basis": "simulated"
+      },
+      "source_publication_time": null,
+      "workflow_entry_time": null
+    },
+    "trace_id": "7f65196fed1dcf7886251de3877c9f22"
+  }
+]

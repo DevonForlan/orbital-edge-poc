@@ -1,0 +1,82 @@
+# Orbital Edge PoC - repository ignore rules (see docs/GITHUB_SECURITY_REVIEW.md)
+# Merged with poc/.gitignore (kept): .venv/, __pycache__/, *.egg-info/, .pytest_cache/
+
+# --- Claude Code session data and local agent settings (never commit) ---
+.claude/
+CLAUDE.local.md
+
+# --- Python environments and caches ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+test-results/
+
+# --- Local environment variables, credentials and secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets/
+*.whsec
+
+# --- Runtime databases (delivery service store, OE_STORE_PATH) ---
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# --- Logs and temporary files ---
+*.log
+logs/
+*.tmp
+*.temp
+tmp/
+temp/
+~$*
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Editors / machine-specific ---
+.vscode/
+.idea/
+*.code-workspace
+
+# --- Large regenerable experiment outputs ---
+# Per-event delivery records of the Level 1 runs (29 MB). Regenerate deterministically:
+#   cd poc && python -m orbital_edge.cli run-all
+reports/runs/**/records_*.json
+
+# --- Business documents NOT cleared for upload (manual review required) ---
+# Proposal decks, supporting document, renders and TAS-provided material stay local
+# until the project owner explicitly approves them (docs/GITHUB_SECURITY_REVIEW.md, section 4).
+*.pptx
+*.ppt
+*.potx
+*.docx
+*.doc
+*.xlsx
+*.pdf
+*_contact_sheet.jpg
+*_renders/
+補充資料/
+
+# --- Local-only reference and review working files (owner decision 2026-10-17) ---
+local_reference/
+local_review/

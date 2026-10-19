@@ -1,0 +1,24 @@
+{
+  "adapter_errors": [],
+  "rejections": [
+    {
+      "reason_codes": [
+        "V01_MISSING_PROVENANCE:retrieval_uri"
+      ],
+      "record_key": "S08_invalid_event_missing_provenance-inj-000"
+    },
+    {
+      "reason_codes": [
+        "V01_MISSING_PROVENANCE:retrieved_at",
+        "V01_MISSING_PROVENANCE:license_note"
+      ],
+      "record_key": "S08_invalid_event_missing_provenance-inj-001"
+    },
+    {
+      "reason_codes": [
+        "V01_MISSING_PROVENANCE:product_version"
+      ],
+      "record_key": "S08_invalid_event_missing_provenance-inj-002"
+    }
+  ]
+}

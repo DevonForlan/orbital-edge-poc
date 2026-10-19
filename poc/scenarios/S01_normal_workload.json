@@ -1,0 +1,30 @@
+{
+  "scenario_id": "S01_normal_workload",
+  "title": "Normal workload (offered load well below link capacity)",
+  "baseline_level": "L1_controlled_simulation",
+  "parameter_origin": "controlled_assumption",
+  "hypothesis": "When offered load is well below capacity, all three policies deliver every event and differences in critical-event latency are small; any difference is reported as measured.",
+  "epoch": "2026-01-01T00:00:00Z",
+  "horizon_s": 172800,
+  "seed": 20261014,
+  "availability_offset_s": 0,
+  "inline_evidence_bytes": 20000,
+  "workload": {
+    "kind": "synthetic",
+    "count": 150,
+    "arrival": {"process": "poisson", "start_s": 0, "end_s": 86400},
+    "region_bbox": [10.0, 38.0, 18.0, 46.0],
+    "confidence_weights": {"low": 0.3, "nominal": 0.5, "high": 0.2},
+    "frp_mw_choices": [2.0, 5.0, 10.0, 25.0, 60.0, 120.0],
+    "watch_zone_fraction": 0.1,
+    "day_fraction": 0.5
+  },
+  "contact_plan": {"kind": "periodic", "first_start_s": 1800, "period_s": 5700, "duration_s": 600, "count": 30, "rate_bps": 9600},
+  "link": {"per_message_overhead_bytes": 64, "partial_transmission": "resume", "failure_probability": 0.0, "max_attempts": 3, "expired_handling": "deliver_late"},
+  "handoff": {"ground_processing_ms": 2000, "webhook_failure_probability": 0.0, "webhook_max_attempts": 3, "webhook_retry_backoff_ms": 5000, "ack_delay_ms": 1000},
+  "priority_policy": "policies/wildfire_priority_v0.1.0.json",
+  "notes": [
+    "All link, contact and workload parameters are CONTROLLED_ASSUMPTIONs chosen for test coverage. They do not describe any real mission.",
+    "inline_evidence_bytes models an identical per-event evidence payload for every policy (fairness)."
+  ]
+}

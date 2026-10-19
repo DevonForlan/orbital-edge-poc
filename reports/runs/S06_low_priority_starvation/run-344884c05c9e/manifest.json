@@ -1,0 +1,34 @@
+{
+  "adapter_errors": 0,
+  "baseline_level": "L1_controlled_simulation",
+  "code_sha256": "c1089071455a84f1ecad08a4642e3a6494ec6be925ce4ab9a3f2b463de0aa558",
+  "code_version": "0.1.0",
+  "data_origins": {
+    "synthetic": 1200
+  },
+  "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+  "epoch": "2026-01-01T00:00:00+00:00",
+  "events_accepted": 1200,
+  "events_rejected": 0,
+  "input_fingerprint_sha256": "8b01939d6693843eadbe2b8596c2d22d249a443ef4ad5a2cec3183115b5b6b73",
+  "measurement": "simulated",
+  "parameter_origin": "controlled_assumption",
+  "platform_family": "Windows",
+  "policies": [
+    "fifo",
+    "priority_only",
+    "orbital_edge"
+  ],
+  "priority_policy": "wildfire-priority@0.1.0",
+  "python": "3.13",
+  "run_id": "run-344884c05c9e",
+  "scenario_id": "S06_low_priority_starvation",
+  "scenario_sha256": "64ed78e72e6925b0d1638d778dcfdf2d6ab4da9e9bf49e9be0f559cd2a567c86",
+  "seed": 20261014,
+  "sla_feasibility_by_contact_plan": {
+    "feasible_by_contact_plan": 883,
+    "infeasible_capacity_before_deadline": 7,
+    "infeasible_no_contact_before_deadline": 310
+  },
+  "title": "Low-priority starvation under sustained high-priority load"
+}

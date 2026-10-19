@@ -1,0 +1,10 @@
+# Normalize text to LF in the repository and working tree (CI runs on Linux).
+* text=auto eol=lf
+
+# Public datasets are hash-verified (provenance sidecars store sha256): keep bytes exactly.
+poc/datasets/** -text
+*.csv -text
+
+# Binary assets
+*.png binary
+*.jpg binary

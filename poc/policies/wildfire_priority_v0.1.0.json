@@ -1,0 +1,35 @@
+{
+  "policy_id": "wildfire-priority",
+  "policy_version": "0.1.0",
+  "nature": "controlled_assumption",
+  "description": "Deterministic v0.1 priority rules for potential-fire events. All thresholds, SLA targets and watch zones are CONTROLLED_ASSUMPTIONs for simulation; they are not fire-science thresholds, not customer requirements and not TAS parameters. Priority is NOT detection confidence: confidence is one input among several.",
+  "levels": [
+    {"level": 1, "label": "critical", "sla_class": "SIM-P1", "sla_target_s": 900},
+    {"level": 2, "label": "high", "sla_class": "SIM-P2", "sla_target_s": 3600},
+    {"level": 3, "label": "standard", "sla_class": "SIM-P3", "sla_target_s": 10800},
+    {"level": 4, "label": "low", "sla_class": "SIM-P4", "sla_target_s": 43200}
+  ],
+  "rules": [
+    {"code": "R01_WATCH_ZONE_HIGH_CONF", "level": 1, "when": {"in_watch_zone": true, "confidence_category_in": ["high"]}, "description": "High-confidence detection inside a watch zone."},
+    {"code": "R02_WATCH_ZONE_FRP", "level": 1, "when": {"in_watch_zone": true, "confidence_category_in": ["nominal"], "frp_mw_gte": 20.0}, "description": "Nominal-confidence detection inside a watch zone with FRP >= 20 MW (controlled threshold)."},
+    {"code": "R03_WATCH_ZONE_ANY", "level": 2, "when": {"in_watch_zone": true}, "description": "Any detection inside a watch zone."},
+    {"code": "R04_HIGH_CONF_FRP", "level": 2, "when": {"confidence_category_in": ["high"], "frp_mw_gte": 50.0}, "description": "High-confidence detection with FRP >= 50 MW (controlled threshold)."},
+    {"code": "R05_HIGH_CONF", "level": 3, "when": {"confidence_category_in": ["high"]}, "description": "High-confidence detection."},
+    {"code": "R06_NOMINAL_CONF", "level": 3, "when": {"confidence_category_in": ["nominal"]}, "description": "Nominal-confidence detection."},
+    {"code": "R07_LOW_CONF", "level": 4, "when": {"confidence_category_in": ["low"]}, "description": "Low-confidence detection."},
+    {"code": "R08_PERCENT_GE_80", "level": 3, "when": {"confidence_percent_gte": 80}, "description": "MODIS-style percent confidence >= 80 (source-native scale, not a probability)."}
+  ],
+  "default_rule_code": "R99_DEFAULT",
+  "default_level": 4,
+  "watch_zones": [
+    {"zone_id": "WZ-A", "bbox": [12.0, 41.0, 13.0, 42.0], "origin": "controlled_assumption", "note": "Illustrative box; does not represent any real asset or customer area."},
+    {"zone_id": "WZ-B", "bbox": [16.0, 39.0, 17.0, 40.0], "origin": "controlled_assumption", "note": "Illustrative box; does not represent any real asset or customer area."}
+  ],
+  "recipients_by_level": {
+    "1": ["workflow:duty-officer-alerts", "workflow:operations-dashboard"],
+    "2": ["workflow:operations-dashboard"],
+    "3": ["workflow:operations-dashboard"],
+    "4": ["workflow:batch-archive"]
+  },
+  "aging": {"step_s": 1800, "max_promotion_levels": 2, "floor_level": 2}
+}

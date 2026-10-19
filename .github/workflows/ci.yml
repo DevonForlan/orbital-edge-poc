@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: poc
+
+jobs:
+  smoke:
+    name: Smoke tests (Python 3.11, minimum supported)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: poc/pyproject.toml
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" -c requirements-lock.txt
+      - name: Smoke tests (contract, rules, schedulers, engine, public data)
+        run: >
+          python -m pytest -q -p no:cacheprovider
+          tests/test_event_object.py tests/test_priority_policy.py tests/test_scheduling_policies.py
+          tests/test_simulator_engine.py tests/test_public_data.py
+          --junitxml=../test-results/smoke.xml
+      - name: Test summary
+        if: always()
+        run: python ../.github/scripts/junit_summary.py ../test-results/smoke.xml "Smoke tests (3.11)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test-results
+          path: test-results/
+
+  full:
+    name: Full test suite (Python 3.13)
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: poc/pyproject.toml
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" -c requirements-lock.txt
+      - name: Schema drift check
+        run: |
+          python -m orbital_edge.cli export-schemas
+          git diff --exit-code -- schemas/
+      - name: Full test suite
+        # Includes delivery tests: they start a mock receiver on 127.0.0.1 inside the runner only.
+        # No secrets are used and nothing is sent outside the runner.
+        run: python -m pytest -q -p no:cacheprovider --junitxml=../test-results/full.xml
+      - name: Test summary
+        if: always()
+        run: python ../.github/scripts/junit_summary.py ../test-results/full.xml "Full suite (3.13)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-test-results
+          path: test-results/
