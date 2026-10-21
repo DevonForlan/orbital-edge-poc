@@ -1,0 +1,1871 @@
+{
+ "cells": [
+  "A01_S02_original",
+  "C00_center",
+  "I01_overload_x_critical_heavy",
+  "I02_overload_x_low_priority_heavy",
+  "I03_overload_x_tight_sla",
+  "I04_overload_x_relaxed_sla",
+  "I06_overload_x_interrupted",
+  "I07_low_load_x_tight_sla",
+  "I08_severe_overload_x_critical_heavy",
+  "I09_severe_overload_x_tight_sla",
+  "I10_severe_overload_x_relaxed_sla",
+  "I11_critical_heavy_x_tight_sla",
+  "I13_overload_x_restart",
+  "O_capacity_high",
+  "O_capacity_low",
+  "O_comms_interrupted",
+  "O_comms_irregular",
+  "O_distribution_critical_heavy",
+  "O_distribution_low_priority_heavy",
+  "O_link_mode_drop",
+  "O_link_mode_restart",
+  "O_load_low",
+  "O_load_medium",
+  "O_load_overload",
+  "O_load_severe_overload",
+  "O_sla_relaxed",
+  "O_sla_tight"
+ ],
+ "choice": {
+  "A": {
+   "ranking": [
+    [
+     "a0",
+     [
+      11,
+      0,
+      -0.0
+     ]
+    ],
+    [
+     "a1",
+     [
+      11,
+      0,
+      -0.0
+     ]
+    ],
+    [
+     "a2",
+     [
+      11,
+      0,
+      -0.0
+     ]
+    ]
+   ],
+   "selected": "a0"
+  },
+  "B": {
+   "ranking": [
+    [
+     "b25",
+     [
+      10,
+      1,
+      -0.0
+     ]
+    ],
+    [
+     "b0",
+     [
+      11,
+      0,
+      -0.0
+     ]
+    ],
+    [
+     "b50",
+     [
+      24,
+      15,
+      0.06653861879582512
+     ]
+    ]
+   ],
+   "selected": "b25"
+  },
+  "C": {
+   "ranking": [
+    [
+     "c0",
+     [
+      11,
+      0,
+      -0.0
+     ]
+    ],
+    [
+     "c2",
+     [
+      24,
+      12,
+      -0.0
+     ]
+    ],
+    [
+     "c1",
+     [
+      27,
+      13,
+      -0.0
+     ]
+    ]
+   ],
+   "selected": "c0"
+  }
+ },
+ "evaluations": {
+  "oe_v02_a0_b0_c1": {
+   "level_worse_vs_v01_cells": [
+    "A01_S02_original",
+    "I01_overload_x_critical_heavy",
+    "I03_overload_x_tight_sla",
+    "I06_overload_x_interrupted",
+    "I08_severe_overload_x_critical_heavy",
+    "I09_severe_overload_x_tight_sla",
+    "I10_severe_overload_x_relaxed_sla",
+    "I11_critical_heavy_x_tight_sla",
+    "I13_overload_x_restart",
+    "O_capacity_low",
+    "O_comms_interrupted",
+    "O_load_overload",
+    "O_load_severe_overload"
+   ],
+   "median_macro_delta_vs_v01": 0.0,
+   "mixed": [
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I02_overload_x_low_priority_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_comms_irregular",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    }
+   ],
+   "n_violations": 27,
+   "policy": "oe_v02_a0_b0_c1",
+   "starvation_worse_cells": [
+    "A01_S02_original",
+    "I08_severe_overload_x_critical_heavy",
+    "I09_severe_overload_x_tight_sla",
+    "O_load_severe_overload"
+   ],
+   "violations": [
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_overall",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_L3",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "A01_S02_original,I08_severe_overload_x_critical_heavy,I09_severe_overload_x_tight_sla,O_load_severe_overload",
+     "metric": "lowest_never_transmitted",
+     "rule": "R4_starvation",
+     "vs": "orbital_edge"
+    }
+   ]
+  },
+  "oe_v02_a0_b0_c2": {
+   "level_worse_vs_v01_cells": [
+    "A01_S02_original",
+    "I01_overload_x_critical_heavy",
+    "I03_overload_x_tight_sla",
+    "I06_overload_x_interrupted",
+    "I08_severe_overload_x_critical_heavy",
+    "I09_severe_overload_x_tight_sla",
+    "I10_severe_overload_x_relaxed_sla",
+    "I13_overload_x_restart",
+    "O_capacity_low",
+    "O_comms_interrupted",
+    "O_load_overload",
+    "O_load_severe_overload"
+   ],
+   "median_macro_delta_vs_v01": 0.0,
+   "mixed": [
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I02_overload_x_low_priority_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_overall",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    }
+   ],
+   "n_violations": 24,
+   "policy": "oe_v02_a0_b0_c2",
+   "starvation_worse_cells": [
+    "A01_S02_original",
+    "I08_severe_overload_x_critical_heavy",
+    "I09_severe_overload_x_tight_sla",
+    "O_load_severe_overload"
+   ],
+   "violations": [
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "A01_S02_original,I08_severe_overload_x_critical_heavy,I09_severe_overload_x_tight_sla,O_load_severe_overload",
+     "metric": "lowest_never_transmitted",
+     "rule": "R4_starvation",
+     "vs": "orbital_edge"
+    }
+   ]
+  },
+  "oe_v02_a0_b25_c0": {
+   "level_worse_vs_v01_cells": [
+    "I03_overload_x_tight_sla"
+   ],
+   "median_macro_delta_vs_v01": 0.0,
+   "mixed": [
+    {
+     "cell": "I02_overload_x_low_priority_heavy",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_overall",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_L3",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    }
+   ],
+   "n_violations": 10,
+   "policy": "oe_v02_a0_b25_c0",
+   "starvation_worse_cells": [],
+   "violations": [
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    }
+   ]
+  },
+  "oe_v02_a0_b50_c0": {
+   "level_worse_vs_v01_cells": [
+    "A01_S02_original",
+    "I01_overload_x_critical_heavy",
+    "I02_overload_x_low_priority_heavy",
+    "I03_overload_x_tight_sla",
+    "I04_overload_x_relaxed_sla",
+    "I06_overload_x_interrupted",
+    "I08_severe_overload_x_critical_heavy",
+    "I09_severe_overload_x_tight_sla",
+    "I10_severe_overload_x_relaxed_sla",
+    "I11_critical_heavy_x_tight_sla",
+    "I13_overload_x_restart",
+    "O_capacity_low",
+    "O_comms_interrupted",
+    "O_load_overload",
+    "O_load_severe_overload"
+   ],
+   "median_macro_delta_vs_v01": -0.06653861879582512,
+   "mixed": [
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L2",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L2",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    }
+   ],
+   "n_violations": 24,
+   "policy": "oe_v02_a0_b50_c0",
+   "starvation_worse_cells": [
+    "A01_S02_original",
+    "I08_severe_overload_x_critical_heavy",
+    "I09_severe_overload_x_tight_sla",
+    "I10_severe_overload_x_relaxed_sla",
+    "O_load_severe_overload"
+   ],
+   "violations": [
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I02_overload_x_low_priority_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I04_overload_x_relaxed_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "A01_S02_original,I08_severe_overload_x_critical_heavy,I09_severe_overload_x_tight_sla,I10_severe_overload_x_relaxed_sla,O_load_severe_overload",
+     "metric": "lowest_never_transmitted",
+     "rule": "R4_starvation",
+     "vs": "orbital_edge"
+    }
+   ]
+  },
+  "oe_v02_a1_b0_c0": {
+   "level_worse_vs_v01_cells": [],
+   "median_macro_delta_vs_v01": 0.0,
+   "mixed": [
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    }
+   ],
+   "n_violations": 11,
+   "policy": "oe_v02_a1_b0_c0",
+   "starvation_worse_cells": [],
+   "violations": [
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_overall",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_L3",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    }
+   ]
+  },
+  "oe_v02_a2_b0_c0": {
+   "level_worse_vs_v01_cells": [],
+   "median_macro_delta_vs_v01": 0.0,
+   "mixed": [
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    }
+   ],
+   "n_violations": 11,
+   "policy": "oe_v02_a2_b0_c0",
+   "starvation_worse_cells": [],
+   "violations": [
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_overall",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_L3",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    }
+   ]
+  },
+  "orbital_edge": {
+   "level_worse_vs_v01_cells": [],
+   "median_macro_delta_vs_v01": 0.0,
+   "mixed": [
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "priority_only"
+    }
+   ],
+   "n_violations": 11,
+   "policy": "orbital_edge",
+   "starvation_worse_cells": [],
+   "violations": [
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L2",
+     "rule": "R2_L2_vs_priority_only",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_overall",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_L3",
+     "rule": "R5_tight_sla",
+     "vs": "priority_only"
+    }
+   ]
+  },
+  "priority_only": {
+   "level_worse_vs_v01_cells": [
+    "A01_S02_original",
+    "I01_overload_x_critical_heavy",
+    "I02_overload_x_low_priority_heavy",
+    "I03_overload_x_tight_sla",
+    "I04_overload_x_relaxed_sla",
+    "I06_overload_x_interrupted",
+    "I08_severe_overload_x_critical_heavy",
+    "I09_severe_overload_x_tight_sla",
+    "I10_severe_overload_x_relaxed_sla",
+    "I11_critical_heavy_x_tight_sla",
+    "I13_overload_x_restart",
+    "O_capacity_low",
+    "O_comms_interrupted",
+    "O_load_overload",
+    "O_load_severe_overload"
+   ],
+   "median_macro_delta_vs_v01": -0.11180272864295199,
+   "mixed": [
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L2",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_irregular",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_irregular",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_distribution_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_sla_tight",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    }
+   ],
+   "n_violations": 33,
+   "policy": "priority_only",
+   "starvation_worse_cells": [
+    "A01_S02_original",
+    "I08_severe_overload_x_critical_heavy",
+    "I09_severe_overload_x_tight_sla",
+    "I10_severe_overload_x_relaxed_sla",
+    "O_load_severe_overload"
+   ],
+   "violations": [
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "A01_S02_original",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I01_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I02_overload_x_low_priority_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I03_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I04_overload_x_relaxed_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I06_overload_x_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R1_L1",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L1",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L2",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I08_severe_overload_x_critical_heavy",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I09_severe_overload_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I10_severe_overload_x_relaxed_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I11_critical_heavy_x_tight_sla",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "I13_overload_x_restart",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_capacity_low",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_comms_interrupted",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_overload",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L3",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "O_load_severe_overload",
+     "metric": "sla_L4",
+     "rule": "R3_level_vs_v01",
+     "vs": "orbital_edge"
+    },
+    {
+     "cell": "A01_S02_original,I08_severe_overload_x_critical_heavy,I09_severe_overload_x_tight_sla,I10_severe_overload_x_relaxed_sla,O_load_severe_overload",
+     "metric": "lowest_never_transmitted",
+     "rule": "R4_starvation",
+     "vs": "orbital_edge"
+    }
+   ]
+  }
+ },
+ "holdout": [
+  "I05_overload_x_irregular",
+  "A02_S10_public_replay",
+  "I12_overload_x_drop_expired"
+ ],
+ "rule": "per family: min (guardrail violations, #cells with a level worse than v0.1, -median macro-SLA delta vs v0.1); ties -> option name (v0.1 option first)"
+}

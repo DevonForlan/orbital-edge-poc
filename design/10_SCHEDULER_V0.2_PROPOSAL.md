@@ -198,5 +198,26 @@ Overall or macro SLA improvements alone never make a candidate eligible. Outcome
 * `orbital_edge` keeps name, version `0.1.0` and behaviour; new policies get new names and versions.
 * All new parameters default to v0.1 behaviour; golden tests for S01/S02 (all existing policies) must stay unchanged.
 * Event Object v0.1.0, priority policy file and its schema, scenarios S01–S10, metrics definitions and the Phase 5 outputs are unchanged.
+* Implementation note (2026-10-21): the scenario JSON schema's `policies` enum gains the candidate names (additive; existing scenario files remain valid, D-31).
 * The only optional simulator-type change (D7) is additive.
 * The implementation lands through a separate feature branch and pull request (`feat/1-scheduler-v02`), never directly on `main`.
+
+## 11. Outcome of the evaluation (2026-10-21, implementation PR for Issue #1)
+
+> Generated numbers: `reports/PHASE7_SCHEDULER_V02.md` and `reports/phase7/` (tools `poc/tools/phase7_select.py`, `poc/tools/phase7_reports.py`). All results are MEASURED_SIMULATION_RESULT under CONTROLLED_ASSUMPTION. AI-assisted; requires human review. The owner decides (D9).
+
+**Runs:** stage 1 = 2,871 policy runs (27 cells, 11 policies), stage 2 = 3,948 (30 cells incl. 3 hold-outs, 14 policies), stage 3 = 780 (13 mixed cells, seeds 1011–1030). Invariants, unit checks and all replay checks passed; baseline and v0.1 rows of all Phase 5 cells reproduce the committed Phase 5 records (0 mismatches).
+
+**Decision rule result: no candidate is eligible.** Every candidate fails §7.1 — and v0.1 itself would fail the same rule (L2 worse than Priority-only in 9 cells; tight-SLA overall and L3 worse than Priority-only). Recommendation: keep `orbital_edge` v0.1 as the reference policy; do not introduce a v0.2 default. This is the outcome §7.1 explicitly allowed.
+
+| Mechanism | What it fixed | What it cost / did not fix |
+|---|---|---|
+| B25 — SLA-relative aging, β = 0.25 (selected in stage 1) | Removes the tight-SLA regression: in `O_sla_tight` and `I11` overall and L3 SLA better than v0.1 (stage 3, 20 seeds) and no longer *worse* than Priority-only (stage 3: `O_sla_tight` L3 vs Priority-only still *mixed*, 9 of 20 seeds worse); no L1 or critical-wait regression | L2 still worse than Priority-only in 9 cells (as v0.1); with 20 seeds, 6 further cells that were *mixed* resolve to *worse*; L4 worse than v0.1 in `I03` (20/20 seeds); lowest-level maximum wait longer than v0.1 in 8 cells (never-transmitted unchanged) |
+| B50 — β = 0.5 | L3 better than v0.1 in 10 cells | Too weak aging: L4 worse than v0.1 in 15 cells, starvation worse in 5 |
+| C1 / C2 — L2 protection | Removes the L2 regression (0 cells worse than Priority-only; L2 better than v0.1 in 10 cells) | L3/L4 worse than v0.1 in 12–13 cells, starvation worse in 4 cells: L2 protection is paid by the lower levels |
+| A1 / A2 — resume preference | Wasted bytes lower than v0.1 in 5 cells (P5-06) | No SLA effect at the tolerance (all SLA labels *tie* vs v0.1); A1 and A2 indistinguishable here; tie → not selected by the rule |
+| Combinations (`a1_b25_c0`, `a0_b25_c1`, `a1_b25_c1`, exploratory) | Behave like their dominant component (C dominates when present) | No synergy observed |
+
+**Consistency with Phase 5:** the results confirm, not contradict, the Phase 5 findings — aging trades L2 against L3/L4 (removing the trade-off for L2 costs the lower levels), aging granularity drives the tight-SLA regression, and resume preference addresses wasted bytes. No mechanism tested achieves L2 protection without an L3/L4 cost under these synthetic workloads.
+
+**Open for the owner:** (1) whether the L2-vs-Priority-only guardrail (R2) is the right requirement, given that v0.1 fails it by design of aging; (2) whether B25's trade-off (tight-SLA gain vs one L4 cell and longer lowest-level maximum wait) is acceptable as an "eligible with documented trade-offs" exception — the rule as written does not allow it because R2 also fails; (3) whether A1 should be adopted as a pure efficiency change outside the SLA rule.

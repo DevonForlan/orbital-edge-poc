@@ -1,0 +1,451 @@
+{
+  "sweep_id": "phase7_scheduler_v02_stage2",
+  "sweep_version": "1.0.0",
+  "description": "Phase 7 / Issue #1 stage 2: combined candidate oe_v02_a0_b25_c0 (selected by tools/phase7_select.py from stage 1 with the pre-declared rule), its ablations, the single-mechanism candidates and baselines on ALL cells including the hold-out cells. ALL values are CONTROLLED_ASSUMPTIONs.",
+  "base_scenario": "scenarios/S01_normal_workload.json",
+  "scenario_id": "S50_phase5_sweep",
+  "arrival_window_s": [
+    0,
+    86400
+  ],
+  "nominal_event_bytes": 24320,
+  "nominal_event_bytes_note": "20000 inline evidence + ~4257 B mean canonical Event Object (measured, S01) + 64 B overhead; used only to convert target_load into an event count. The achieved offered load is measured and reported per run.",
+  "seeds": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010
+  ],
+  "policies": [
+    "fifo",
+    "priority_only",
+    "edf",
+    "priority_edf",
+    "orbital_edge",
+    "oe_v02_a0_b25_c0",
+    "oe_v02_a1_b0_c0",
+    "oe_v02_a2_b0_c0",
+    "oe_v02_a0_b50_c0",
+    "oe_v02_a0_b0_c1",
+    "oe_v02_a0_b0_c2",
+    "oe_v02_a1_b25_c0",
+    "oe_v02_a0_b25_c1",
+    "oe_v02_a1_b25_c1"
+  ],
+  "center": {
+    "load": "high",
+    "capacity": "medium",
+    "distribution": "balanced",
+    "comms": "regular",
+    "sla": "moderate",
+    "link_mode": "deliver_late"
+  },
+  "levels": {
+    "load": {
+      "low": {
+        "target_load": 0.3
+      },
+      "medium": {
+        "target_load": 0.7
+      },
+      "high": {
+        "target_load": 1.0
+      },
+      "overload": {
+        "target_load": 1.5
+      },
+      "severe_overload": {
+        "target_load": 3.0
+      }
+    },
+    "capacity": {
+      "low": {
+        "patch": {
+          "contact_plan.rate_bps": 4800
+        }
+      },
+      "medium": {
+        "patch": {}
+      },
+      "high": {
+        "patch": {
+          "contact_plan.rate_bps": 19200
+        }
+      }
+    },
+    "distribution": {
+      "critical_heavy": {
+        "patch": {
+          "workload.watch_zone_fraction": 0.4,
+          "workload.confidence_weights": {
+            "low": 0.1,
+            "nominal": 0.4,
+            "high": 0.5
+          }
+        }
+      },
+      "balanced": {
+        "patch": {}
+      },
+      "low_priority_heavy": {
+        "patch": {
+          "workload.watch_zone_fraction": 0.02,
+          "workload.confidence_weights": {
+            "low": 0.6,
+            "nominal": 0.35,
+            "high": 0.05
+          }
+        }
+      }
+    },
+    "comms": {
+      "regular": {
+        "patch": {}
+      },
+      "irregular": {
+        "patch": {
+          "contact_plan": {
+            "kind": "irregular",
+            "first_start_s": 1800,
+            "count": 30,
+            "duration_s_range": [
+              240,
+              960
+            ],
+            "gap_s_range": [
+              1500,
+              8700
+            ],
+            "rate_bps": 9600,
+            "plan_seed": 5
+          }
+        }
+      },
+      "interrupted": {
+        "patch": {
+          "outages": [
+            {
+              "start_s": 18900,
+              "end_s": 19500,
+              "reason": "window lost"
+            },
+            {
+              "start_s": 41700,
+              "end_s": 42300,
+              "reason": "window lost"
+            },
+            {
+              "start_s": 64500,
+              "end_s": 65100,
+              "reason": "window lost"
+            },
+            {
+              "start_s": 87300,
+              "end_s": 87900,
+              "reason": "window lost"
+            },
+            {
+              "start_s": 30450,
+              "end_s": 30650,
+              "reason": "mid-pass interruption"
+            },
+            {
+              "start_s": 53250,
+              "end_s": 53450,
+              "reason": "mid-pass interruption"
+            },
+            {
+              "start_s": 76050,
+              "end_s": 76250,
+              "reason": "mid-pass interruption"
+            }
+          ],
+          "link.failure_probability": 0.05
+        }
+      }
+    },
+    "sla": {
+      "relaxed": {
+        "patch": {
+          "sla_scale": 2.0
+        }
+      },
+      "moderate": {
+        "patch": {}
+      },
+      "tight": {
+        "patch": {
+          "sla_scale": 0.5
+        }
+      }
+    },
+    "link_mode": {
+      "deliver_late": {
+        "patch": {}
+      },
+      "drop": {
+        "patch": {
+          "link.expired_handling": "drop"
+        }
+      },
+      "restart": {
+        "patch": {
+          "link.partial_transmission": "restart"
+        }
+      }
+    }
+  },
+  "interactions": [
+    {
+      "cell_id": "I01_overload_x_critical_heavy",
+      "factors": {
+        "load": "overload",
+        "distribution": "critical_heavy"
+      }
+    },
+    {
+      "cell_id": "I02_overload_x_low_priority_heavy",
+      "factors": {
+        "load": "overload",
+        "distribution": "low_priority_heavy"
+      }
+    },
+    {
+      "cell_id": "I03_overload_x_tight_sla",
+      "factors": {
+        "load": "overload",
+        "sla": "tight"
+      }
+    },
+    {
+      "cell_id": "I04_overload_x_relaxed_sla",
+      "factors": {
+        "load": "overload",
+        "sla": "relaxed"
+      }
+    },
+    {
+      "cell_id": "I05_overload_x_irregular",
+      "factors": {
+        "load": "overload",
+        "comms": "irregular"
+      }
+    },
+    {
+      "cell_id": "I06_overload_x_interrupted",
+      "factors": {
+        "load": "overload",
+        "comms": "interrupted"
+      }
+    },
+    {
+      "cell_id": "I07_low_load_x_tight_sla",
+      "factors": {
+        "load": "low",
+        "sla": "tight"
+      }
+    },
+    {
+      "cell_id": "I08_severe_overload_x_critical_heavy",
+      "factors": {
+        "load": "severe_overload",
+        "distribution": "critical_heavy"
+      }
+    },
+    {
+      "cell_id": "I09_severe_overload_x_tight_sla",
+      "factors": {
+        "load": "severe_overload",
+        "sla": "tight"
+      }
+    },
+    {
+      "cell_id": "I10_severe_overload_x_relaxed_sla",
+      "factors": {
+        "load": "severe_overload",
+        "sla": "relaxed"
+      }
+    },
+    {
+      "cell_id": "I11_critical_heavy_x_tight_sla",
+      "factors": {
+        "distribution": "critical_heavy",
+        "sla": "tight"
+      }
+    },
+    {
+      "cell_id": "I12_overload_x_drop_expired",
+      "factors": {
+        "load": "overload",
+        "link_mode": "drop"
+      }
+    },
+    {
+      "cell_id": "I13_overload_x_restart",
+      "factors": {
+        "load": "overload",
+        "link_mode": "restart"
+      }
+    }
+  ],
+  "anchors": [
+    {
+      "cell_id": "A01_S02_original",
+      "scenario": "scenarios/S02_congestion.json",
+      "arrival_window_s": [
+        0,
+        86400
+      ]
+    },
+    {
+      "cell_id": "A02_S10_public_replay",
+      "scenario": "scenarios/S10_public_dataset_replay.json"
+    }
+  ],
+  "comparisons": [
+    {
+      "subject": "oe_v02_a0_b25_c0",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "oe_v02_a1_b0_c0",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "oe_v02_a2_b0_c0",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "oe_v02_a0_b50_c0",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "oe_v02_a0_b0_c1",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "oe_v02_a0_b0_c2",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "oe_v02_a1_b25_c0",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "oe_v02_a0_b25_c1",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "oe_v02_a1_b25_c1",
+      "comparators": [
+        "orbital_edge",
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    },
+    {
+      "subject": "orbital_edge",
+      "comparators": [
+        "priority_only",
+        "fifo",
+        "edf",
+        "priority_edf"
+      ]
+    }
+  ],
+  "comparison_metrics": [
+    "sla_overall",
+    "sla_macro_by_level",
+    "sla_feasible_only",
+    "sla_L1",
+    "sla_L2",
+    "sla_L3",
+    "sla_L4",
+    "sla_feasible_only_L1",
+    "sla_feasible_only_L2",
+    "sla_feasible_only_L3",
+    "sla_feasible_only_L4",
+    "crit_wait_p95_censored_lb_s",
+    "delivered",
+    "lowest_never_transmitted",
+    "lowest_wait_max_censored_lb_s",
+    "max_backlog_events",
+    "misses_undelivered",
+    "wasted_bytes"
+  ],
+  "holdout_cells": [
+    "I05_overload_x_irregular",
+    "A02_S10_public_replay",
+    "I12_overload_x_drop_expired"
+  ],
+  "stage2_selection": {
+    "combined": "oe_v02_a0_b25_c0",
+    "ablations": [],
+    "families": {
+      "A": "a0",
+      "B": "b25",
+      "C": "c0"
+    },
+    "exploratory_not_selected": [
+      "oe_v02_a1_b25_c0",
+      "oe_v02_a0_b25_c1",
+      "oe_v02_a1_b25_c1"
+    ]
+  }
+}

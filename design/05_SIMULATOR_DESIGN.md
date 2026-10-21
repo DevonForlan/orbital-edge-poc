@@ -48,6 +48,13 @@ Complexity: O(D log N) for static-key policies (heap), O(D·N) for Orbital Edge 
 * **Diagnostic flag** `SimEvent.sla_feasible` (idle-link feasibility) propagated to delivery records for feasible-only metrics; it does not influence scheduling.
 * **Finding P5-06:** with feasibility demotion, a partially transmitted message that becomes unmeetable is passed over at the next decision point; its sent bytes are wasted (`wasted_bytes`). Left unchanged in v0.1 so the policy under test stays fixed.
 
+## 2b. Phase 7 additions (Scheduler v0.2 candidates, Issue #1; design/10)
+
+* **`QueueEntry.full_bytes`** (additive, D7): the engine sets it at admission so a policy can detect an in-progress (partially sent) entry exactly (`remaining_bytes < full_bytes`). No scheduling semantics change.
+* **New `OrbitalEdgeParams` fields**, all defaulting to v0.1 behaviour: `aging_mode` (`fixed` | `sla_relative`, step = `aging_sla_fraction` × own SLA target; events without a deadline keep the fixed step), `promoted_after_native` (C1: an aged entry ranks after native entries of its effective level), `resume_mode` (`none` | `exempt` = in-progress entries are never demoted as unmeetable (A1) | `exempt_first` = additionally first within their level (A2)); C2 = `floor_level` 3.
+* **Named candidates** `oe_v02_{a0,a1,a2}_{b0,b25,b50}_{c0,c1,c2}` (27, version `0.2.0-candidate`) in `policies.scheduling.V02_VARIANTS`; `oe_v02_a0_b0_c0` reproduces v0.1 records exactly (tested). Resume variants depend on transmission state and therefore always use the scan path (no heap).
+* `orbital_edge` keeps name, version `0.1.0`, parameters and `describe()` output; Phase 5 rows reproduce byte-identically. Evaluation: `reports/PHASE7_SCHEDULER_V02.md`.
+
 ## 3. v0.1 conditions vs future enhancements
 
 | Condition | v0.1 | Future |

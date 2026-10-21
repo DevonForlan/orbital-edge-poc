@@ -18,6 +18,7 @@
 | `priority_only` | Order by `(level, available_at, event_id)` (strict priority) | ✔ | ✘ | ✘ |
 | `orbital_edge` v0.1 | Order by `(effective_level, unmeetable, deadline, available_at, event_id)`; see spec/01 §6.5 | ✔ | ✔ | ✔ |
 | `edf` (ablation only) | Order by `(deadline, available_at, event_id)` | ✘ | ✔ | ✘ |
+| `oe_v02_*` (Phase 7 candidates, not baselines) | v0.1 key extended with optional SLA-relative aging, native-first ordering for promoted entries and in-progress (resume) handling; see design/05 §2b, design/10 | ✔ | ✔ | ✔ |
 
 All policies are non-preemptive within a window and re-chosen at every decision point (after completion, at window start, after an interruption).
 
