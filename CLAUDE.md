@@ -19,7 +19,9 @@ It does **not** build detection AI, onboard software, ground stations or protoco
 | 5 Validation | Sensitivity sweep (21 cells × 10 seeds × 8 policies), ablations | `reports/PHASE5_*.md`, `reports/phase5/` |
 | 6 Delivery | Event Delivery Service: signed webhooks to loopback endpoints, retry, idempotency, audit chain, ack | `poc/src/orbital_edge/delivery/`, `design/09_DELIVERY_SERVICE.md` |
 
-Next work: GitHub Issues labelled `phase-7` (see `design/08_IMPLEMENTATION_ROADMAP.md`).
+Phase 7 Sprint 1 (2026-10-21): Issue #1 Scheduler v0.2 evaluation (no candidate adopted; v0.1 stays default) and Issue #2 background dispatcher are merged — see `DEVELOPMENT_STATUS.md`.
+
+Next work: only after an owner decision under the sprint-planning flow in `docs/COLLABORATION_WORKFLOW.md` §2a (proposal → review → owner decision → implementation).
 
 ## Key specifications
 
@@ -56,7 +58,8 @@ python -m orbital_edge.cli export-schemas   # after any model change
 ## Workflow rules
 
 * Work only on **approved GitHub Issues** (`status:approved`). One issue → one feature branch `<type>/<issue>-<slug>` → one PR to `main` with `Closes #<n>`.
-* **Never push to `main`, never merge, never force push, never rewrite history, never change repository visibility.** The project owner merges.
+* **Never push to `main`, never force push, never rewrite history, never change repository visibility.** Merging is the owner's decision; merge only when the owner explicitly authorises a specific PR (squash merges only in this repository).
+* Do not start a new sprint or large feature without a recorded owner decision (`docs/COLLABORATION_WORKFLOW.md` §2a).
 * Run `pytest` before pushing; report exactly what ran and its result. Do not claim tests passed that were not run.
 * Update `DEVELOPMENT_STATUS.md` and the affected spec/design docs in the same PR.
 * Documents are written in English; replies to the project owner may be in Traditional Chinese.

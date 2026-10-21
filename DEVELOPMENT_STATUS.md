@@ -44,13 +44,26 @@
 
 **Waiting for the owner:** final authorisation of the 194-file list → then: first commit, `gh repo create DevonForlan/orbital-edge-poc --private`, visibility check, normal push (no force), CI run, branch-protection attempt (result reported as-is), labels, Phase 7 issues, docs-only test PR left open for review.
 
-## Phase 7 — Issue #1 Scheduler v0.2 evaluation (2026-10-21, branch `feat/1-scheduler-v02`, PR open, not merged)
+## Phase 7 — Sprint 1 closeout (2026-10-21)
+
+| Item | State |
+|---|---|
+| Issue #1 Scheduler v0.2 | ✔ closed (completed) — PR #11 squash-merged as `0e3485b`; no candidate adopted, `orbital_edge` v0.1 remains default/reference |
+| Issue #2 Background dispatcher | ✔ closed (completed) — PR #10 squash-merged as `d0dfc76` |
+| PR #9 (v0.2 proposal) | closed as superseded by #11 (its file is on `main` unchanged except the reviewed status line) |
+| `main` CI after both merges | ✔ success (smoke 3.11 + full 3.13) on `0e3485b` |
+| Local full suite on the combined code | 211 passed (154 Phase 1–6 + 13 dispatcher + 44 scheduler) |
+| Merge method | Repository allows **squash merges only**; stacked PRs are therefore superseded, not merged |
+| Still open | PR #8 / Issue #7 (GitHub setup status, docs-only; awaiting owner) — until it is merged the "GitHub Collaboration Setup" section above is out of date |
+| Next sprint | Not started. Sprint 2 proposal submitted for review under the decision flow in `docs/COLLABORATION_WORKFLOW.md` §2a; no large work before the owner decides |
+
+## Phase 7 — Issue #1 Scheduler v0.2 evaluation (2026-10-21, PR #11, merged)
 
 27 named v0.2 candidates (`oe_v02_*`, resume preference A, SLA-relative aging B, L2 protection C) implemented with v0.1-identical defaults; two-stage evaluation plus seed extension (7,599 policy runs) per design/10 §6–§7. **Result: no candidate passes the decision rule (guardrails pre-declared in design/10 §7.1; stage-1 tie-break is a documented post-proposal conservative rule); v0.1 remains the default/reference** (v0.1 itself fails the L2-vs-Priority-only guardrail). B25 removes the tight-SLA regression but not the L2 one; C1/C2 remove the L2 regression at an L3/L4 cost; A1/A2 reduce wasted bytes without SLA effect. Phase 5 rows reproduce exactly. Details: `reports/PHASE7_SCHEDULER_V02.md`, `design/10` §11.
 
-## Phase 7 — Issue #2 Background Delivery Dispatcher (2026-10-21, branch `feat/2-background-dispatcher`, PR open, not merged)
+## Phase 7 — Issue #2 Background Delivery Dispatcher (2026-10-21, PR #10, merged)
 
-Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 11 new tests (real loopback HTTP); full suite 165 passed locally. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
+Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 13 new tests (real loopback HTTP, incl. 2 review follow-ups: single backoff after a failed round, isolated enqueue-listener exceptions); full suite 167 passed on the PR branch. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
 ## Phase 6 summary (2026-10-16)
 

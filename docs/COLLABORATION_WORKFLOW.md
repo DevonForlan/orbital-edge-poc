@@ -8,7 +8,7 @@
 |---|---|---|
 | **Project owner** (Devon Tseng) | Approves requirements and technical direction; reviews important changes; **decides and performs merges**; decides which documents may be shared; manages GitHub access and permissions | — |
 | **ChatGPT** (planning & review) | Analyses architecture and requirements; drafts or refines GitHub Issues; reviews Pull Requests; checks experiment design and fairness; evaluates acceptance criteria; proposes technical corrections | Merge PRs; push to `main`; approve its own suggestions as requirements |
-| **Claude Code** (implementation) | Reads **approved** Issues; creates a feature branch; implements; runs `pytest`; updates required documents; opens the PR; addresses review comments | Push to or merge into `main`; start work without an approved Issue; fabricate mission data or present simulations as real measurements |
+| **Claude Code** (implementation) | Reads **approved** Issues; creates a feature branch; implements; runs `pytest`; updates required documents; opens the PR; addresses review comments | Push to `main`; merge into `main` unless the owner explicitly authorises that specific PR; start a new sprint without a recorded owner decision (§2a); start work without an approved Issue; fabricate mission data or present simulations as real measurements |
 
 ## 2. Flow
 
@@ -25,6 +25,19 @@ Claude Code: address comments (new commits, no force push) ──► CI green
         │
 Owner: final review ──► merge (squash) ──► branch deleted
 ```
+
+## 2a. Sprint planning: technical proposals → owner decision (added 2026-10-21)
+
+Before any new sprint or large piece of work, the order is fixed:
+
+```text
+Claude Code proposal ──► ChatGPT review / counter-proposal ──► Owner final decision ──► Claude Code implementation
+```
+
+* **Claude Code proposal** — based on the actual repository state (not on plans alone). It must cover: recommended Issue / track and why now; dependencies on completed capabilities; impact of not doing it now; technical risks; estimated change scope; test strategy; whether it can run in parallel; whether a design-only PR comes first; API / schema / existing-behaviour impact; new data or external systems; proposed sprint scope; what is explicitly *not* recommended now. At least two options with trade-offs, dependency and risk analysis, plus one recommendation.
+* **ChatGPT review** — agrees, amends or counter-proposes; points out missing risks.
+* **Owner decision** — recorded on the proposal Issue (comment + label `status:approved` on the chosen Issue(s)). Without a recorded decision, Claude Code does not start a new sprint or large feature; small fixes requested in reviews remain allowed.
+* **Implementation** — follows §2 (one Issue → one branch → one PR).
 
 ## 3. Issue lifecycle (labels)
 
