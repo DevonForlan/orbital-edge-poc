@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
@@ -21,6 +22,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict
 from orbital_edge import EVENT_SCHEMA_VERSION, __version__
 from orbital_edge.delivery.clock import Clock
 from orbital_edge.delivery.config import DeliveryConfig, load_delivery_config
+from orbital_edge.delivery.dispatcher import BackgroundDispatcher
+from orbital_edge.delivery.metrics import delivery_metrics
 from orbital_edge.delivery.service import DeliveryError, DeliveryService
 from orbital_edge.delivery.store import DeliveryStore
 from orbital_edge.events.model import DetectionInput, LifecycleState
@@ -52,13 +55,28 @@ def _raise(exc: DeliveryError):
 def create_app(poc_root: Path = POC_ROOT, policy_path: str = DEFAULT_POLICY, *,
                delivery_config: DeliveryConfig | None = None, store_path: str = ":memory:",
                clock: Clock | None = None, transport: httpx.BaseTransport | None = None) -> FastAPI:
-    app = FastAPI(title="Orbital Edge PoC API", version=__version__,
-                  description="Pre-validation PoC. Webhook delivery to local (loopback) endpoints only; "
-                              "not an operational service.")
     policy: PriorityPolicy = load_priority_policy(poc_root / policy_path)
     service = DeliveryService(DeliveryStore(store_path), delivery_config or DeliveryConfig(), policy,
                               clock=clock, transport=transport)
+    dispatcher = BackgroundDispatcher(service) if (service.config.enabled and service.config.dispatcher.enabled) \
+        else None
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Background dispatcher runs only while the application is up, and only if enabled.
+        if dispatcher is not None:
+            dispatcher.start()
+        try:
+            yield
+        finally:
+            if dispatcher is not None:
+                dispatcher.stop()
+
+    app = FastAPI(title="Orbital Edge PoC API", version=__version__, lifespan=lifespan,
+                  description="Pre-validation PoC. Webhook delivery to local (loopback) endpoints only; "
+                              "not an operational service.")
     app.state.delivery = service
+    app.state.dispatcher = dispatcher
     rejections: list[dict] = []
     runs: dict[str, dict] = {}
     lock = threading.Lock()
@@ -72,7 +90,9 @@ def create_app(poc_root: Path = POC_ROOT, policy_path: str = DEFAULT_POLICY, *,
         return {"status": "ok", "version": __version__, "event_schema_version": EVENT_SCHEMA_VERSION,
                 "priority_policy": policy.ref, "storage": "in_memory" if store_path == ":memory:" else "sqlite",
                 "delivery": {"enabled": service.config.enabled, "endpoints": len(service.config.endpoints),
-                             "loopback_only": True}}
+                             "loopback_only": True},
+                "dispatcher": dispatcher.snapshot() if dispatcher is not None else {"enabled": False,
+                                                                                    "running": False}}
 
     @app.post("/v0/events", status_code=201)
     def ingest(d: DetectionInput) -> dict:
@@ -142,6 +162,11 @@ def create_app(poc_root: Path = POC_ROOT, policy_path: str = DEFAULT_POLICY, *,
     def deliveries(status: str | None = Query(None, pattern="^(pending|in_flight|delivered|failed|dead_letter)$")) -> dict:
         items = [{k: v for k, v in d.items() if k != "payload"} for d in service.store.list_deliveries(status)]
         return {"count": len(items), "items": items}
+
+    @app.get("/v0/delivery/metrics")
+    def metrics() -> dict:
+        """Per-priority-level delivery metrics (wall-clock, local PoC)."""
+        return delivery_metrics(service.store)
 
     @app.post("/v0/delivery/dispatch")
     def dispatch(limit: int = Query(100, ge=1, le=10000)) -> dict:
