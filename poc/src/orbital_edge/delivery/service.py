@@ -67,6 +67,8 @@ class DeliveryService:
         self.clock = clock or SystemClock()
         self.dispatch_lock = threading.Lock()
         self._enqueue_listeners: list = []  # called after new deliveries are enqueued (dispatcher wake-up)
+        self.listener_errors = 0             # observer failures never fail an enqueue (counted, last kept)
+        self.last_listener_error: str | None = None
         # trust_env=False: never route through a proxy from the environment; loopback only.
         self.http = httpx.Client(transport=transport, trust_env=False, follow_redirects=False)
 
@@ -145,7 +147,12 @@ class DeliveryService:
         ev = self._settle(ev)
         if created:
             for listener in list(self._enqueue_listeners):
-                listener()
+                try:
+                    listener()
+                except Exception as exc:  # an observer must not turn a committed enqueue into an API error
+                    self.listener_errors += 1
+                    self.last_listener_error = f"{type(exc).__name__}: {exc}"
+
         return ev
 
     def add_enqueue_listener(self, fn) -> None:

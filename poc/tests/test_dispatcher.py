@@ -244,3 +244,41 @@ def test_api_lifespan_runs_dispatcher_and_exposes_metrics(receiver):
         m = client.get("/v0/delivery/metrics").json()
         assert m["schema_version"] == "delivery-metrics/1.0" and m["overall"]["status"]["delivered"] == 1
     assert app.state.dispatcher.is_running is False and app.state.dispatcher.snapshot()["stopped_cleanly"] is True
+
+
+# ---------------------------------------------------------------- review follow-ups (PR #10)
+
+
+def test_failing_enqueue_listener_does_not_fail_ingest(receiver):
+    eps, _ = endpoints(receiver, {DASH: "ok"})
+    svc = service(eps)
+    calls = []
+    svc.add_enqueue_listener(lambda: (_ for _ in ()).throw(RuntimeError("observer down")))
+    svc.add_enqueue_listener(lambda: calls.append(1))              # later listeners still run
+    svc.ingest(standard("listener-err"))                           # must not raise
+    assert len(svc.store.list_deliveries()) == 1
+    assert svc.listener_errors == 1 and "observer down" in svc.last_listener_error and calls == [1]
+
+
+def test_round_error_backs_off_once_then_retries(receiver):
+    eps, _ = endpoints(receiver, {DASH: "ok"})
+    svc = service(eps, poll=0.2)
+    d = BackgroundDispatcher(svc)
+    original, failures = svc.dispatch_due, []
+
+    def flaky(*a, **k):
+        if not failures:
+            failures.append(time.monotonic())
+            raise RuntimeError("transient")
+        return original(*a, **k)
+
+    svc.dispatch_due = flaky
+    svc.ingest(standard("flaky"))
+    d.start()
+    try:
+        assert wait_until(lambda: all_delivered(svc), timeout=5.0)
+        delivered_after = time.monotonic() - failures[0]
+    finally:
+        d.stop()
+    assert d.snapshot()["errors"] == 1 and "transient" in d.snapshot()["last_error"]
+    assert delivered_after < 0.2 + 0.15                             # one backoff, not backoff + another sleep

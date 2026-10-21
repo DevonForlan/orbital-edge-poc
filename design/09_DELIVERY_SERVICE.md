@@ -107,7 +107,8 @@ Background dispatcher is opt-in and single-threaded (§9.5); single process and 
 1. `start()`: `DeliveryService.recover()` returns every `in_flight` row (left by an interrupted process) to `pending`, due now, and writes a `recovered_in_flight` audit entry; registers an enqueue listener; starts one daemon thread.
 2. Round: `dispatch_due(batch_limit, should_stop)` — same priority order, same `dispatch_lock`, same outcome classification as explicit dispatch. Explicit `POST /v0/delivery/dispatch` stays available and is serialised with the dispatcher by the lock.
 3. Sleep: `min(poll_interval_s, time until the next due delivery)`; an enqueue that creates deliveries wakes the thread immediately.
-4. Errors in a round are recorded (`errors`, `last_error`) and the loop continues after `poll_interval_s`.
+4. Errors in a round are recorded (`errors`, `last_error`); the loop backs off once for `poll_interval_s` and then retries the round.
+5. Enqueue listeners are isolated: an exception in a listener is counted (`DeliveryService.listener_errors`, `last_listener_error`) and never turns a committed enqueue into an API error; later listeners still run.
 
 ### 9.3 Shutdown and restart semantics
 

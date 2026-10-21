@@ -121,7 +121,9 @@ class BackgroundDispatcher:
                 except Exception as exc:  # keep the dispatcher alive; record and back off
                     self.state.errors += 1
                     self.state.last_error = f"{type(exc).__name__}: {exc}"
-                    self._wake.wait(self.config.poll_interval_s)
+                    self._wake.wait(self.config.poll_interval_s)  # back off once, then retry the round
+                    self._wake.clear()
+                    continue
                 if self._stop.is_set():
                     break
                 self._wake.wait(self.seconds_until_next())
