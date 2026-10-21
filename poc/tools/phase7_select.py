@@ -198,17 +198,35 @@ def stage3() -> None:
     print("stage3 cells:", mixed)
 
 
-def regression(d: Path) -> int:
-    """Baseline and v0.1 rows of Phase 5 cells must reproduce reports/phase5 records_sha256."""
-    ref = {(r["cell_id"], r["policy"], r["seed"]): r["records_sha256"] for r in load_rows(REPORTS / "phase5")}
-    new = {(r["cell_id"], r["policy"], r["seed"]): r["records_sha256"] for r in load_rows(d)}
-    common = sorted(set(ref) & set(new))
-    bad = [k for k in common if ref[k] != new[k]]
-    print(f"phase5 rows compared: {len(common)}; mismatches: {len(bad)}")
-    for k in bad[:20]:
-        print("  MISMATCH", k)
-    return 1 if bad or not common else 0
+def regression_check(ref_rows: list[dict], new_rows: list[dict], manifest: dict) -> dict:
+    """Every Phase 5 reference row that the stage is expected to reproduce must be present and identical.
 
+    Expected keys = Phase 5 rows whose cell, policy and seed are all part of the stage (from its manifest;
+    anchor rows without a seed included). Missing expected rows, mismatching records_sha256 and an empty
+    expected set are all failures — comparing only the intersection would let a missing row pass."""
+    cells = {c["cell_id"] for c in manifest["cells"]}
+    policies, seeds = set(manifest["policies"]), set(manifest["seeds"])
+    ref = {(r["cell_id"], r["policy"], r["seed"]): r["records_sha256"] for r in ref_rows}
+    new = {(r["cell_id"], r["policy"], r["seed"]): r["records_sha256"] for r in new_rows}
+    expected = sorted((k for k in ref if k[0] in cells and k[1] in policies and (k[2] in seeds or k[2] is None)),
+                      key=str)
+    missing = [k for k in expected if k not in new]
+    mismatched = [k for k in expected if k in new and new[k] != ref[k]]
+    return {"expected": len(expected), "compared": len(expected) - len(missing), "missing": missing,
+            "mismatched": mismatched, "ok": bool(expected) and not missing and not mismatched}
+
+
+def regression(d: Path) -> int:
+    """Baseline and v0.1 rows of Phase 5 cells must reproduce reports/phase5 records_sha256 — all of them."""
+    manifest = json.loads((d / "sweep_manifest.json").read_text(encoding="utf-8"))
+    r = regression_check(load_rows(REPORTS / "phase5"), load_rows(d), manifest)
+    print(f"phase5 reference rows expected: {r['expected']}; present and compared: {r['compared']}; "
+          f"missing: {len(r['missing'])}; mismatches: {len(r['mismatched'])}; ok: {r['ok']}")
+    for k in r["missing"][:20]:
+        print("  MISSING", k)
+    for k in r["mismatched"][:20]:
+        print("  MISMATCH", k)
+    return 0 if r["ok"] else 1
 
 if __name__ == "__main__":
     if sys.argv[1] == "stage1":

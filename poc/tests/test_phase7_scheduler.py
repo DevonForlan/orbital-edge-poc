@@ -188,3 +188,43 @@ def test_sweep_aggregate_supports_multiple_comparison_groups():
            "comparison_metrics": ["sla_L2"]}
     _, comps = sweep.aggregate(rows, cfg)
     assert [(c["subject"], c["label"]) for c in comps] == [("a", "better"), ("b", "tie")]
+
+
+# ---------------------------------------------------------------- Phase 5 regression checker (tools/phase7_select.py)
+
+
+def _regression_check():
+    import sys
+    sys.path.insert(0, str(POC_ROOT / "tools"))
+    from phase7_select import regression_check
+    return regression_check
+
+
+def test_regression_check_requires_every_expected_row():
+    check = _regression_check()
+    ref = [{"cell_id": c, "policy": p, "seed": s, "records_sha256": f"{c}{p}{s}"}
+           for c in ("c1", "c2") for p in ("fifo", "orbital_edge", "oe_no_aging") for s in (1, 2)]
+    manifest = {"cells": [{"cell_id": "c1"}, {"cell_id": "c2"}], "policies": ["fifo", "orbital_edge", "oe_v02_x"],
+                "seeds": [1, 2]}
+    new = [r for r in ref if r["policy"] != "oe_no_aging"]       # stage does not run oe_no_aging: not expected
+    ok = check(ref, new, manifest)
+    assert ok["ok"] and ok["expected"] == 8 and ok["compared"] == 8
+    missing = check(ref, new[1:], manifest)                      # one expected row removed
+    assert not missing["ok"] and missing["missing"] == [("c1", "fifo", 1)]
+    changed = check(ref, [dict(new[0], records_sha256="x")] + new[1:], manifest)
+    assert not changed["ok"] and changed["mismatched"] == [("c1", "fifo", 1)]
+    assert not check(ref, new, {**manifest, "seeds": [99]})["ok"]  # nothing expected -> not a pass
+
+
+def test_committed_phase7_stage2_reproduces_all_phase5_rows_and_fails_if_one_is_dropped():
+    import json
+    check = _regression_check()
+    from phase7_select import REPORTS, load_rows
+    d = REPORTS / "phase7" / "stage2"
+    manifest = json.loads((d / "sweep_manifest.json").read_text(encoding="utf-8"))
+    ref, new = load_rows(REPORTS / "phase5"), load_rows(d)
+    r = check(ref, new, manifest)
+    assert r["ok"] and r["expected"] == r["compared"] == 1060
+    drop = next(x for x in new if (x["cell_id"], x["policy"]) == ("C00_center", "orbital_edge"))
+    r2 = check(ref, [x for x in new if x is not drop], manifest)
+    assert not r2["ok"] and len(r2["missing"]) == 1

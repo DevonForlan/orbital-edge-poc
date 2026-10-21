@@ -43,7 +43,7 @@
 |---|---|---|
 | D-27 | v0.2 mechanisms implemented as named candidates `oe_v02_{a,b,c}` (version `0.2.0-candidate`); `orbital_edge` v0.1 unchanged | Policy under test stays fixed; v0.1 outputs byte-identical |
 | D-28 | Additive `QueueEntry.full_bytes` (design/10 D7) | Exact in-progress detection without changing semantics |
-| D-29 | Two-stage evaluation: single mechanisms on non-hold-out cells → pre-declared selection rule → combination on all cells incl. hold-outs; seed extension (1011–1030) for mixed guardrail cells | Limits tuning to the evaluation set (design/10 §6) |
+| D-29 | Two-stage evaluation: single mechanisms on non-hold-out cells → selection (guardrails pre-declared in design/10 §7.1; ranking fixed in the tool before stage-1 results were inspected; v0.1-on-tie tie-break = post-proposal conservative rule) → combination on all cells incl. hold-outs; seed extension (1011–1030) for mixed guardrail cells | Limits tuning to the evaluation set (design/10 §6) |
 | D-30 | Hold-out cells read from the stage-1 config by the tools (single source of truth) | Found a hard-coded id mismatch during report generation (fixed before reporting) |
 | D-31 | Scenario JSON schema: the `policies` enum gains the v0.2 candidate names (additive; existing scenario files stay valid) | Scenario model uses the policy registry |
 

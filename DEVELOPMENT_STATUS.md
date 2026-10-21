@@ -46,7 +46,7 @@
 
 ## Phase 7 — Issue #1 Scheduler v0.2 evaluation (2026-10-21, branch `feat/1-scheduler-v02`, PR open, not merged)
 
-27 named v0.2 candidates (`oe_v02_*`, resume preference A, SLA-relative aging B, L2 protection C) implemented with v0.1-identical defaults; two-stage evaluation plus seed extension (7,599 policy runs) per design/10 §6–§7. **Result: no candidate passes the pre-declared decision rule; v0.1 remains the reference** (v0.1 itself fails the L2-vs-Priority-only guardrail). B25 removes the tight-SLA regression but not the L2 one; C1/C2 remove the L2 regression at an L3/L4 cost; A1/A2 reduce wasted bytes without SLA effect. Phase 5 rows reproduce exactly. Details: `reports/PHASE7_SCHEDULER_V02.md`, `design/10` §11.
+27 named v0.2 candidates (`oe_v02_*`, resume preference A, SLA-relative aging B, L2 protection C) implemented with v0.1-identical defaults; two-stage evaluation plus seed extension (7,599 policy runs) per design/10 §6–§7. **Result: no candidate passes the decision rule (guardrails pre-declared in design/10 §7.1; stage-1 tie-break is a documented post-proposal conservative rule); v0.1 remains the default/reference** (v0.1 itself fails the L2-vs-Priority-only guardrail). B25 removes the tight-SLA regression but not the L2 one; C1/C2 remove the L2 regression at an L3/L4 cost; A1/A2 reduce wasted bytes without SLA effect. Phase 5 rows reproduce exactly. Details: `reports/PHASE7_SCHEDULER_V02.md`, `design/10` §11.
 
 ## Phase 6 summary (2026-10-16)
 

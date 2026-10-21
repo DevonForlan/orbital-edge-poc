@@ -1,6 +1,6 @@
 # 10 — Scheduler v0.2 Proposal (Issue #1)
 
-> **Status: proposal for review — not implemented.** Prepared 2026-10-19 with AI assistance (Claude Code); requires human review. Implementation starts only after the owner approves Issue #1 and the open decisions in §9. All numbers are **MEASURED_SIMULATION_RESULT** under **CONTROLLED_ASSUMPTION**s from the committed Phase 5 sweep (`reports/phase5/`, config `0102d9c0…`, code `c1089071…`); none describes a real mission or TAS system. This proposal does **not** assume that v0.2 will be better than v0.1.
+> **Status (2026-10-21): implemented and evaluated — no candidate adopted as default; `orbital_edge` v0.1 remains the default/reference policy.** Implementation and evaluation: PR #11 (outcome in §11, report `reports/PHASE7_SCHEDULER_V02.md`). History: proposal prepared 2026-10-19 (PR #9) with AI assistance (Claude Code) and written before implementation; §1–§10 are kept as proposed (with one implementation note in §10). Requires human review. The open decisions in §9 and the adoption decision (D9) remain with the owner. All numbers are **MEASURED_SIMULATION_RESULT** under **CONTROLLED_ASSUMPTION**s from the committed Phase 5 sweep (`reports/phase5/`, config `0102d9c0…`, code `c1089071…`); none describes a real mission or TAS system. This proposal does **not** assume that v0.2 will be better than v0.1.
 
 ## 1. Problems and evidence
 
@@ -207,6 +207,8 @@ Overall or macro SLA improvements alone never make a candidate eligible. Outcome
 > Generated numbers: `reports/PHASE7_SCHEDULER_V02.md` and `reports/phase7/` (tools `poc/tools/phase7_select.py`, `poc/tools/phase7_reports.py`). All results are MEASURED_SIMULATION_RESULT under CONTROLLED_ASSUMPTION. AI-assisted; requires human review. The owner decides (D9).
 
 **Runs:** stage 1 = 2,871 policy runs (27 cells, 11 policies), stage 2 = 3,948 (30 cells incl. 3 hold-outs, 14 policies), stage 3 = 780 (13 mixed cells, seeds 1011–1030). Invariants, unit checks and all replay checks passed; baseline and v0.1 rows of all Phase 5 cells reproduce the committed Phase 5 records (0 mismatches).
+
+**Provenance of the selection procedure.** Provenance of the stage-1 selection: the guardrails R1–R6, hold-out cells and seed-extension rule are pre-declared in design/10 §6–§7 (reviewed in PR #9); the primary ranking (fewest guardrail violations, then fewest cells with a level worse than v0.1, then median macro-SLA delta) was fixed in `tools/phase7_select.py` before any stage-1 result was inspected and follows §7.1 / D2, but its exact formula is not written in the proposal; the tie-break (v0.1 option on a tie) is a **post-proposal conservative rule** added in the implementation — it decided family A, where A1/A2 tie with v0.1 on every ranking criterion.
 
 **Decision rule result: no candidate is eligible.** Every candidate fails §7.1 — and v0.1 itself would fail the same rule (L2 worse than Priority-only in 9 cells; tight-SLA overall and L3 worse than Priority-only). Recommendation: keep `orbital_edge` v0.1 as the reference policy; do not introduce a v0.2 default. This is the outcome §7.1 explicitly allowed.
 
