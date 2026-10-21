@@ -120,7 +120,8 @@ def run(
         while ptr < len(pending) and pending[ptr].available_at_ms <= t:
             e = pending[ptr]
             # v0.1: zero ingest latency, queue entry == simulated availability.
-            q = QueueEntry(event=e, remaining_bytes=full_size(e), queue_entry_ms=e.available_at_ms)
+            q = QueueEntry(event=e, remaining_bytes=full_size(e), queue_entry_ms=e.available_at_ms,
+                           full_bytes=full_size(e))
             queue[e.event_id] = q
             queued_bytes += q.remaining_bytes
             if use_heap:
