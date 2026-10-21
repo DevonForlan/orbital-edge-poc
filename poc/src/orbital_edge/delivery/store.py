@@ -165,6 +165,18 @@ class DeliveryStore:
             "SELECT * FROM deliveries WHERE status='pending' AND next_attempt_at <= ? "
             "ORDER BY priority_level, deadline, created_at, delivery_id LIMIT ?", (now_iso, limit)).fetchall()]
 
+    def recover_in_flight(self, now_iso: str) -> list[str]:
+        """Return deliveries left 'in_flight' (e.g. by a crash mid-attempt) to 'pending', due now.
+        The receiver de-duplicates by webhook-id, so a resend of an attempt that had in fact
+        been accepted does not create a second workflow item."""
+        with self.lock:
+            ids = [r[0] for r in self.conn.execute(
+                "SELECT delivery_id FROM deliveries WHERE status='in_flight' ORDER BY delivery_id").fetchall()]
+            if ids:
+                self.conn.execute("UPDATE deliveries SET status='pending', next_attempt_at=? WHERE status='in_flight'",
+                                  (now_iso,))
+            return ids
+
     def next_due_at(self) -> str | None:
         row = self.conn.execute("SELECT MIN(next_attempt_at) FROM deliveries WHERE status='pending'").fetchone()
         return row[0]

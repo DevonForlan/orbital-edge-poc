@@ -66,6 +66,7 @@ class DeliveryService:
         self.store, self.config, self.policy = store, config, policy
         self.clock = clock or SystemClock()
         self.dispatch_lock = threading.Lock()
+        self._enqueue_listeners: list = []  # called after new deliveries are enqueued (dispatcher wake-up)
         # trust_env=False: never route through a proxy from the environment; loopback only.
         self.http = httpx.Client(transport=transport, trust_env=False, follow_redirects=False)
 
@@ -123,6 +124,7 @@ class DeliveryService:
         """Create one delivery per routed recipient (idempotent) and move the event to queued."""
         now = iso(self.clock.now())
         body = canonical_bytes(to_cloudevent(ev))
+        created = False
         for recipient in ev.derived.routing.recipients:
             did = delivery_id_for(ev.event_id, recipient)
             ep = self.config.endpoint_for(recipient)
@@ -137,9 +139,30 @@ class DeliveryService:
             if self.store.insert_delivery(**row):
                 self._audit("delivery_enqueued" if ep else "delivery_unroutable", event_id=ev.event_id,
                             delivery_id=did, detail={"recipient": recipient, "url": row["url"]})
+                created = True
         if ev.lifecycle.state is S.PRIORITIZED:
             ev = self._transition(ev, [S.QUEUED], "delivery enqueued", queue_entry_time=None)
-        return self._settle(ev)
+        ev = self._settle(ev)
+        if created:
+            for listener in list(self._enqueue_listeners):
+                listener()
+        return ev
+
+    def add_enqueue_listener(self, fn) -> None:
+        self._enqueue_listeners.append(fn)
+
+    def remove_enqueue_listener(self, fn) -> None:
+        if fn in self._enqueue_listeners:
+            self._enqueue_listeners.remove(fn)
+
+    def recover(self) -> list[str]:
+        """Startup recovery: in-flight deliveries (interrupted process) become due again."""
+        ids = self.store.recover_in_flight(iso(self.clock.now()))
+        for did in ids:
+            d = self.store.get_delivery(did)
+            self._audit("recovered_in_flight", event_id=d["event_id"], delivery_id=did,
+                        detail={"attempts_recorded": d["attempts"]})
+        return ids
 
     # ----------------------------------------------------------- dispatch
 
@@ -152,11 +175,14 @@ class DeliveryService:
             delay = max(delay, min(retry_after, r.max_backoff_s))
         return round(delay, 3)
 
-    def dispatch_due(self, limit: int = 100) -> dict:
-        """Attempt every due delivery once (priority order). Safe to call repeatedly."""
+    def dispatch_due(self, limit: int = 100, should_stop=None) -> dict:
+        """Attempt every due delivery once (priority order). Safe to call repeatedly.
+        ``should_stop`` is checked between deliveries (never during an attempt)."""
         summary = {"attempted": 0, "delivered": 0, "retry_scheduled": 0, "failed": 0, "dead_letter": 0}
         with self.dispatch_lock:
             for d in self.store.due_deliveries(iso(self.clock.now()), limit):
+                if should_stop is not None and should_stop():
+                    break
                 outcome = self._attempt(d)
                 summary["attempted"] += 1
                 summary[outcome] += 1

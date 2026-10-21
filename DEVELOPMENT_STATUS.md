@@ -44,6 +44,10 @@
 
 **Waiting for the owner:** final authorisation of the 194-file list → then: first commit, `gh repo create DevonForlan/orbital-edge-poc --private`, visibility check, normal push (no force), CI run, branch-protection attempt (result reported as-is), labels, Phase 7 issues, docs-only test PR left open for review.
 
+## Phase 7 — Issue #2 Background Delivery Dispatcher (2026-10-21, branch `feat/2-background-dispatcher`, PR open, not merged)
+
+Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 11 new tests (real loopback HTTP); full suite 165 passed locally. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
+
 ## Phase 6 summary (2026-10-16)
 
 **Phase 5 verification before starting:** code hash unchanged since the Phase 5 sweep (`c1089071…`); all Phase 5 reports and machine-readable outputs present; full suite 128/128 passed. No blocking issue found.
