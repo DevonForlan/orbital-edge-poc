@@ -42,9 +42,19 @@ switch -Regex ($cmd) {
         if ($path -match 'pulls/(\d+)/comments') { $e = $state.inline.PSObject.Properties[$Matches[1]]; if ($e) { Emit @($e.Value) } else { Emit @() }; exit 0 }
         Emit @(); exit 0
     }
+    '^pr create' {
+        $n = 900; foreach ($x in @($state.prs)) { if ($x -and $x.number -ge $n) { $n = $x.number + 1 } }
+        $head = Opt '--head'; $base = Opt '--base'
+        $body = [IO.File]::ReadAllText((Opt '--body-file'), $utf8)
+        $state.prs = @($state.prs) + @([pscustomobject]@{ number = $n; title = (Opt '--title'); body = $body; state = 'OPEN'
+            headRefName = $head; baseRefName = $base; headRefOid = 'new'; mergedAt = $null; url = "https://example.invalid/pull/$n"
+            labels = @(); comments = @(); reviews = @(); statusCheckRollup = @(); closingIssuesReferences = @() })
+        Save-State; Write-Output "https://example.invalid/pull/$n"; exit 0
+    }
     '^(issue|pr) edit' {
         $kind = $(if ($argv[0] -eq 'issue') { 'issues' } else { 'prs' })
         $it = Find $kind ([int]$argv[2]); if (-not $it) { exit 1 }
+        $bf = Opt '--body-file'; if ($bf) { $it.body = [IO.File]::ReadAllText($bf, $utf8) }
         $names = New-Object System.Collections.ArrayList
         foreach ($l in @($it.labels)) { [void]$names.Add($l.name) }
         foreach ($l in (Opts '--remove-label')) { $names.Remove($l) }

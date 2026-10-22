@@ -20,6 +20,7 @@
 param(
     [string]$TaskName = 'OrbitalEdgeAgentWorker',
     [string]$ConfigPath = '',
+    [string]$LocalConfigPath = '',
     [Parameter(ParameterSetName = 'Register')][switch]$Register,
     [Parameter(ParameterSetName = 'Unregister')][switch]$Unregister,
     [Parameter(ParameterSetName = 'Status')][switch]$Status
@@ -31,11 +32,22 @@ $worker = Join-Path $ScriptDir 'agent_worker.ps1'
 if (-not (Test-Path -LiteralPath $worker)) { throw "worker not found: $worker" }
 if (-not (Test-Path -LiteralPath $ConfigPath)) { throw "config not found: $ConfigPath" }
 $ConfigPath = (Resolve-Path -LiteralPath $ConfigPath).Path
-$cfg = [IO.File]::ReadAllText($ConfigPath, (New-Object System.Text.UTF8Encoding($false))) | ConvertFrom-Json
-$timeoutMin = [int]$cfg.claude.timeout_minutes + 30
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$cfg = [IO.File]::ReadAllText($ConfigPath, $utf8) | ConvertFrom-Json
+if (-not $LocalConfigPath) { $LocalConfigPath = Join-Path (Split-Path -Parent $ConfigPath) 'agent_worker_config.local.json' }
+$local = $null
+if (Test-Path -LiteralPath $LocalConfigPath) {
+    $LocalConfigPath = (Resolve-Path -LiteralPath $LocalConfigPath).Path
+    $local = [IO.File]::ReadAllText($LocalConfigPath, $utf8) | ConvertFrom-Json
+}
+$timeout = [int]$cfg.claude.timeout_minutes
+if ($local -and $local.PSObject.Properties['claude'] -and $local.claude.PSObject.Properties['timeout_minutes']) { $timeout = [int]$local.claude.timeout_minutes }
+$timeoutMin = $timeout + 30
+$effectiveDry = $true
+if ($local -and $local.PSObject.Properties['dry_run']) { $effectiveDry = [bool]$local.dry_run }
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$arg = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$worker`" -ConfigPath `"$ConfigPath`""
+$arg = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$worker`" -ConfigPath `"$ConfigPath`" -LocalConfigPath `"$LocalConfigPath`""
 
 if ($Status) {
     $t = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
@@ -58,13 +70,38 @@ Write-Host "Program        : $psExe"
 Write-Host "Arguments      : $arg"
 Write-Host "Schedule       : every 1 minute, indefinitely (MultipleInstances=IgnoreNew)"
 Write-Host "Time limit     : $timeoutMin min per run"
-Write-Host "Config dry_run : $($cfg.dry_run)  (true = the worker only reports; set false only after the pilot is approved)"
+Write-Host "Local config   : $(if ($local) { $LocalConfigPath } else { "MISSING ($LocalConfigPath)" })"
+Write-Host "project_root   : $(if ($local -and $local.PSObject.Properties['project_root']) { $local.project_root } else { '(not set - dry-run only)' })"
+Write-Host "Effective dry_run : $effectiveDry  (false only via the local override, after the manual pilot)"
 Write-Host "Power settings : unchanged (see docs/AGENT_WORKFLOW.md section 'Windows requirements')"
 
 if (-not $Register) {
     Write-Host ''
     Write-Host 'PREVIEW ONLY - nothing was installed. Re-run with -Register to create the task.'
     exit 0
+}
+
+# Fail closed: an unattended task needs an explicit dedicated checkout in the local override.
+$problems = @()
+if (-not $local) { $problems += "local config missing: copy agent_worker_config.local.example.json to $LocalConfigPath" }
+else {
+    if ($local.dedicated_checkout -ne $true) { $problems += 'local config must set "dedicated_checkout": true' }
+    $pr = [string]$local.project_root
+    if (-not $pr -or -not [IO.Path]::IsPathRooted($pr)) { $problems += 'local config must set an absolute "project_root"' }
+    elseif (-not (Test-Path -LiteralPath (Join-Path $pr '.git'))) { $problems += "project_root is not a git checkout: $pr" }
+    else {
+        $bs = [string][char]92
+        $home_ = [IO.Path]::GetFullPath((Split-Path -Parent $ScriptDir)).TrimEnd($bs)
+        $prFull = [IO.Path]::GetFullPath($pr).TrimEnd($bs)
+        if ($prFull -ieq $home_ -or $prFull.StartsWith($home_ + $bs, [StringComparison]::OrdinalIgnoreCase) -or
+            $home_.StartsWith($prFull + $bs, [StringComparison]::OrdinalIgnoreCase)) {
+            $problems += "project_root must be separate from the checkout that runs the worker ($home_)"
+        }
+    }
+}
+if ($problems.Count) {
+    Write-Host ''; Write-Host 'NOT REGISTERED:'; $problems | ForEach-Object { Write-Host "  - $_" }
+    exit 2
 }
 
 $action = New-ScheduledTaskAction -Execute $psExe -Argument $arg -WorkingDirectory $ScriptDir

@@ -13,6 +13,7 @@ Nobody can answer questions during this run. When something needs a human, stop 
 | Default branch | `{{DEFAULT_BRANCH}}` |
 | Branch rule | {{BRANCH_RULE}} |
 | Context file | `{{CONTEXT_PATH}}` (Issue, PR, diff, CI and comments from trusted reviewers, collected by the worker) |
+| Output directory | `{{OUTPUT_DIR}}` (files the worker publishes: `pr_title.txt`, `pr_body.md`, `reply.md`, `comment.md`) |
 
 ## 1. Read first (mandatory, in this order)
 
@@ -41,15 +42,20 @@ In every case:
 * Commit with author `DevonForlan <172567406+DevonForlan@users.noreply.github.com>`. End every commit
   message with:
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
-* Push only the feature branch (`git push -u origin <branch>`). Never push to `{{DEFAULT_BRANCH}}`.
-  Never force-push. Never rewrite published history.
-* Create or update the PR with `gh pr create` / `gh pr edit <n> --body-file <file>`. End the PR body with:
+* **You cannot push, open PRs or post comments in this mode.** These commands are denied, and trying to work
+  around that is a policy violation. Commit locally on the feature branch and leave the tree clean.
+  The worker validates the branch name (`<type>/<issue>-<slug>`, or the PR head for fixes), pushes it with a
+  fast-forward-only guarded push, and opens or updates the PR from your files.
+* Write these files to the output directory:
+  `pr_title.txt` and `pr_body.md` for a new PR; `reply.md` with the answer to each review item for a fix;
+  `pr_body.md` for a fix only if the description must change; `comment.md` for anything the owner must read
+  (required for `owner_decision` / `blocked`). End the PR body with:
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`
-* Reply on the PR to each review item: say what you changed, or why no change was needed.
 
 ## 3. Never
 
 * **Never merge** a PR. Never close Issues or PRs. Never change labels: the worker owns them.
+* Never push, never run `git config` / `git remote` / `git -c`, never touch `.git/`.
 * Never change repository settings or visibility, secrets or GitHub authentication.
 * Never change the scheduler default (`orbital_edge` v0.1 stays the default/reference policy).
 * Never make a breaking change to the Event Object schema or the public API.
@@ -59,8 +65,8 @@ In every case:
 
 ## 4. Stop conditions: owner decision required
 
-Stop **before** making the change, explain the reason on the Issue or PR with `gh issue comment` /
-`gh pr comment`, and finish with status `owner_decision` if the work would require any of these:
+Stop **before** making the change, write the reason to `comment.md` in the output directory (the worker posts
+it), and finish with status `owner_decision` if the work would require any of these:
 
 product positioning change · breaking API change · breaking schema change · core architecture
 replacement · deleting a validated capability · scheduler default change · new paid SaaS · external
@@ -68,7 +74,7 @@ production system · non-public data · security model change · conflicting req
 expansion.
 
 Finish with status `blocked` when you cannot continue for another reason, for example missing information, a tool or
-permission denied, or a test that cannot be fixed inside the scope. Explain the reason in a comment.
+permission denied, or a test that cannot be fixed inside the scope. Explain the reason in `comment.md`.
 
 ## 5. PR body requirements
 
@@ -97,7 +103,8 @@ End your final message with exactly one fenced block in this form. The worker pa
 {"status": "review", "issue": {{ISSUE_NUMBER}}, "pr": 0, "branch": "", "tests": {"command": "", "passed": 0, "failed": 0}, "summary": "", "owner_decision_reason": null}
 ```
 
-* `status`: `review` (PR ready for review), `owner_decision`, `blocked` or `failed`.
-* `pr`: the PR number (`0` if none). `branch`: the feature branch.
+* `status`: `review` (work committed, files written, ready to publish), `owner_decision`, `blocked` or `failed`.
+* `branch`: the plain branch name only, e.g. `feat/12-short-slug`. No refspec, no `HEAD`, no `refs/`, no `:`
+  and no `+`; anything else is rejected and nothing is pushed. `pr`: `0`, because the worker fills it in.
 * `tests`: the test command you ran last and its pass/fail counts.
 * `summary`: 1–3 sentences. Include no secrets, tokens or local credential paths.

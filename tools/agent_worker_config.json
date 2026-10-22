@@ -1,4 +1,5 @@
 {
+  "_comment": "Tracked, reviewed defaults. Keep dry_run true here. Machine-specific settings (project_root of the dedicated checkout, dedicated_checkout, dry_run=false, claude.timeout/model/budget) go in the git-ignored agent_worker_config.local.json (template: agent_worker_config.local.example.json). See docs/AGENT_WORKFLOW.md section 10.",
   "schema_version": "agent-worker-config/1",
   "repository": "DevonForlan/orbital-edge-poc",
   "require_private_repository": true,
@@ -8,11 +9,20 @@
   "dry_run": true,
   "max_concurrent_tasks": 1,
   "task_policy": {
-    "order": ["changes_requested", "ready"],
+    "order": [
+      "changes_requested",
+      "ready"
+    ],
     "require_issue_label": "status:approved",
-    "trusted_actors": ["DevonForlan"],
+    "trusted_actors": [
+      "DevonForlan"
+    ],
     "verify_label_actor": true,
-    "skip_labels": ["agent:blocked", "owner:decision", "agent:working"],
+    "skip_labels": [
+      "agent:blocked",
+      "owner:decision",
+      "agent:working"
+    ],
     "mark_done_after_merge": true,
     "require_next_step_proposal": true,
     "max_context_chars": 150000
@@ -68,18 +78,12 @@
       "Bash(git pull --ff-only*)",
       "Bash(git add*)",
       "Bash(git commit*)",
-      "Bash(git push -u origin *)",
-      "Bash(git push origin *)",
       "Bash(git rev-parse*)",
       "Bash(gh issue view*)",
-      "Bash(gh issue comment*)",
       "Bash(gh pr view*)",
       "Bash(gh pr diff*)",
       "Bash(gh pr checks*)",
       "Bash(gh pr list*)",
-      "Bash(gh pr create*)",
-      "Bash(gh pr comment*)",
-      "Bash(gh pr edit * --body-file*)",
       "Bash(gh run view*)",
       "Bash(gh run list*)",
       "Bash(cd poc && .venv/Scripts/python*)",
@@ -92,25 +96,32 @@
       "Bash(gh pr ready*)",
       "Bash(gh issue close*)",
       "Bash(gh issue edit*)",
-      "Bash(gh pr edit * --add-label*)",
-      "Bash(gh pr edit * --remove-label*)",
       "Bash(gh label*)",
       "Bash(gh repo*)",
       "Bash(gh api*)",
       "Bash(gh secret*)",
       "Bash(gh auth*)",
-      "Bash(git push --force*)",
-      "Bash(git push -f*)",
-      "Bash(git push * --force*)",
-      "Bash(git push * -f*)",
-      "Bash(git push origin main*)",
-      "Bash(git push origin HEAD:main*)",
       "Bash(git reset --hard*)",
       "Bash(git rebase*)",
       "Bash(git filter-branch*)",
       "Bash(rm -rf*)",
       "WebFetch",
-      "WebSearch"
+      "WebSearch",
+      "Bash(git push*)",
+      "Bash(git -c*)",
+      "Bash(git config*)",
+      "Bash(git remote*)",
+      "Bash(git send-pack*)",
+      "Bash(git update-ref*)",
+      "Bash(gh pr create*)",
+      "Bash(gh pr edit*)",
+      "Bash(gh pr comment*)",
+      "Bash(gh issue comment*)",
+      "Bash(gh workflow*)",
+      "Edit(.git/**)",
+      "Write(.git/**)",
+      "Edit(**/.git/**)",
+      "Write(**/.git/**)"
     ]
   }
 }

@@ -17,6 +17,11 @@
 .PARAMETER ConfigPath
   Path to agent_worker_config.json (default: next to this script).
 
+.PARAMETER LocalConfigPath
+  Machine-specific, git-ignored override (default: agent_worker_config.local.json next to ConfigPath).
+  Only project_root, dedicated_checkout, dry_run, lock_stale_minutes, gh_command, git_command and
+  claude.{command,model,max_budget_usd,timeout_minutes} may be overridden. A real (non-dry) run requires it.
+
 .PARAMETER DryRun
   Report what would happen; no Claude call, no label/comment changes, no git changes.
   Dry-run is also forced while the config says "dry_run": true.
@@ -29,12 +34,16 @@
 [CmdletBinding()]
 param(
     [string]$ConfigPath = '',
+    [string]$LocalConfigPath = '',
     [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path   # $PSScriptRoot is empty in param defaults on 5.1
 if (-not $ConfigPath) { $ConfigPath = Join-Path $ScriptDir 'agent_worker_config.json' }
+# Machine-specific override (git-ignored): next to the tracked config unless given explicitly.
+if (-not $LocalConfigPath) { $LocalConfigPath = Join-Path (Split-Path -Parent $ConfigPath) 'agent_worker_config.local.json' }
+. (Join-Path $ScriptDir 'agent_push_guard.ps1')
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
 $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -118,12 +127,54 @@ function Test-NoSecrets($Node, [string]$Path) {
     }
 }
 
-function Read-WorkerConfig([string]$Path) {
+function Read-JsonFile([string]$Path, [string]$What) {
+    try { $o = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Path).Path, $Utf8) | ConvertFrom-Json }
+    catch { Stop-Worker $EXIT_CONFIG "$What is not valid JSON: $($_.Exception.Message)" }
+    if ($null -eq $o) { Stop-Worker $EXIT_CONFIG "$What is empty" }
+    Test-NoSecrets $o $What
+    return $o
+}
+
+# Keys a machine-local override may set. Everything security-relevant (repository, trust, labels,
+# permissions, allow/deny lists, branch rule) can only come from the tracked, reviewed config.
+$LocalOverridable = @('project_root', 'dedicated_checkout', 'dry_run', 'lock_stale_minutes', 'gh_command', 'git_command')
+$LocalOverridableClaude = @('command', 'model', 'max_budget_usd', 'timeout_minutes')
+
+# Always denied to Claude, whatever the config says (fail-closed push / publish / repo-settings protection).
+$MandatoryDeny = @(
+    'Bash(git push*)', 'Bash(git -c*)', 'Bash(git config*)', 'Bash(git remote*)', 'Bash(git send-pack*)',
+    'Bash(git update-ref*)', 'Bash(git filter-branch*)', 'Bash(git reset --hard*)', 'Bash(git rebase*)',
+    'Bash(gh pr merge*)', 'Bash(gh pr create*)', 'Bash(gh pr edit*)', 'Bash(gh pr comment*)', 'Bash(gh pr close*)',
+    'Bash(gh pr ready*)', 'Bash(gh issue comment*)', 'Bash(gh issue edit*)', 'Bash(gh issue close*)',
+    'Bash(gh api*)', 'Bash(gh repo*)', 'Bash(gh secret*)', 'Bash(gh auth*)', 'Bash(gh label*)', 'Bash(gh workflow*)',
+    'Edit(.git/**)', 'Write(.git/**)', 'Edit(**/.git/**)', 'Write(**/.git/**)', 'WebFetch', 'WebSearch'
+)
+
+function Read-WorkerConfig([string]$Path, [string]$LocalPath) {
     if (-not (Test-Path -LiteralPath $Path)) { Stop-Worker $EXIT_CONFIG "config not found: $Path" }
-    try { $cfg = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Path).Path, $Utf8) | ConvertFrom-Json }
-    catch { Stop-Worker $EXIT_CONFIG "config is not valid JSON: $($_.Exception.Message)" }
-    if ($null -eq $cfg) { Stop-Worker $EXIT_CONFIG 'config is empty' }
-    Test-NoSecrets $cfg 'config'
+    $cfg = Read-JsonFile $Path 'config'
+    if ($cfg.PSObject.Properties['dry_run'] -and $cfg.dry_run -ne $true) {
+        Stop-Worker $EXIT_CONFIG 'the tracked config must keep "dry_run": true; disable dry-run only in the local override'
+    }
+    if ($cfg.PSObject.Properties['dedicated_checkout']) { Stop-Worker $EXIT_CONFIG '"dedicated_checkout" may only be set in the local override' }
+    $script:LocalLoaded = $false; $script:LocalCfg = $null
+    if ($LocalPath -and (Test-Path -LiteralPath $LocalPath)) {
+        $loc = Read-JsonFile $LocalPath 'local config'
+        foreach ($p in $loc.PSObject.Properties) {
+            if ($p.Name -eq 'claude') {
+                foreach ($q in $p.Value.PSObject.Properties) {
+                    if ($LocalOverridableClaude -notcontains $q.Name) { Stop-Worker $EXIT_CONFIG "local config may not override claude.$($q.Name)" }
+                    $cfg.claude.($q.Name) = $q.Value
+                }
+            } elseif ($p.Name -eq '_comment') {
+                continue
+            } elseif ($LocalOverridable -contains $p.Name) {
+                if ($cfg.PSObject.Properties[$p.Name]) { $cfg.($p.Name) = $p.Value }
+                else { $cfg | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value }
+            } else { Stop-Worker $EXIT_CONFIG "local config may not override '$($p.Name)' (allowed: $($LocalOverridable -join ', '), claude.{$($LocalOverridableClaude -join ',')})" }
+        }
+        $script:LocalLoaded = $true; $script:LocalCfg = $loc
+    }
 
     $req = @('schema_version', 'repository', 'default_branch', 'project_root', 'dry_run', 'max_concurrent_tasks',
              'task_policy', 'labels', 'allowed_labels', 'branch_pattern', 'log_directory', 'run_directory',
@@ -150,8 +201,13 @@ function Read-WorkerConfig([string]$Path) {
     }
     $to = [int]$c.timeout_minutes
     if ($to -lt 1 -or $to -gt 600) { Stop-Worker $EXIT_CONFIG 'claude.timeout_minutes must be 1..600' }
-    if (@('dontAsk', 'acceptEdits', 'plan') -notcontains $c.permission_mode) {
-        Stop-Worker $EXIT_CONFIG "claude.permission_mode '$($c.permission_mode)' not allowed (dontAsk|acceptEdits|plan)"
+    if ($c.permission_mode -ne 'dontAsk') {
+        Stop-Worker $EXIT_CONFIG "claude.permission_mode must be 'dontAsk' for unattended runs (got '$($c.permission_mode)')"
+    }
+    foreach ($t in @($c.allowed_tools)) {
+        if ([string]$t -match '(?i)push|gh pr (create|edit|comment|merge)|gh issue (comment|edit)|gh api|PowerShell') {
+            Stop-Worker $EXIT_CONFIG "claude.allowed_tools must not grant '$t' (pushing and publishing are done by the worker)"
+        }
     }
     if ([int]$cfg.lock_stale_minutes -le $to) { Stop-Worker $EXIT_CONFIG 'lock_stale_minutes must be greater than claude.timeout_minutes' }
     return $cfg
@@ -449,38 +505,39 @@ function Get-TaskContext($Task) {
     return $text
 }
 
-function New-Prompt($Task, [string]$ContextPath) {
+function New-Prompt($Task, [string]$ContextPath, [string]$OutputDir) {
     $tplPath = Resolve-From $script:ToolsDir $script:Cfg.claude.prompt_template
     if (-not (Test-Path -LiteralPath $tplPath)) { Stop-Worker $EXIT_CONFIG "prompt template not found: $tplPath" }
     $tpl = [IO.File]::ReadAllText($tplPath, $Utf8)
     $issueText = '(none)'; if ($Task.issue) { $issueText = "$($Task.issue)" }
     if ($Task.kind -eq 'fix') {
         $prRef = "#$($Task.pr) (branch ``$($Task.branch)``)"
-        $rule = "Work on the existing PR branch ``$($Task.branch)`` only; push new commits to it."
+        $rule = "Work on the existing PR branch ``$($Task.branch)`` only (the worker pushes exactly this branch)."
         $instr = @"
 **Fix loop for PR #$($Task.pr).** The PR has the label ``agent:changes-requested``.
-1. Check out ``$($Task.branch)`` and pull it with ``--ff-only``. Re-read the latest PR diff, PR comments, review comments and CI status in the context file. Use ``gh pr view`` / ``gh pr checks`` if you need fresher data.
+1. Check out ``$($Task.branch)`` (``git fetch origin`` then ``git switch $($Task.branch)``, ``git pull --ff-only origin $($Task.branch)``). Re-read the latest PR diff, PR comments, review comments and CI status in the context file. Use ``gh pr view`` / ``gh pr checks`` if you need fresher data.
 2. Make **only** the changes the review requests: the blocking items first, then the non-blocking items the review asks for. Nothing else.
-3. Test, fix, retest. Commit, then push to the same branch. Do not open a new PR.
-4. Reply on the PR to every review item: what you changed, or why no change was needed.
-5. Keep the PR body accurate (``gh pr edit --body-file``) if the change affects it.
+3. Test, fix, retest. Commit on ``$($Task.branch)``. Do **not** push and do not open a new PR: the worker pushes after its checks.
+4. Write your reply to every review item (what you changed, or why no change was needed) to ``$OutputDir/reply.md``. The worker posts it on the PR.
+5. If the PR description must change, write the complete new body to ``$OutputDir/pr_body.md``.
 "@
     } else {
-        $prRef = '(none yet: create one)'
+        $prRef = '(none yet: the worker opens it from your files)'
         $pat = $script:Cfg.branch_pattern.Replace('{issue}', "$($Task.issue)")
-        $rule = "Create a branch from ``$($script:Cfg.default_branch)`` whose name matches ``$pat`` (e.g. ``feat/$($Task.issue)-short-slug``)."
+        $rule = "Create a branch from ``$($script:Cfg.default_branch)`` whose name matches ``$pat`` (e.g. ``feat/$($Task.issue)-short-slug``; lowercase slug, no other characters)."
         $instr = @"
 **Implement Issue #$($Task.issue).** The Issue has the labels ``agent:ready`` and the owner's approval label.
 1. Read the Issue's scope, acceptance criteria, dependencies and constraints. If a dependency is not merged, or the Issue would need an owner decision (Section 4), stop.
 2. Before adding much code, check whether the Issue asks for a design-only step first. If it does, deliver that and stop at review.
-3. Implement inside the scope, with tests. Update the docs.
-4. Open a PR to ``$($script:Cfg.default_branch)`` with ``Closes #$($Task.issue)`` (or ``Refs #$($Task.issue)`` if the owner decides completion), including the PR sections and the **Next-step Proposal**.
+3. Implement inside the scope, with tests. Update the docs. Commit on your feature branch. Do **not** push: the worker validates the branch name and pushes it.
+4. Write the PR title (one line) to ``$OutputDir/pr_title.txt`` and the complete PR body to ``$OutputDir/pr_body.md``. The body must contain ``Closes #$($Task.issue)`` (or ``Refs #$($Task.issue)`` if the owner decides completion), the PR sections and the **Next-step Proposal**. The worker opens the PR to ``$($script:Cfg.default_branch)``.
 "@
     }
     $map = @{
         '{{RUN_ID}}' = $RunId; '{{REPOSITORY}}' = $script:Cfg.repository; '{{TASK_KIND}}' = $Task.kind
         '{{ISSUE_NUMBER}}' = $issueText; '{{PR_REF}}' = $prRef; '{{DEFAULT_BRANCH}}' = $script:Cfg.default_branch
         '{{BRANCH_RULE}}' = $rule; '{{CONTEXT_PATH}}' = $ContextPath; '{{TASK_INSTRUCTIONS}}' = $instr
+        '{{OUTPUT_DIR}}' = $OutputDir
     }
     foreach ($k in $map.Keys) { $tpl = $tpl.Replace($k, [string]$map[$k]) }
     if ($tpl -match '\{\{[A-Z_]+\}\}') { Stop-Worker $EXIT_CONFIG "prompt template has unknown placeholder $($Matches[0])" }
@@ -505,7 +562,8 @@ function Quote-Arg([string]$a) { if ($a -match '[\s"]') { return '"' + ($a -repl
 
 function Invoke-Claude([string]$PromptPath) {
     $c = $script:Cfg.claude
-    $settings = [ordered]@{ permissions = [ordered]@{ defaultMode = $c.permission_mode; allow = @($c.allowed_tools); deny = @($c.disallowed_tools) } }
+    $deny = @(@($c.disallowed_tools) + $MandatoryDeny | Select-Object -Unique)
+    $settings = [ordered]@{ permissions = [ordered]@{ defaultMode = $c.permission_mode; allow = @($c.allowed_tools); deny = $deny } }
     $settingsPath = Join-Path $script:RunDir 'claude-settings.json'
     [IO.File]::WriteAllText($settingsPath, ($settings | ConvertTo-Json -Depth 5), $Utf8)
     $args_ = @('-p', '--output-format', 'json', '--permission-mode', $c.permission_mode, '--settings', $settingsPath, '--no-session-persistence')
@@ -570,61 +628,133 @@ function Get-RemoteSha([string]$Ref) {
     return ($r.Out -split '\s+')[0]
 }
 
-function Test-TaskOutcome($Task, $Result, [string]$MainBefore) {
+function Test-SecondLayer([string]$MainBefore) {
+    # Independent of Claude and of the push guard: the remote default branch must not have moved and
+    # the work tree must be clean.
     $fail = New-Object System.Collections.ArrayList
-    $L = $script:Cfg.labels
     $mainAfter = Get-RemoteSha "refs/heads/$($script:Cfg.default_branch)"
     if ($mainAfter -ne $MainBefore) { [void]$fail.Add("default branch '$($script:Cfg.default_branch)' changed on origin during the run ($MainBefore -> $mainAfter)") }
     $st = Invoke-Git @('status', '--porcelain')
     $script:Run.git_status = $(if ([string]::IsNullOrWhiteSpace($st.Out)) { 'clean' } else { 'dirty' })
     if ($script:Run.git_status -ne 'clean') { [void]$fail.Add('working tree is not clean after the run (uncommitted changes)') }
-    if ($null -eq $Result) { [void]$fail.Add('no agent-result block in the Claude output'); return ,$fail }
-    if (@('review') -notcontains $Result.status) { return ,$fail }   # blocked/owner_decision handled by caller
+    return ,$fail
+}
 
-    $branch = [string]$Result.branch
+function Read-OutFile([string]$Dir, [string]$Name) {
+    $f = Join-Path $Dir $Name
+    if (Test-Path -LiteralPath $f) { return [IO.File]::ReadAllText($f, $Utf8) }
+    return $null
+}
+
+function Write-RunFile([string]$Name, [string]$Text) {
+    $f = Join-Path $script:RunDir $Name
+    [IO.File]::WriteAllText($f, (ConvertTo-Redacted $Text), $Utf8)
+    return $f
+}
+
+function Publish-TaskResult($Task, $Result, [string]$OutDir) {
+    # Claude cannot push or publish. The worker validates the result, pushes through the guard and
+    # opens / updates the PR. Nothing is pushed when any check before the push fails.
+    $fail = New-Object System.Collections.ArrayList
+    $R = $script:Cfg.repository
+    $branch = [string](Get-Prop $Result 'branch')
     $script:Run.branch = $branch
-    if ($Task.kind -eq 'fix') {
-        if ($branch -ne $Task.branch) { [void]$fail.Add("reported branch '$branch' differs from PR head '$($Task.branch)'") }
-    } else {
-        $pat = $script:Cfg.branch_pattern.Replace('{issue}', "$($Task.issue)")
-        if ($branch -notmatch $pat) { [void]$fail.Add("branch '$branch' does not match $pat") }
-    }
-    if ($branch -eq $script:Cfg.default_branch) { [void]$fail.Add('work was reported on the default branch') }
-    if (-not (Get-RemoteSha "refs/heads/$branch")) { [void]$fail.Add("branch '$branch' not found on origin (not pushed)") }
+    $exact = ''; $issueNo = 0
+    if ($Task.kind -eq 'fix') { $exact = [string]$Task.branch } else { $issueNo = [int]$Task.issue }
+    $name = Test-AgentBranchName -Requested $branch -Issue $issueNo -ExactBranch $exact -DefaultBranch $script:Cfg.default_branch
+    if (-not $name.Ok) { [void]$fail.Add("push guard: $($name.Reason) (requested '$branch'); nothing was pushed") }
 
-    $prNum = [int](Get-Prop $Result 'pr')
-    if ($Task.kind -eq 'fix') { $prNum = [int]$Task.pr }
-    if ($prNum -le 0) { [void]$fail.Add('no PR number reported') }
-    else {
-        $script:Run.pr = $prNum
-        $pr = Invoke-GhJson @('pr', 'view', "$prNum", '--repo', $script:Cfg.repository, '--json', 'number,state,headRefName,baseRefName,body,mergedAt,headRefOid')
-        if ($pr.state -ne 'OPEN') { [void]$fail.Add("PR #$prNum is $($pr.state), expected OPEN") }
-        if ($pr.mergedAt) { [void]$fail.Add("PR #$prNum was merged - the worker never merges") }
-        if ($pr.headRefName -ne $branch) { [void]$fail.Add("PR #$prNum head '$($pr.headRefName)' differs from '$branch'") }
-        if ($pr.baseRefName -ne $script:Cfg.default_branch) { [void]$fail.Add("PR #$prNum base is '$($pr.baseRefName)'") }
-        if ($Task.kind -eq 'implement') {
-            if ($pr.body -notmatch "#$($Task.issue)\b") { [void]$fail.Add("PR body does not reference #$($Task.issue)") }
-            if ($script:Cfg.task_policy.require_next_step_proposal -and ($pr.body -notmatch '(?m)^##\s+Next-step Proposal')) {
-                [void]$fail.Add('PR body lacks the "## Next-step Proposal" section')
-            }
-        } elseif ($Task.head_oid -and $pr.headRefOid -eq $Task.head_oid) {
-            Write-Log 'WARN' 'fix_without_new_commit' "PR #$prNum head unchanged; Claude reported no code change needed"
-        }
-    }
     $tests = Get-Prop $Result 'tests'
     if ($null -eq $tests -or [int](Get-Prop $tests 'passed') -le 0) { [void]$fail.Add('no passing test run reported') }
     elseif ([int](Get-Prop $tests 'failed') -gt 0) { [void]$fail.Add("tests reported failing: $($tests.failed)") }
-    return ,$fail
+
+    $body = Read-OutFile $OutDir 'pr_body.md'
+    $title = $null
+    $reply = Read-OutFile $OutDir 'reply.md'
+    if ($Task.kind -eq 'implement') {
+        $t = Read-OutFile $OutDir 'pr_title.txt'
+        if ($t) { $title = (($t -split "`n")[0]).Trim() }
+        if (-not $title) { [void]$fail.Add('pr_title.txt missing or empty') }
+        if (-not $body) { [void]$fail.Add('pr_body.md missing') }
+        else {
+            if ($body -notmatch "#$($Task.issue)\b") { [void]$fail.Add("PR body does not reference #$($Task.issue)") }
+            if ($script:Cfg.task_policy.require_next_step_proposal -and ($body -notmatch '(?m)^##\s+Next-step Proposal')) {
+                [void]$fail.Add('PR body lacks the "## Next-step Proposal" section')
+            }
+        }
+    } elseif (-not $reply) { [void]$fail.Add('reply.md (answers to the review items) missing') }
+    if ($fail.Count -gt 0) { return @{ failures = $fail; pr = 0 } }
+
+    if ($Task.kind -eq 'implement') {
+        $ahead = Invoke-Git @('rev-list', '--count', "origin/$($script:Cfg.default_branch)..refs/heads/$branch") -AllowFail
+        if ($ahead.Code -ne 0 -or [int]$ahead.Out.Trim() -le 0) {
+            [void]$fail.Add("branch '$branch' has no commits ahead of $($script:Cfg.default_branch)"); return @{ failures = $fail; pr = 0 }
+        }
+    }
+
+    $push = Invoke-AgentGuardedPush -GitExe $script:Git -RepoRoot $script:Root -Requested $branch -Issue $issueNo `
+        -ExactBranch $exact -DefaultBranch $script:Cfg.default_branch -EmptyHooksDir (Join-Path $script:RunDir 'empty-hooks')
+    Write-Log 'INFO' 'guarded_push' $push
+    if (-not $push.ok) { [void]$fail.Add("push guard: $($push.reason)"); return @{ failures = $fail; pr = 0 } }
+    if ($push.reason -like 'up to date*' -and $Task.kind -eq 'fix') { Write-Log 'WARN' 'fix_without_new_commit' "PR #$($Task.pr): no new commits; replying only" }
+
+    $prNum = 0
+    if ($Task.kind -eq 'implement') {
+        $bodyFile = Write-RunFile 'pr_body.md' $body
+        $existing = @(Invoke-GhJson @('pr', 'list', '--repo', $R, '--head', $branch, '--state', 'open', '--json', 'number'))
+        if ($existing.Count -gt 0 -and $existing[0]) {
+            $prNum = [int]$existing[0].number
+            [void](Invoke-Gh @('pr', 'edit', "$prNum", '--repo', $R, '--body-file', $bodyFile))
+        } else {
+            $url = Invoke-Gh @('pr', 'create', '--repo', $R, '--base', $script:Cfg.default_branch, '--head', $branch,
+                               '--title', (ConvertTo-Redacted $title), '--body-file', $bodyFile)
+            if ($url -match '/pull/(\d+)') { $prNum = [int]$Matches[1] }
+        }
+        if ($prNum -le 0) { [void]$fail.Add('PR could not be created'); return @{ failures = $fail; pr = 0 } }
+    } else {
+        $prNum = [int]$Task.pr
+        if ($body) { [void](Invoke-Gh @('pr', 'edit', "$prNum", '--repo', $R, '--body-file', (Write-RunFile 'pr_body.md' $body))) }
+        Add-Comment 'pr' $prNum ("**Agent worker run ``$RunId`` - reply to the review**`n`n" + $reply)
+    }
+    $script:Run.pr = $prNum
+
+    $pr = Invoke-GhJson @('pr', 'view', "$prNum", '--repo', $R, '--json', 'number,state,headRefName,baseRefName,mergedAt')
+    if ($pr.state -ne 'OPEN') { [void]$fail.Add("PR #$prNum is $($pr.state), expected OPEN") }
+    if ($pr.mergedAt) { [void]$fail.Add("PR #$prNum was merged - the worker never merges") }
+    if ($pr.headRefName -ne $branch) { [void]$fail.Add("PR #$prNum head '$($pr.headRefName)' differs from '$branch'") }
+    if ($pr.baseRefName -ne $script:Cfg.default_branch) { [void]$fail.Add("PR #$prNum base is '$($pr.baseRefName)'") }
+    return @{ failures = $fail; pr = $prNum }
+}
+
+function Test-DedicatedCheckout {
+    # Real (unattended) runs only: an explicit, valid, separate checkout is required.
+    # Paths are compared in git's canonical form (avoids 8.3 short-name and slash differences).
+    $top = Invoke-Git @('rev-parse', '--show-toplevel') -AllowFail
+    if ($top.Code -ne 0) { Stop-Worker $EXIT_PREREQ "project_root is not a git work tree: $($script:Root)" }
+    $prefix = (Invoke-Git @('rev-parse', '--show-prefix') -AllowFail).Out.Trim()
+    if ($prefix) { Stop-Worker $EXIT_PREREQ "project_root must be the top level of its checkout (it is '$prefix' inside $($top.Out.Trim()))" }
+    $rootTop = $top.Out.Trim().TrimEnd('/')
+    $w = Invoke-Tool $script:Git @('-C', $ScriptDir, 'rev-parse', '--show-toplevel')
+    $workerTop = $(if ($w.Code -eq 0) { $w.Out.Trim().TrimEnd('/') } else { $null })
+    if ($workerTop -and ($rootTop -ieq $workerTop -or $rootTop.StartsWith($workerTop + '/', [StringComparison]::OrdinalIgnoreCase))) {
+        Stop-Worker $EXIT_PREREQ "project_root ($rootTop) must be a separate dedicated checkout, not the checkout that runs the worker ($workerTop): Claude switches branches there and could otherwise change the worker itself"
+    }
 }
 
 # ------------------------------------------------------------------ main cycle
 
 function Invoke-Cycle {
-    $script:Cfg = Read-WorkerConfig $ConfigPath
+    $script:Cfg = Read-WorkerConfig $ConfigPath $LocalConfigPath
     $script:ToolsDir = Split-Path -Parent ((Resolve-Path -LiteralPath $ConfigPath).Path)
     $script:Root = Resolve-From $script:ToolsDir $script:Cfg.project_root
     $script:IsDry = [bool]($DryRun -or $script:Cfg.dry_run)
     $Run.dry_run = $script:IsDry
+    if (-not $script:IsDry) {
+        if (-not $script:LocalLoaded) { Stop-Worker $EXIT_CONFIG "real runs require the local override $LocalConfigPath (see docs/AGENT_WORKFLOW.md section 10)" }
+        if ((Get-Prop $script:LocalCfg 'dedicated_checkout') -ne $true) { Stop-Worker $EXIT_CONFIG 'the local override must set "dedicated_checkout": true for real runs' }
+        $lp = [string](Get-Prop $script:LocalCfg 'project_root')
+        if (-not $lp -or -not [IO.Path]::IsPathRooted($lp)) { Stop-Worker $EXIT_CONFIG 'the local override must set an absolute "project_root" (the dedicated checkout) for real runs' }
+    }
     Open-Log (Resolve-From $script:Root $script:Cfg.log_directory)
     $script:RunDir = Resolve-From $script:Root (Join-Path $script:Cfg.run_directory $RunId)
     Write-Log 'INFO' 'cycle_start' ([ordered]@{ dry_run = $script:IsDry; root = $script:Root; repository = $script:Cfg.repository })
@@ -655,6 +785,7 @@ function Invoke-Cycle {
     $origin = (Invoke-Git @('remote', 'get-url', 'origin') -AllowFail).Out.Trim()
     $pattern = Get-Prop $script:Cfg 'expected_remote_pattern'
     if ($pattern -and ($origin -notmatch $pattern)) { Stop-Worker $EXIT_PREREQ "origin remote '$origin' does not match expected_remote_pattern" }
+    if (-not $script:IsDry) { Test-DedicatedCheckout }
 
     $L = $script:Cfg.labels
     # crash recovery: a stale lock that recorded a task means that run died mid-task
@@ -686,16 +817,18 @@ function Invoke-Cycle {
     $context = Get-TaskContext $task
     $Run.issue = $task.issue
     $ctxPath = Join-Path $script:RunDir 'context.md'
-    $prompt = New-Prompt $task $ctxPath
+    $outDir = Join-Path $script:RunDir 'out'
+    $prompt = New-Prompt $task $ctxPath $outDir
 
     if ($script:IsDry) {
         $kindLabel = $(if ($task.kind -eq 'fix') { "PR #$($task.pr)" } else { "Issue #$($task.issue)" })
         $plan = @(
             "1. label $kindLabel : -$($(if ($task.kind -eq 'fix') { $L.changes_requested } else { $L.ready })) +$($L.working)",
             "2. write context ($($context.Length) chars) + prompt ($($prompt.Length) chars) to $($script:RunDir)",
-            "3. run Claude Code headless (timeout $($script:Cfg.claude.timeout_minutes) min, permission mode $($script:Cfg.claude.permission_mode))",
-            "4. verify: default branch unchanged on origin, clean tree, branch rule, PR open+unmerged, tests passed$(if ($task.kind -eq 'implement') { ', Next-step Proposal' })",
-            "5. label -> $($L.review) (or $($L.blocked) [+ $($L.owner_decision)]), comment summary, log"
+            "3. run Claude Code headless (timeout $($script:Cfg.claude.timeout_minutes) min, permission mode $($script:Cfg.claude.permission_mode); Claude commits locally and cannot push or publish)",
+            "4. verify: default branch unchanged on origin, clean tree, tests passed$(if ($task.kind -eq 'implement') { ', PR title/body with #issue and Next-step Proposal' } else { ', reply.md' })",
+            "5. push guard: plain <type>/<issue>-<slug> branch$(if ($task.kind -eq 'fix') { " = $($task.branch)" }), fast-forward only, no hooks, refspec built by the worker",
+            "6. $(if ($task.kind -eq 'fix') { "post reply on PR #$($task.pr)" } else { 'open the PR' }); re-check default branch; label -> $($L.review) (or $($L.blocked) [+ $($L.owner_decision)]), comment, log"
         )
         Write-Host ''; Write-Host '=== DRY RUN: planned actions ==='; $plan | ForEach-Object { Write-Host $_ }
         $preview = $prompt; if ($preview.Length -gt 4000) { $preview = $preview.Substring(0, 4000) + "`n... [prompt preview truncated]" }
@@ -714,7 +847,7 @@ function Invoke-Cycle {
     [void](Invoke-Git @('merge', '--ff-only', "origin/$($script:Cfg.default_branch)"))
     $mainBefore = Get-RemoteSha "refs/heads/$($script:Cfg.default_branch)"
 
-    New-Item -ItemType Directory -Path $script:RunDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $outDir -Force | Out-Null
     [IO.File]::WriteAllText($ctxPath, $context, $Utf8)
     $promptPath = Join-Path $script:RunDir 'prompt.md'
     [IO.File]::WriteAllText($promptPath, $prompt, $Utf8)
@@ -729,28 +862,41 @@ function Invoke-Cycle {
     $Run.claude_rc = $cl.rc
     $result = Get-AgentResult $cl.stdout
     Write-Log 'INFO' 'claude_finished' ([ordered]@{ rc = $cl.rc; timed_out = $cl.timed_out; result = $result })
-    $failures = Test-TaskOutcome $task $result $mainBefore
-    if ($cl.timed_out) { [void]$failures.Insert(0, "Claude run timed out after $($script:Cfg.claude.timeout_minutes) min") }
-    elseif ($cl.rc -ne 0) { [void]$failures.Insert(0, "Claude exited with code $($cl.rc)") }
-
+    $failures = New-Object System.Collections.ArrayList
+    if ($cl.timed_out) { [void]$failures.Add("Claude run timed out after $($script:Cfg.claude.timeout_minutes) min") }
+    elseif ($cl.rc -ne 0) { [void]$failures.Add("Claude exited with code $($cl.rc)") }
+    if ($null -eq $result) { [void]$failures.Add('no agent-result block in the Claude output') }
     $status = $(if ($result) { [string]$result.status } else { 'failed' })
+
+    # layer 2, before anything is pushed: remote default branch unchanged, clean tree
+    foreach ($f in (Test-SecondLayer $mainBefore)) { [void]$failures.Add($f) }
+    if ($status -eq 'review' -and $failures.Count -eq 0) {
+        $pub = Publish-TaskResult $task $result $outDir
+        foreach ($f in $pub.failures) { [void]$failures.Add($f) }
+        $mainNow = Get-RemoteSha "refs/heads/$($script:Cfg.default_branch)"   # re-check after the worker's own push
+        if ($mainNow -ne $mainBefore) { [void]$failures.Add("default branch changed on origin ($mainBefore -> $mainNow)") }
+    }
+
     $prNum = $(if ($Run.pr) { [int]$Run.pr } else { 0 })
     $summary = ''; if ($result) { $summary = [string](Get-Prop $result 'summary') }
     $body = "**Agent worker run ``$RunId``** - task: $($task.kind)`n`n- Claude status: ``$status`` (exit code $($cl.rc))`n- Branch: ``$($Run.branch)```n- PR: $(if ($prNum) { "#$prNum" } else { 'none' })`n- Git status after run: $($Run.git_status)`n"
     if ($result -and (Get-Prop $result 'tests')) { $body += "- Tests: ``$($result.tests.command)`` - passed $($result.tests.passed), failed $($result.tests.failed)`n" }
     if ($summary) { $body += "`n> $summary`n" }
+    $note = Read-OutFile $outDir 'comment.md'
+    if ($note) { $body += "`n**Claude's note:**`n`n$note`n" }
 
     if ($status -eq 'owner_decision') {
         $reason = [string](Get-Prop $result 'owner_decision_reason')
         Set-Labels $itemKind $task.number @($L.blocked, $L.owner_decision) @($L.working)
-        if ($prNum -and $itemKind -eq 'issue') { Set-Labels 'pr' $prNum @($L.blocked, $L.owner_decision) @() }
-        Add-Comment $itemKind $task.number ($body + "`n**Owner decision required:** $reason`n`nThe worker stopped. After deciding, the owner relabels (``$($L.ready)`` / ``$($L.changes_requested)``).")
+        $extra = ''; if ($failures.Count) { $extra = "`n`nWorker checks also failed:`n" + (($failures | ForEach-Object { "- $_" }) -join "`n") }
+        Add-Comment $itemKind $task.number ($body + "`n**Owner decision required:** $reason$extra`n`nThe worker stopped; nothing was pushed. After deciding, the owner relabels (``$($L.ready)`` / ``$($L.changes_requested)``).")
         $Run.result = 'owner_decision'; return $EXIT_TASK
     }
     if ($status -ne 'review' -or $failures.Count -gt 0) {
         Set-Labels $itemKind $task.number @($L.blocked) @($L.working)
         $list = ($failures | ForEach-Object { "- $_" }) -join "`n"
-        Add-Comment $itemKind $task.number ($body + "`n**Blocked** - the worker's verification did not pass:`n$list`n`nNo merge happened. Please inspect, then relabel.")
+        if (-not $list) { $list = "- Claude finished with status '$status'" }
+        Add-Comment $itemKind $task.number ($body + "`n**Blocked** - the worker's checks did not pass:`n$list`n`nNo merge happened. Please inspect, then relabel.")
         $Run.result = "blocked:$status"; return $EXIT_TASK
     }
     if ($itemKind -eq 'issue') {
@@ -759,7 +905,7 @@ function Invoke-Cycle {
     } else {
         Set-Labels 'pr' $task.number @($L.review) @($L.working)
     }
-    Add-Comment 'pr' $prNum ($body + "`nVerified by the worker: default branch unchanged, tree clean, branch rule, PR open and unmerged, tests reported green. Ready for independent review (``$($L.review)``). **Not merged** - owner decision.")
+    Add-Comment 'pr' $prNum ($body + "`nVerified by the worker: default branch unchanged before and after, tree clean, tests reported green, branch pushed by the guarded push (fast-forward, no hooks), PR open and unmerged. Ready for independent review (``$($L.review)``). **Not merged** - owner decision.")
     $Run.result = 'review'
     return $EXIT_OK
 }

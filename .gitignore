@@ -87,3 +87,5 @@ reports/phase7/stage*/paired_comparisons.json
 
 # Agent worker (docs/AGENT_WORKFLOW.md): local logs, run artefacts and lock - never committed
 .agent/
+# Agent worker machine-specific override (docs/AGENT_WORKFLOW.md section 10)
+tools/agent_worker_config.local.json

@@ -18,9 +18,10 @@
   │                 ├─ picks ONE task (changes-requested > ready)   │
   │                 ├─ collects Issue/PR/diff/CI/trusted comments   │
   │                 ├─ renders tools/prompts/agent_task.md          │
-  │                 ├─ runs Claude Code CLI headless ──► branch, commits,
-  │                 │                                    tests, PR ──┘
-  │                 └─ verifies, sets labels, comments, logs (.agent/)
+  │                 ├─ runs Claude Code CLI headless ──► local branch + commits,
+  │                 │      (cannot push / publish)          tests, PR text files
+  │                 ├─ verifies; push guard pushes the branch; opens PR ──┘
+  │                 └─ sets labels, comments, logs (.agent/)
   │                            │
   │      ChatGPT (independent reviewer) posts review on the PR ──► agent:changes-requested
   │                                                              or agent:merge-ready
@@ -29,7 +30,10 @@
 
 Components:
 - `tools/agent_worker.ps1`: the worker, one cycle per start.
-- `tools/agent_worker_config.json`: the configuration. It contains no credentials.
+- `tools/agent_push_guard.ps1`: the fail-closed push guard (§5a).
+- `tools/agent_worker_config.json`: the tracked, reviewed configuration. It always has `dry_run: true` and contains no credentials.
+- `tools/agent_worker_config.local.json`: the **git-ignored** machine-specific override. Its template is
+  `tools/agent_worker_config.local.example.json` (§10).
 - `tools/prompts/agent_task.md`: the Claude prompt template.
 - `tools/install_agent_task.ps1`: the scheduled task installer. It only previews unless run with `-Register`.
 - `tools/tests/`: synthetic tests, plus test doubles for `gh` and `claude`.
@@ -87,8 +91,19 @@ Independently, the worker itself blocks a run when its verification fails (see �
 
 ## 5. What one worker cycle does
 
-1. Loads and validates the config. Rejected: credential-like keys or values, `bypassPermissions`,
-   `--dangerously-skip-permissions`, `max_concurrent_tasks ≠ 1`, and a lock timeout shorter than the Claude timeout.
+1. Loads the tracked config, then the local override, and validates both. Rejected:
+   - credential-like keys or values;
+   - `bypassPermissions` / `--dangerously-skip-permissions`;
+   - any `permission_mode` other than `dontAsk`;
+   - any `allowed_tools` entry that grants push, PR/issue publishing, `gh api` or PowerShell;
+   - `max_concurrent_tasks ≠ 1`;
+   - a lock timeout shorter than the Claude timeout;
+   - `dry_run: false` in the tracked config;
+   - a local override of any key outside its allow-list.
+
+   **Real (non-dry) runs fail closed** unless the local override sets `dry_run: false`, `dedicated_checkout: true`
+   and an absolute `project_root`, and that checkout is the top level of a git work tree **separate from the checkout
+   that runs the worker** (§10).
 2. Takes the lock (§7).
 3. Checks the prerequisites:
    - `gh` exists and `gh auth status` passes;
@@ -112,19 +127,52 @@ Independently, the worker itself blocks a run when its verification fails (see �
     - labels the item `agent:working` and comments;
     - runs `claude -p --output-format json --permission-mode dontAsk --settings <run settings>` with the prompt on stdin
       and a timeout. On timeout, only the process tree that **this run started** is terminated.
-11. Verification:
-    - the origin default branch is unchanged;
-    - the tree is clean;
-    - the branch follows `branch_pattern` (implement) or is the PR head (fix);
-    - the branch was pushed;
-    - the PR is OPEN, **not merged**, has base = default branch, references the Issue, and contains a
-      `## Next-step Proposal` (implement);
-    - a passing test run was reported.
-12. Labels and comment:
-    - if every check passes: `agent:review`;
-    - if Claude reports `owner_decision`: `agent:blocked` + `owner:decision`;
-    - for anything else: `agent:blocked`.
-13. Writes the log.
+
+    Claude **commits locally only**. It writes `pr_title.txt` / `pr_body.md` (implement), `reply.md` (fix) and
+    `comment.md` (owner decision or blocked) to the run's output directory. It cannot push, open PRs or post comments.
+11. Layer 2 (before anything is pushed): the origin default branch is unchanged, and the tree is clean.
+12. Publish (only for status `review`):
+    - a passing test report is required;
+    - implement: the PR title and body exist, and the body references the Issue and contains `## Next-step Proposal`;
+    - fix: `reply.md` exists;
+    - **push guard** (§5a);
+    - the worker opens the PR (implement) or posts `reply.md` (fix);
+    - the PR is re-checked: OPEN, **not merged**, head = branch, base = default branch;
+    - the default branch is re-checked.
+13. Labels and comment:
+    - if everything passes: `agent:review`;
+    - `owner_decision`: `agent:blocked` + `owner:decision`, nothing pushed;
+    - anything else: `agent:blocked`, nothing pushed if the failure happened before the push.
+14. Writes the log.
+
+### 5a. Push protection (fail-closed)
+
+Layer 1 is that **Claude cannot push at all.**
+- The run settings always deny `git push*`, `git -c*`, `git config*`, `git remote*`, `git send-pack*` and `git update-ref*`.
+- They also deny `gh pr create/edit/comment/merge/close`, `gh issue comment/edit/close`, `gh api*`, `gh repo*` and `gh workflow*`, and editing `.git/**`.
+- These are built into the worker as mandatory deny rules, so they apply whatever the config says.
+- The config is rejected if `allowed_tools` grants any of them.
+- Claude Code's prefix rules do not extend to `cmd && other-cmd`, so an allowed prefix such as `git commit` cannot chain a push.
+
+Layer 2 is that **only the worker pushes, through `Invoke-AgentGuardedPush` (`tools/agent_push_guard.ps1`).**
+1. It accepts only a **plain branch name**. It rejects:
+   - refspecs and force markers: `:` and a leading `+`;
+   - option-like names: a leading `-`;
+   - `refs/` and `HEAD`;
+   - the sequences `..`, `~`, `^`, `?`, `*`, `[`, `\`, `@{` and whitespace;
+   - a trailing `/`, `.` or `.lock`;
+   - the default branch, in any letter case.
+2. The name must be `<type>/<issue>-<slug>` with type `feat|fix|docs|chore|refactor|test|perf`, the **task's** issue number, and a
+   lowercase slug. For a fix task the name must be **exactly** the PR head branch.
+3. The local branch must exist and pass `git check-ref-format`, and it must be a **fast-forward** of the remote branch. There is never a force push.
+4. The worker builds the refspec itself, `refs/heads/<b>:refs/heads/<b>`, so `HEAD:main`, `HEAD:refs/heads/main`,
+   `<feature>:main` and `+<feature>` cannot reach git.
+5. It pushes with `--no-verify` and an empty `core.hooksPath`, so no repository hook runs.
+6. It confirms the remote branch now points at the pushed commit.
+
+Layer 3 is a SHA check: the remote default branch must be unchanged before and after publishing. If it moved, the item is blocked.
+
+Fix tasks therefore only work on PRs whose head branch follows `<type>/<issue>-<slug>`.
 
 Claude's permissions are enforced per run:
 - `--permission-mode dontAsk` plus allow and deny lists from the config. Merging, closing, label changes, `gh api`, force-push,
@@ -216,16 +264,41 @@ The worker and the installer **do not change** power, sleep, hibernate or lid se
 done manually: Settings → System → Power & battery, or Control Panel → Power Options → "Choose what closing
 the lid does". Note that a battery-powered laptop with the lid closed and "do nothing" may overheat in a bag.
 
-Other requirements:
-* A **dedicated clean checkout** (worktree or clone) for `project_root` is strongly recommended. Use a short ASCII path
-  such as `C:\oe-agent\orbital-edge-poc` (MAX_PATH; the owner's own working copy must not be used). The worker refuses
-  to run on a dirty tree.
-* `poc/.venv` must exist in that checkout for the tests.
+Dedicated checkout and local config (required for real runs):
+
+The worker runs **from one checkout**: the tracked `tools/` of the owner's checkout of `main`, or a separate install
+copy. Claude works in **another**, dedicated checkout. Claude switches branches there; if both were the same,
+Claude could change `tools/agent_worker.ps1`, and the next scheduled cycle would run the changed worker.
+
+1. Create the dedicated checkout with a short ASCII path, for example:
+   ```powershell
+   git clone https://github.com/DevonForlan/orbital-edge-poc.git C:\oe-agent\orbital-edge-poc
+   cd C:\oe-agent\orbital-edge-poc\poc; python -m venv .venv; .venv\Scripts\python -m pip install -e ".[dev]" -c requirements-lock.txt
+   ```
+2. Copy `tools\agent_worker_config.local.example.json` to `tools\agent_worker_config.local.json`, next to the tracked
+   config **in the worker's checkout**; this file is git-ignored.
+3. Set the following:
+   - `project_root` to the absolute path of the dedicated checkout;
+   - keep `dedicated_checkout: true`;
+   - keep `dry_run: true` until the pilot (§11).
+   - Optional: `claude.timeout_minutes`, `claude.model`, `claude.max_budget_usd`, `lock_stale_minutes`,
+     `gh_command`, `git_command`, `claude.command`.
+
+   **No other key can be overridden**, so security settings stay in the reviewed tracked config.
+   The override must not contain tokens, passwords or API keys; it is rejected if it does.
+4. Check: `tools\agent_worker.ps1 -DryRun`, and then with `dry_run: false` one manual cycle (§11).
+
+Fail-closed rules:
+- Without a valid local override, the worker only dry-runs.
+- `install_agent_task.ps1 -Register` refuses to create the scheduled task unless the local override names a
+  separate, existing git checkout with `dedicated_checkout: true`.
+- The worker refuses a dirty tree.
+- `poc/.venv` must exist in the dedicated checkout for the tests.
 
 Installation:
 ```powershell
-tools\install_agent_task.ps1              # preview only (default)
-tools\install_agent_task.ps1 -Register    # create/update the task (owner decision)
+tools\install_agent_task.ps1              # preview only (default); shows local config + project_root
+tools\install_agent_task.ps1 -Register    # create/update the task (owner decision; needs the local override)
 tools\install_agent_task.ps1 -Status
 tools\install_agent_task.ps1 -Unregister
 ```
@@ -233,12 +306,13 @@ tools\install_agent_task.ps1 -Unregister
 ## 11. Pilot procedure (recommended before the first real Issue)
 
 1. The owner approves this workflow (PR review) and merges it.
-2. Create a dedicated checkout and set up `poc/.venv`. Check that `gh auth status` and `claude --version` work there.
-3. Edit the local config: set `project_root` to the dedicated checkout. **Keep `dry_run: true`.**
+2. Create the dedicated checkout and the local override as in §10. Check that `gh auth status` and `claude --version` work.
+3. **Keep `dry_run: true`** in the local override for now.
 4. Run `tools\agent_worker.ps1 -DryRun` manually with no labels set. Expected result: `no_task`.
 5. Create a **synthetic, docs-only pilot Issue** (for example, a typo fix in a document). Label it `status:approved` and `agent:ready`.
    Run the dry-run again and check the task, the plan and the prompt.
-6. Set `dry_run: false` and run **one cycle manually**, not from the scheduler. Watch `.agent/logs`, the PR, the labels and the comments.
+6. Set `dry_run: false` **in the local override** and run **one cycle manually**, not from the scheduler. Watch `.agent/logs` in the
+   dedicated checkout, the PR, the labels and the comments.
 7. Review the PR yourself, or with ChatGPT. Set `agent:changes-requested` once, to exercise the fix loop; run one more manual cycle.
 8. Only then: `install_agent_task.ps1 -Register`. Watch the scheduler for a day with the pilot Issue only.
 9. Only after this succeeds: label a real Issue such as #3. The owner's Sprint 2 decision (Issue #12) must come first.
@@ -257,3 +331,7 @@ tools\install_agent_task.ps1 -Unregister
 * `powershell.exe -WindowStyle Hidden` can flash a console window briefly at each start.
 * Diff and context are truncated at `max_context_chars`; Claude can fetch more with `gh pr diff`.
 * Claude usage cost is not tracked by the worker; use `claude.max_budget_usd` if required.
+* Claude cannot see CI results for its own changes within the run, because the worker pushes after Claude exits. CI failures come
+  back through the review loop.
+* Fix tasks only handle PRs whose head branch follows `<type>/<issue>-<slug>`. Other PRs are blocked by the push guard.
+* Claude Code's permission matcher is not under the worker's control. Layers 2 and 3 do not depend on it.

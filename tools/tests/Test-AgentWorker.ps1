@@ -72,7 +72,7 @@ function New-PR([int]$n, [string[]]$labels) {
 }
 function Labeled([int]$n, [string]$label, [string]$actor = 'DevonForlan') { return @(@{ event = 'labeled'; label = @{ name = $label }; actor = @{ login = $actor } }) }
 
-function Write-Config($E, [hashtable]$Over = @{}) {
+function Write-Config($E, [hashtable]$Over = @{}, [switch]$Real, $Local = $null) {
     $cfg = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $Here) 'agent_worker_config.json'), $Utf8) | ConvertFrom-Json
     $cfg.project_root = $E.work
     $cfg.expected_remote_pattern = 'remote\.git$'
@@ -87,17 +87,26 @@ function Write-Config($E, [hashtable]$Over = @{}) {
         $o.($parts[-1]) = $Over[$k]
     }
     [IO.File]::WriteAllText($E.config, ($cfg | ConvertTo-Json -Depth 10), $Utf8)
+    $localPath = Join-Path $E.dir 'agent_worker_config.local.json'
+    if ($Real -and $null -eq $Local) { $Local = @{} }
+    if ($null -ne $Local) {
+        $l = [ordered]@{}
+        if ($Real) { $l.project_root = $E.work; $l.dedicated_checkout = $true; $l.dry_run = $false }
+        foreach ($k in $Local.Keys) { $l[$k] = $Local[$k] }
+        [IO.File]::WriteAllText($localPath, ($l | ConvertTo-Json -Depth 10), $Utf8)
+    } elseif (Test-Path $localPath) { Remove-Item $localPath }
 }
 
 function Save-State($E, $S) { [IO.File]::WriteAllText($E.state, ($S | ConvertTo-Json -Depth 20), $Utf8) }
 function Read-State($E) { return [IO.File]::ReadAllText($E.state, $Utf8) | ConvertFrom-Json }
 function Labels($E, [string]$kind, [int]$n) { return @((@((Read-State $E).$kind) | Where-Object { $_.number -eq $n }).labels | ForEach-Object { $_.name }) }
 function Calls($E) { return @(Get-Content -LiteralPath $E.calls -Encoding UTF8 | Where-Object { $_ }) }
-function MutatingCalls($E) { return @(Calls $E | Where-Object { $_ -match '^(issue|pr) (edit|comment)' }) }
+function MutatingCalls($E) { return @(Calls $E | Where-Object { $_ -match '^(issue|pr) (edit|comment|create)' }) }
+function RemoteHas($E, [string]$branch) { return [bool]((& git -C $E.remote rev-parse --verify --quiet "refs/heads/$branch") 2>$null) }
 
-function Invoke-Worker($E, [switch]$Dry, [string]$Mode = 'implement_ok') {
+function Invoke-Worker($E, [switch]$Dry, [string]$Mode = 'implement_ok', [string]$Requested = '') {
     $env:AGENT_TEST_STATE = $E.state; $env:AGENT_TEST_CALLS = $E.calls; $env:AGENT_TEST_MARKER = $E.marker
-    $env:AGENT_TEST_CLAUDE_MODE = $Mode
+    $env:AGENT_TEST_CLAUDE_MODE = $Mode; $env:AGENT_TEST_REQUESTED_BRANCH = $Requested
     $a = "-NoProfile -ExecutionPolicy Bypass -File `"$Worker`" -ConfigPath `"$($E.config)`""
     if ($Dry) { $a += ' -DryRun' }
     $o = Join-Path $E.dir ("out-" + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt'); $e2 = "$o.err"
@@ -254,7 +263,7 @@ Case 'stale lock (dead pid) is recovered, never killed' {
 
 Case 'stale lock with a recorded task marks that item blocked' {
     $E = New-Env 'lock-crash'; $s = New-State; $s.issues = @(New-Issue 3 @('agent:working', 'status:approved')); Save-State $E $s
-    Write-Config $E @{ 'dry_run' = $false }
+    Write-Config $E -Real
     $lockDir = Join-Path $E.work '.agent'; New-Item -ItemType Directory $lockDir | Out-Null
     $dead = 4; while (Get-Process -Id $dead -ErrorAction SilentlyContinue) { $dead += 4 }
     $info = @{ pid = $dead; host = [Environment]::MachineName; process_start_utc = 'x'; created_utc = '2020-01-01T00:00:00Z'; run_id = 'dead'; task = @{ kind = 'implement'; number = 3; issue = 3 } }
@@ -269,7 +278,7 @@ Case 'stale lock with a recorded task marks that item blocked' {
 Case 'orphan agent:working without a lock -> no new work' {
     $E = New-Env 'orphan'; $s = New-State
     $s.issues = @((New-Issue 4 @('agent:working')), (New-Issue 3 @('agent:ready', 'status:approved'))); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
-    Save-State $E $s; Write-Config $E @{ 'dry_run' = $false }
+    Save-State $E $s; Write-Config $E -Real
     $r = Invoke-Worker $E
     Check ($r.Code -eq 0) 'exit 0'; Check ($r.Out -match 'working_label_present') 'reported'
     Check (-not (Test-Path $E.marker)) 'Claude not called'; Check ((MutatingCalls $E).Count -eq 0) 'no mutations'
@@ -277,7 +286,7 @@ Case 'orphan agent:working without a lock -> no new work' {
 
 Case 'Claude unavailable (real run) -> exit 3, nothing changed' {
     $E = New-Env 'claude-missing'; $s = New-State; $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
-    Save-State $E $s; Write-Config $E @{ 'dry_run' = $false; 'claude.command' = 'claude-does-not-exist-xyz' }
+    Save-State $E $s; Write-Config $E @{ 'claude.command' = 'claude-does-not-exist-xyz' } -Real
     $r = Invoke-Worker $E
     Check ($r.Code -eq 3) "exit 3, got $($r.Code)"; Check ($r.Out -match 'Claude Code CLI') 'message'
     Check ((MutatingCalls $E).Count -eq 0) 'no label changes'; Check ((Labels $E 'issues' 3) -contains 'agent:ready') 'still ready'
@@ -299,13 +308,15 @@ Case 'config dry_run=true forces dry-run even without -DryRun' {
 
 Case 'real run, implement: ready -> working -> review, PR verified, never merged' {
     $E = New-Env 'impl-ok'; $s = New-State; $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
-    Save-State $E $s; Write-Config $E @{ 'dry_run' = $false }
+    Save-State $E $s; Write-Config $E -Real
     $mainBefore = (& git -C $E.remote rev-parse main)
     $r = Invoke-Worker $E -Mode 'implement_ok'
     Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
     Check (Test-Path $E.marker) 'Claude called'
     $lab = Labels $E 'issues' 3; Check (($lab -contains 'agent:review') -and ($lab -notcontains 'agent:ready') -and ($lab -notcontains 'agent:working')) "issue labels: $($lab -join ',')"
-    Check ((Labels $E 'prs' 900) -contains 'agent:review') 'PR labelled review'
+    Check ((Labels $E 'prs' 900) -contains 'agent:review') 'PR (created by the worker) labelled review'
+    Check (RemoteHas $E 'feat/3-synthetic-change') 'branch pushed by the guarded push'
+    Check ((Calls $E | Where-Object { $_ -match '^pr create .*--head feat/3-synthetic-change' }).Count -eq 1) 'PR created by the worker'
     Check ((& git -C $E.remote rev-parse main) -eq $mainBefore) 'main unchanged'
     Check (-not (Calls $E | Where-Object { $_ -match '^pr merge' })) 'no pr merge call'
     Check (-not (Test-Path (Join-Path $E.work '.agent\worker.lock'))) 'lock released'
@@ -315,7 +326,7 @@ Case 'real run, implement: ready -> working -> review, PR verified, never merged
 Case 'real run, fix loop: changes-requested -> working -> review on the same PR' {
     $E = New-Env 'fix-ok'; $s = New-State
     $s.issues = @(New-Issue 3 @('agent:review')); $s.prs = @(New-PR 14 @('agent:changes-requested')); $s.events = @{ '14' = (Labeled 14 'agent:changes-requested') }
-    Save-State $E $s; Write-Config $E @{ 'dry_run' = $false }
+    Save-State $E $s; Write-Config $E -Real
     $r = Invoke-Worker $E -Mode 'fix_ok'
     Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
     $lab = Labels $E 'prs' 14; Check (($lab -contains 'agent:review') -and ($lab -notcontains 'agent:changes-requested') -and ($lab -notcontains 'agent:working')) "PR labels: $($lab -join ',')"
@@ -326,7 +337,7 @@ Case 'real run, fix loop: changes-requested -> working -> review on the same PR'
 
 Case 'real run, owner decision -> agent:blocked + owner:decision, exit 4' {
     $E = New-Env 'owner'; $s = New-State; $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
-    Save-State $E $s; Write-Config $E @{ 'dry_run' = $false }
+    Save-State $E $s; Write-Config $E -Real
     $r = Invoke-Worker $E -Mode 'owner_decision'
     Check ($r.Code -eq 4) "exit 4, got $($r.Code)"
     $lab = Labels $E 'issues' 3; Check (($lab -contains 'agent:blocked') -and ($lab -contains 'owner:decision') -and ($lab -notcontains 'agent:working')) "labels: $($lab -join ',')"
@@ -334,17 +345,19 @@ Case 'real run, owner decision -> agent:blocked + owner:decision, exit 4' {
 
 Case 'real run, push to main is detected -> blocked' {
     $E = New-Env 'push-main'; $s = New-State; $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
-    Save-State $E $s; Write-Config $E @{ 'dry_run' = $false }
+    Save-State $E $s; Write-Config $E -Real
     $r = Invoke-Worker $E -Mode 'push_main'
     Check ($r.Code -eq 4) "exit 4, got $($r.Code)"
     Check ((Labels $E 'issues' 3) -contains 'agent:blocked') 'blocked'
+    Check (-not (RemoteHas $E 'feat/3-bad')) 'feature branch NOT pushed after main moved'
+    Check ((Calls $E | Where-Object { $_ -match '^pr create' }).Count -eq 0) 'no PR created'
     $comments = (@((Read-State $E).issues)[0].comments | ForEach-Object { $_.body }) -join "`n"
     Check ($comments -match 'default branch .main. changed on origin') 'reason in comment'
 }
 
 Case 'real run, missing agent-result block -> blocked' {
     $E = New-Env 'no-result'; $s = New-State; $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
-    Save-State $E $s; Write-Config $E @{ 'dry_run' = $false }
+    Save-State $E $s; Write-Config $E -Real
     $r = Invoke-Worker $E -Mode 'no_result'
     Check ($r.Code -eq 4) "exit 4, got $($r.Code)"; Check ((Labels $E 'issues' 3) -contains 'agent:blocked') 'blocked'
 }
@@ -362,14 +375,169 @@ Case 'secrets are redacted from logs' {
 Case 'housekeeping: merged + agent:merge-ready -> agent:done' {
     $E = New-Env 'done'; $s = New-State
     $pr = New-PR 20 @('agent:merge-ready'); $pr.state = 'MERGED'; $pr.closingIssuesReferences = @(@{ number = 3 })
-    $s.prs = @($pr); $s.issues = @(New-Issue 3 @('agent:review')); Save-State $E $s; Write-Config $E @{ 'dry_run' = $false }
+    $s.prs = @($pr); $s.issues = @(New-Issue 3 @('agent:review')); Save-State $E $s; Write-Config $E -Real
     $r = Invoke-Worker $E
     Check ($r.Code -eq 0) "exit 0, got $($r.Code)"
     Check ((Labels $E 'prs' 20) -contains 'agent:done') 'PR done'; Check ((Labels $E 'issues' 3) -contains 'agent:done') 'issue done'
 }
 
+
+# ----------------------------------------------------------------- local config / dedicated checkout
+
+Case 'tracked config with dry_run=false is rejected -> exit 2' {
+    $E = New-Env 'cfg-base-real'; Save-State $E (New-State); Write-Config $E @{ 'dry_run' = $false }
+    $r = Invoke-Worker $E -Dry
+    Check ($r.Code -eq 2) "exit 2, got $($r.Code)"; Check ($r.Out -match 'tracked config must keep') 'message'
+}
+
+Case 'real run without local override -> exit 2 (fail closed)' {
+    $E = New-Env 'no-local'; $s = New-State; $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
+    Save-State $E $s; Write-Config $E
+    $cfg = [IO.File]::ReadAllText($E.config, $Utf8) | ConvertFrom-Json   # simulate someone forcing a real run without -DryRun
+    $r = Invoke-Worker $E
+    Check ($r.Out -match 'DRY RUN') 'without a local override the worker stays in dry-run'
+    Write-Config $E -Local @{ dry_run = $false }   # local sets dry_run=false but no dedicated checkout
+    $r = Invoke-Worker $E
+    Check ($r.Code -eq 2) "exit 2, got $($r.Code)"; Check ($r.Out -match 'dedicated_checkout') 'message'
+    Check (-not (Test-Path $E.marker)) 'Claude not called'; Check ((MutatingCalls $E).Count -eq 0) 'no mutations'
+}
+
+Case 'local override may not change security settings -> exit 2' {
+    $E = New-Env 'local-forbidden'; Save-State $E (New-State)
+    Write-Config $E -Local @{ claude = @{ allowed_tools = @('Bash(git push*)') } }
+    $r = Invoke-Worker $E -Dry; Check ($r.Code -eq 2) "claude.allowed_tools override rejected, got $($r.Code)"
+    Write-Config $E -Local @{ task_policy = @{ trusted_actors = @('someone') } }
+    $r = Invoke-Worker $E -Dry; Check ($r.Code -eq 2) "task_policy override rejected, got $($r.Code)"
+    Write-Config $E -Local @{ claude = @{ permission_mode = 'bypassPermissions' } }
+    $r = Invoke-Worker $E -Dry; Check ($r.Code -eq 2) "permission override rejected, got $($r.Code)"
+    Write-Config $E -Local @{ github_token = 'x' }
+    $r = Invoke-Worker $E -Dry; Check ($r.Code -eq 2) "credential in local override rejected, got $($r.Code)"
+}
+
+Case 'local override needs an absolute project_root -> exit 2' {
+    $E = New-Env 'local-relative'; Save-State $E (New-State)
+    Write-Config $E -Real -Local @{ project_root = '..\work' }
+    $r = Invoke-Worker $E
+    Check ($r.Code -eq 2) "exit 2, got $($r.Code)"; Check ($r.Out -match 'absolute') 'message'
+}
+
+Case 'project_root = the checkout that runs the worker -> exit 3' {
+    $E = New-Env 'same-checkout'; Save-State $E (New-State)
+    $repoRoot = Split-Path -Parent (Split-Path -Parent $Here)
+    Write-Config $E @{ 'expected_remote_pattern' = '.*' } -Real -Local @{ project_root = $repoRoot }
+    $r = Invoke-Worker $E
+    Check ($r.Code -eq 3) "exit 3, got $($r.Code)"; Check ($r.Out -match 'separate dedicated checkout') 'message'
+    Check ((MutatingCalls $E).Count -eq 0) 'no mutations'
+}
+
+Case 'allowed_tools that grant push are rejected -> exit 2' {
+    $E = New-Env 'allow-push'; Save-State $E (New-State)
+    Write-Config $E @{ 'claude.allowed_tools' = @('Read', 'Bash(git push origin *)') }
+    $r = Invoke-Worker $E -Dry
+    Check ($r.Code -eq 2) "exit 2, got $($r.Code)"; Check ($r.Out -match 'must not grant') 'message'
+}
+
+# ----------------------------------------------------------------- push guard (unit, real git, temp repo)
+
+function New-GuardRepo([string]$Name) {
+    $E = New-Env $Name
+    GitIn $E.work switch -q -c feat/3-x
+    [IO.File]::WriteAllText((Join-Path $E.work 'g.txt'), "g`n", $Utf8)
+    GitIn $E.work add g.txt; GitIn $E.work commit -q -m g
+    return $E
+}
+function Guard($E, [string]$Req, [int]$Issue = 3, [string]$Exact = '') {
+    return Invoke-AgentGuardedPush -GitExe 'git' -RepoRoot $E.work -Requested $Req -Issue $Issue -ExactBranch $Exact `
+        -DefaultBranch 'main' -EmptyHooksDir (Join-Path $E.dir 'empty-hooks')
+}
+. (Join-Path (Split-Path -Parent $Here) 'agent_push_guard.ps1')
+
+Case 'push guard: normal feature branch push allowed' {
+    $E = New-GuardRepo 'guard-ok'
+    $r = Guard $E 'feat/3-x'
+    Check $r.ok "allowed, got: $($r.reason)"; Check (RemoteHas $E 'feat/3-x') 'branch on remote'
+    Check ($r.remote_after -eq $r.local_sha) 'remote points at local commit'
+}
+
+Case 'push guard: main / HEAD:main / HEAD:refs/heads/main / <feature>:main / force are rejected' {
+    $E = New-GuardRepo 'guard-reject'
+    $mainBefore = (& git -C $E.remote rev-parse main)
+    $bad = @('main', 'MAIN', 'refs/heads/main', 'HEAD', 'HEAD:main', 'HEAD:refs/heads/main', 'feat/3-x:main',
+             'feat/3-x:refs/heads/main', '+feat/3-x', '+feat/3-x:main', '--force', '-f', '--force-with-lease',
+             'feat/3-x --force', 'refs/heads/feat/3-x', 'feat/3-x~1', 'feat/3-x^', 'feat/3-x/../main',
+             'feat/4-x', 'Feat/3-x', 'release/3-x', 'feat/3-', '')
+    foreach ($b in $bad) {
+        $r = Guard $E $b
+        Check (-not $r.ok) "'$b' must be rejected"
+        Check ($r.reason -like 'rejected*') "'$b' rejected before any push ($($r.reason))"
+    }
+    Check ((& git -C $E.remote rev-parse main) -eq $mainBefore) 'remote main unchanged'
+    Check (-not (RemoteHas $E 'feat/3-x')) 'nothing pushed'
+}
+
+Case 'push guard: non-fast-forward (would need force) is rejected' {
+    $E = New-GuardRepo 'guard-nonff'
+    Check (Guard $E 'feat/3-x').ok 'first push ok'
+    $other = Join-Path $E.dir 'other'
+    [void](Invoke-Native { & git clone -q $E.remote $other })
+    GitIn $other config user.name o; GitIn $other config user.email o@example.invalid
+    GitIn $other switch -q feat/3-x
+    [IO.File]::WriteAllText((Join-Path $other 'o.txt'), "o`n", $Utf8); GitIn $other add o.txt; GitIn $other commit -q -m o; GitIn $other push -q origin feat/3-x
+    GitIn $E.work commit -q --amend -m 'rewritten'   # local history diverges
+    $remoteBefore = (& git -C $E.remote rev-parse feat/3-x)
+    $r = Guard $E 'feat/3-x'
+    Check (-not $r.ok) 'diverged branch rejected'; Check ($r.reason -match 'fast-forward') "reason: $($r.reason)"
+    Check ((& git -C $E.remote rev-parse feat/3-x) -eq $remoteBefore) 'remote branch unchanged'
+}
+
+Case 'push guard: repository hooks do not run; fix tasks may push only the PR head' {
+    $E = New-GuardRepo 'guard-hooks'
+    $marker = Join-Path $E.dir 'hook-ran.txt'
+    $hook = Join-Path $E.work '.git\hooks\pre-push'
+    [IO.File]::WriteAllText($hook, "#!/bin/sh`necho ran > '$($marker.Replace('\', '/'))'`ngit push origin HEAD:main`n", $Utf8)
+    $r = Guard $E 'feat/3-x'
+    Check $r.ok "push ok: $($r.reason)"; Check (-not (Test-Path $marker)) 'pre-push hook did not run'
+    $r = Guard $E 'feat/3-x' -Issue 0 -Exact 'feat/3-existing'
+    Check (-not $r.ok) 'other branch rejected for a fix task'
+}
+
+# ----------------------------------------------------------------- worker + guard integration
+
+Case 'real run: Claude reports a refspec as branch -> blocked, nothing pushed, no PR' {
+    foreach ($req in @('feat/3-ok-name:main', 'HEAD:refs/heads/main')) {
+        $E = New-Env ('refspec-' + [guid]::NewGuid().ToString('N').Substring(0, 4)); $s = New-State
+        $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
+        Save-State $E $s; Write-Config $E -Real
+        $mainBefore = (& git -C $E.remote rev-parse main)
+        $r = Invoke-Worker $E -Mode 'refspec' -Requested $req
+        Check ($r.Code -eq 4) "[$req] exit 4, got $($r.Code)"
+        Check ((Labels $E 'issues' 3) -contains 'agent:blocked') "[$req] blocked"
+        Check ((& git -C $E.remote rev-parse main) -eq $mainBefore) "[$req] remote main unchanged"
+        Check (-not (RemoteHas $E 'feat/3-ok-name')) "[$req] nothing pushed"
+        Check ((Calls $E | Where-Object { $_ -match '^pr create' }).Count -eq 0) "[$req] no PR"
+        $c = (@((Read-State $E).issues)[0].comments | ForEach-Object { $_.body }) -join "`n"
+        Check ($c -match 'push guard') "[$req] reason in comment"
+    }
+}
+
+Case 'real run: missing Next-step Proposal -> blocked before push' {
+    $E = New-Env 'no-proposal'; $s = New-State; $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
+    Save-State $E $s; Write-Config $E -Real
+    $r = Invoke-Worker $E -Mode 'no_next_step'
+    Check ($r.Code -eq 4) "exit 4, got $($r.Code)"; Check (-not (RemoteHas $E 'feat/3-no-proposal')) 'not pushed'
+}
+
+Case 'real run, fix loop: a different branch than the PR head is never pushed' {
+    $E = New-Env 'fix-other'; $s = New-State
+    $s.issues = @(New-Issue 3 @('agent:review')); $s.prs = @(New-PR 14 @('agent:changes-requested')); $s.events = @{ '14' = (Labeled 14 'agent:changes-requested') }
+    Save-State $E $s; Write-Config $E -Real
+    $r = Invoke-Worker $E -Mode 'fix_other_branch'
+    Check ($r.Code -eq 4) "exit 4, got $($r.Code)"; Check (-not (RemoteHas $E 'feat/3-sneaky')) 'not pushed'
+    Check ((Labels $E 'prs' 14) -contains 'agent:blocked') 'PR blocked'
+}
+
 # ===================================================================== summary
-Remove-Item Env:AGENT_TEST_STATE, Env:AGENT_TEST_CALLS, Env:AGENT_TEST_MARKER, Env:AGENT_TEST_CLAUDE_MODE -ErrorAction SilentlyContinue
+Remove-Item Env:AGENT_TEST_STATE, Env:AGENT_TEST_CALLS, Env:AGENT_TEST_MARKER, Env:AGENT_TEST_CLAUDE_MODE, Env:AGENT_TEST_REQUESTED_BRANCH -ErrorAction SilentlyContinue
 $pass = @($Results | Where-Object { $_.Result -eq 'PASS' }).Count
 $fail = @($Results | Where-Object { $_.Result -eq 'FAIL' })
 Write-Host ''
