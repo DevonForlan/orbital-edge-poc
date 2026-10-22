@@ -318,6 +318,20 @@ tools\install_agent_task.ps1 -Unregister
 9. Only after this succeeds: label a real Issue such as #3. The owner's Sprint 2 decision (Issue #12) must come first.
    Consider setting `claude.max_budget_usd` for the first runs.
 
+### 11.1 Pilot checklist
+
+| Step | What to check | Evidence | Done |
+|---|---|---|---|
+| 1 | The workflow PR is reviewed and merged into `main` by the owner. | The merged PR and the `main` commit history | [ ] |
+| 2 | The dedicated checkout and local override exist, and `gh auth status` and `claude --version` succeed. | `tools/agent_worker_config.local.json`, command output | [ ] |
+| 3 | The local override still has `dry_run: true`. | `tools/agent_worker_config.local.json` | [ ] |
+| 4 | A manual dry-run with no labels set ends with `no_task`. | `cycle_summary` record in `.agent/logs` | [ ] |
+| 5 | The dry-run selects the synthetic pilot Issue and shows a sensible plan and prompt preview. | The pilot Issue labels, the dry-run output and `.agent/logs` | [ ] |
+| 6 | One manual real cycle opens a PR and sets `agent:review` without touching `main`. | `.agent/logs`, the PR, the labels and the comments | [ ] |
+| 7 | After `agent:changes-requested`, one manual cycle pushes a fix to the same branch and replies to each item. | The PR commits, the reply comment, the labels and `.agent/logs` | [ ] |
+| 8 | The scheduled task runs for a day and works only on the pilot Issue. | `install_agent_task.ps1 -Status`, `.agent/logs`, the labels | [ ] |
+| 9 | A real Issue is labelled only after the pilot succeeded and the Sprint 2 decision (Issue #12) is made. | Issue #12, the real Issue's labels | [ ] |
+
 ## 12. Known limitations (v1)
 
 * Windows-only scheduling, and only one worker per repository; there is no distributed lock across machines. A lock from another host is
