@@ -329,7 +329,7 @@ tools\install_agent_task.ps1 -Unregister
 | 5 | The dry-run selects the synthetic pilot Issue and shows a sensible plan and prompt preview. | The pilot Issue labels, the dry-run output and `.agent/logs` | [ ] |
 | 6 | One manual real cycle opens a PR and sets `agent:review` without touching `main`. | `.agent/logs`, the PR, the labels and the comments | [ ] |
 | 7 | After `agent:changes-requested`, one manual cycle pushes a fix to the same branch and replies to each item. | The PR commits, the reply comment, the labels and `.agent/logs` | [ ] |
-| 8 | The scheduled task runs for a day and works only on the pilot Issue. | `install_agent_task.ps1 -Status`, `.agent/logs`, the labels | [ ] |
+| 8 | The scheduled task runs for a day without starting any real product Issue; only the pilot workflow is processed. | `install_agent_task.ps1 -Status`, `.agent/logs`, the labels | [ ] |
 | 9 | A real Issue is labelled only after the pilot succeeded and the Sprint 2 decision (Issue #12) is made. | Issue #12, the real Issue's labels | [ ] |
 
 ## 12. Known limitations (v1)
