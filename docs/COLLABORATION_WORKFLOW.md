@@ -26,6 +26,10 @@ Claude Code: address comments (new commits, no force push) ──► CI green
 Owner: final review ──► merge (squash) ──► branch deleted
 ```
 
+## 2b. Autonomous worker (optional)
+
+Approved Issues can be handed to the local Claude Code worker with the `agent:*` labels. State machine, safety rules, Windows requirements and the pilot procedure: `docs/AGENT_WORKFLOW.md`. The worker never merges; the owner decides.
+
 ## 3. Issue lifecycle (labels)
 
 | Label | Meaning |

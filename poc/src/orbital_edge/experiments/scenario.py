@@ -12,6 +12,10 @@ from typing import Annotated, Literal, Union
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from orbital_edge.policies.scheduling import POLICY_NAMES
+
+PolicyName = Literal[POLICY_NAMES]  # type: ignore[valid-type]
+
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -160,8 +164,7 @@ class Scenario(_Strict):
     handoff: HandoffSpec = HandoffSpec()
     priority_policy: str = Field(description="Path relative to poc/.")
     mission_profile: str | None = Field(default=None, description="Required for L2/L3; path relative to poc/.")
-    policies: list[Literal["fifo", "priority_only", "orbital_edge", "edf", "priority_edf", "oe_no_aging",
-                           "oe_no_sla_order", "oe_no_feasibility"]] = ["fifo", "priority_only", "orbital_edge"]
+    policies: list[PolicyName] = ["fifo", "priority_only", "orbital_edge"]
     demote_unmeetable: bool = True
     sla_scale: Annotated[float, Field(gt=0, le=100)] = Field(
         1.0, description="CONTROLLED_ASSUMPTION: multiplies every SLA target of the priority policy.")

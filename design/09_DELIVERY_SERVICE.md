@@ -14,7 +14,8 @@
 | Delivery audit trail | ✔ | Append-only, hash-chained `audit_log`; per-attempt records |
 | Workflow acknowledgment | ✔ | API + service, routed recipients only, idempotency key |
 | Mock receiver | ✔ | Local test double: signature check, de-duplication, scripted failures |
-| Background worker / scheduler | ✘ | Dispatch is explicit (`POST /v0/delivery/dispatch`, `cli dispatch`, `run_until_idle`) |
+| Background dispatcher | ✔ (Phase 7, opt-in) | `delivery/dispatcher.py`, disabled by default; explicit dispatch unchanged (§9) |
+| Delivery metrics per priority level | ✔ (Phase 7) | `delivery/metrics.py`, `GET /v0/delivery/metrics`, `cli delivery-metrics` (§9.4) |
 | Authentication of the Orbital Edge API, TLS, secret rotation | ✘ | Out of PoC scope; localhost only |
 
 ## 2. Components
@@ -27,6 +28,8 @@
 | `delivery/service.py` | Ingest → enqueue → dispatch → classify → retry / fail / dead-letter → lifecycle settle → acknowledge |
 | `delivery/mock_receiver.py` | FastAPI test double with behaviours `ok`, `fail:<n>:<status>`, `always:<status>`, `slow:<s>`, `gone`, `retry_after:<n>:<s>` |
 | `delivery/local_server.py` | Runs an ASGI app on 127.0.0.1 in a thread (tests, demo) |
+| `delivery/dispatcher.py` | Background dispatcher thread: wake-up on enqueue, sleep until next due (capped), startup recovery, graceful stop (Phase 7, §9) |
+| `delivery/metrics.py` | Per-priority-level delivery metrics from the store (Phase 7, §9.4) |
 | `delivery/clock.py` | Injectable clock (`SystemClock`, `ManualClock` for deterministic tests) |
 | `delivery/demo.py` | End-to-end demo on the 59 real FIRMS rows of the Italy subset |
 
@@ -82,4 +85,43 @@ $env:OE_DELIVERY_CONFIG = "delivery\endpoints.example.json"; $env:OE_STORE_PATH 
 
 ## 8. Known limitations
 
-No background worker (dispatch is triggered); single process and single dispatcher; no TLS/auth on the API; secrets via environment variables only; no endpoint circuit breaker or rate limiting; dead letters have no redrive command yet; event-level lifecycle aggregates recipients (detail per recipient in deliveries); receiver idempotency is demonstrated only with the mock receiver; audit tail truncation needs an external anchor.
+Background dispatcher is opt-in and single-threaded (§9.5); single process and single dispatcher; no TLS/auth on the API; secrets via environment variables only; no endpoint circuit breaker or rate limiting; dead letters have no redrive command yet; event-level lifecycle aggregates recipients (detail per recipient in deliveries); receiver idempotency is demonstrated only with the mock receiver; audit tail truncation needs an external anchor.
+
+## 9. Background dispatcher (Phase 7, Issue #2)
+
+> Added 2026-10-21, AI-assisted; requires human review. Loopback-only constraint unchanged.
+
+### 9.1 Configuration
+
+`DeliveryConfig.dispatcher` (`DispatcherConfig`, additive field; existing config files remain valid):
+
+| Field | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | When false, behaviour is exactly Phase 6 (explicit dispatch only) |
+| `poll_interval_s` | 1.0 (0.01–60) | Upper bound on sleep between rounds (fallback polling) |
+| `batch_limit` | 100 | Maximum deliveries attempted per round |
+| `shutdown_timeout_s` | 10 | Maximum wait in `stop()` for the current attempt |
+
+### 9.2 Loop
+
+1. `start()`: `DeliveryService.recover()` returns every `in_flight` row (left by an interrupted process) to `pending`, due now, and writes a `recovered_in_flight` audit entry; registers an enqueue listener; starts one daemon thread.
+2. Round: `dispatch_due(batch_limit, should_stop)` — same priority order, same `dispatch_lock`, same outcome classification as explicit dispatch. Explicit `POST /v0/delivery/dispatch` stays available and is serialised with the dispatcher by the lock.
+3. Sleep: `min(poll_interval_s, time until the next due delivery)`; an enqueue that creates deliveries wakes the thread immediately.
+4. Errors in a round are recorded (`errors`, `last_error`); the loop backs off once for `poll_interval_s` and then retries the round.
+5. Enqueue listeners are isolated: an exception in a listener is counted (`DeliveryService.listener_errors`, `last_listener_error`) and never turns a committed enqueue into an API error; later listeners still run.
+
+### 9.3 Shutdown and restart semantics
+
+* The stop flag is checked **between** deliveries and rounds, never during an HTTP attempt; `stop()` joins for up to `shutdown_timeout_s` (bounded by the endpoint timeout in practice). An attempt in progress therefore completes and its outcome is persisted.
+* If the process dies mid-attempt, the row stays `in_flight`; the next `start()` resends it with the same `webhook-id` and payload. A receiver that de-duplicates by `webhook-id` (as the mock receiver does) creates no second workflow item. Delivery is therefore **at-least-once on the wire, exactly-once at a de-duplicating receiver** — not exactly-once in general.
+* Tested with a file-backed store: stop after a partial batch, restart with a new service instance, all 20 deliveries arrive exactly once at the receiver and the audit chain verifies.
+
+### 9.4 Metrics (`delivery-metrics/1.0`)
+
+`GET /v0/delivery/metrics` and `cli delivery-metrics --store` return, overall and per priority level: delivery status counts, attempts, retries, success rate, first-attempt success rate and enqueue→delivered latency (p50/p95/max, nearest rank, seconds). Values are **local wall-clock measurements of the PoC with a mock receiver**, not performance evidence for any real system.
+
+`/health` adds `dispatcher` (snapshot: running, rounds, counters, errors, `stopped_cleanly`) or `{"enabled": false, "running": false}`.
+
+### 9.5 Limitations
+
+Single thread, single process (no multi-worker leasing; two processes on one store could both send a due row — receiver de-duplication then prevents duplicate workflow items, but it is not prevented at the sender); no per-endpoint concurrency, circuit breaker or rate limit; wake-up only for enqueues in the same process; recovery resends rows the receiver may already have accepted (relies on receiver idempotency); metrics computed by full scan of the store (adequate for PoC volumes only).

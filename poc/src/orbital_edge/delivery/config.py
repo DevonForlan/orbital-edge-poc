@@ -55,10 +55,22 @@ class RetryPolicy(_Strict):
     jitter_ratio: float = Field(default=0.1, ge=0, lt=1)
 
 
+class DispatcherConfig(_Strict):
+    """Background dispatcher (Phase 7, Issue #2). Disabled by default: delivery is then
+    triggered explicitly exactly as in Phase 6."""
+
+    enabled: bool = False
+    poll_interval_s: float = Field(default=1.0, ge=0.01, le=60.0,
+                                   description="Upper bound on sleep between rounds (fallback polling)")
+    batch_limit: int = Field(default=100, ge=1, le=10_000, description="Maximum deliveries attempted per round")
+    shutdown_timeout_s: float = Field(default=10.0, gt=0, le=120.0)
+
+
 class DeliveryConfig(_Strict):
     endpoints: list[Endpoint] = Field(default_factory=list)
     retry: RetryPolicy = RetryPolicy()
     signature_tolerance_s: int = 300
+    dispatcher: DispatcherConfig = DispatcherConfig()
 
     @field_validator("endpoints")
     @classmethod

@@ -80,6 +80,9 @@ class QueueEntry:
     partial_interruptions: int = 0
     bytes_transmitted: int = 0
     first_tx_start_ms: int | None = None
+    # Additive (Phase 7, D7): size of a full attempt (event size + overhead). Lets a policy
+    # see that an attempt is in progress (remaining < full). Not used by v0.1 policies.
+    full_bytes: int | None = None
 
 
 DeliveryStatus = Literal["delivered", "failed", "expired_dropped", "undelivered_at_horizon"]

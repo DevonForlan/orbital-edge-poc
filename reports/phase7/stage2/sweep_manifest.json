@@ -1,0 +1,741 @@
+{
+ "cells": [
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "C00_center",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "center",
+   "scenario_sha256_seed0": "f444057b7cef7279a7a88688895eedc1f3d9e2c3c2c4f55c9134e70e68dbb969"
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_capacity_low",
+   "factors": {
+    "capacity": "low",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "54708a22e0ae9c2bd625e3d339aab645a96150b633cafeb655d195544b1371e6",
+   "varied": [
+    "capacity"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_capacity_high",
+   "factors": {
+    "capacity": "high",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "e49bb5040b4045034a9491069e0c5172b7842ec1434afd742ec8b89b5d7fad2c",
+   "varied": [
+    "capacity"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_comms_irregular",
+   "factors": {
+    "capacity": "medium",
+    "comms": "irregular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "d8eef02d171468ccfc2c554b0afdf7e3d745618949678c791b370ddc0a229487",
+   "varied": [
+    "comms"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_comms_interrupted",
+   "factors": {
+    "capacity": "medium",
+    "comms": "interrupted",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "de806a37be2992535f945bd807c7457c937aef9505aaae41a45657be8fb01245",
+   "varied": [
+    "comms"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_distribution_critical_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "critical_heavy",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "d80a9027506a87d0ff472bde7f34229a7d52f67544a585b73e369d5b6cdbee23",
+   "varied": [
+    "distribution"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_distribution_low_priority_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "low_priority_heavy",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "5de6d6c2886afa9bed1d40456d1e728b68e473a3dbbf2acea173c87d0f692e25",
+   "varied": [
+    "distribution"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_link_mode_drop",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "drop",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "e2db1d66f81f7df62616e12b04bdeb1df3d73d27b161d9dff923587bc7f34b4f",
+   "varied": [
+    "link_mode"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_link_mode_restart",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "restart",
+    "load": "high",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "089f9defcb77d2c781b5256d7bb24b6dffb6774d8373ddde3c59b703bf24ae8d",
+   "varied": [
+    "link_mode"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_load_low",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "low",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "e6b36ab1bedb760e76976ae4653c22de36abfcae6746e56e4e3eac97cea0d89a",
+   "varied": [
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_load_medium",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "medium",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "035b4bcbd54dd8a4ab0720442b7f0c0c1e83e7d59cc1544e9c4647e814df777b",
+   "varied": [
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_load_overload",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "3da17d50cdacfc9cc2ac76bb51bd21fbebf94c81ca0e22c8eca0d00b77414d71",
+   "varied": [
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_load_severe_overload",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "severe_overload",
+    "sla": "moderate"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "a381c8c2e9aa187dffa081706af71b3558219fb98a9cd5c730b813a0dfad1f84",
+   "varied": [
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_sla_relaxed",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "relaxed"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "9053773a709b484725c290c300a7e87c6e84a06c206c331f166912c0af287bb3",
+   "varied": [
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "O_sla_tight",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "tight"
+   },
+   "kind": "ofat",
+   "scenario_sha256_seed0": "5373697ea97a9b1d3dfe456dd5ede54051aa437828b9a6163517cb502d110226",
+   "varied": [
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I01_overload_x_critical_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "critical_heavy",
+    "link_mode": "deliver_late",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "df2ccf4b635176ce9fe55369404b83e869a51b35113b55e1250c9f6827b25548",
+   "varied": [
+    "distribution",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I02_overload_x_low_priority_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "low_priority_heavy",
+    "link_mode": "deliver_late",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "21a553446f31baa0d7ea46e71e4cf2312136aa27e3eda4dcf0529ca71e5d4266",
+   "varied": [
+    "distribution",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I03_overload_x_tight_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "overload",
+    "sla": "tight"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "e0ad082b5e5b1af40b10908a44fd9a09a06def2ddc4a1bf529ab67ed0cc7b858",
+   "varied": [
+    "load",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I04_overload_x_relaxed_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "overload",
+    "sla": "relaxed"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "a27593c08b8ac4b5d7d3e697361eba2adfa097fc9a457cac1417b8b2cb0be101",
+   "varied": [
+    "load",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I05_overload_x_irregular",
+   "factors": {
+    "capacity": "medium",
+    "comms": "irregular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "69f374167a6dd2cb495c7837a0f0f2a6c7ff66ed646c51944f74c082d4d862f1",
+   "varied": [
+    "comms",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I06_overload_x_interrupted",
+   "factors": {
+    "capacity": "medium",
+    "comms": "interrupted",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "25153a5706071a905c1b090172c4784574ad55230735cff5c93c12c334b93924",
+   "varied": [
+    "comms",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I07_low_load_x_tight_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "low",
+    "sla": "tight"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "1bb70d1cb4f2da2fe37e3e7ab2b882c09f5b2461f2a87d1a5a773ffa76c3eeb3",
+   "varied": [
+    "load",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I08_severe_overload_x_critical_heavy",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "critical_heavy",
+    "link_mode": "deliver_late",
+    "load": "severe_overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "9d72b0e24ba6a5c9b6275c3e6725e7b953e9e01e6f1e46d6ef3ae9488721f872",
+   "varied": [
+    "distribution",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I09_severe_overload_x_tight_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "severe_overload",
+    "sla": "tight"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "9b87ab075a1c21e77a7e9d4ffd8577cf82fa46a34cf39d59e22ea2e11b324f72",
+   "varied": [
+    "load",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I10_severe_overload_x_relaxed_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "deliver_late",
+    "load": "severe_overload",
+    "sla": "relaxed"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "85448468d95eccb2579c1f6c85dea7c78c50f8c6a4babedfad5c82edac2ac76b",
+   "varied": [
+    "load",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I11_critical_heavy_x_tight_sla",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "critical_heavy",
+    "link_mode": "deliver_late",
+    "load": "high",
+    "sla": "tight"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "62d970e33ec887591c25b1a56f686f5b7f952127c7d13211f0d7410097f26e89",
+   "varied": [
+    "distribution",
+    "sla"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I12_overload_x_drop_expired",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "drop",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "0a23ab75729ae3d2f1d3da57c3768e2f1c95989f1f50157fcc06d8723d336cad",
+   "varied": [
+    "link_mode",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "I13_overload_x_restart",
+   "factors": {
+    "capacity": "medium",
+    "comms": "regular",
+    "distribution": "balanced",
+    "link_mode": "restart",
+    "load": "overload",
+    "sla": "moderate"
+   },
+   "kind": "interaction",
+   "scenario_sha256_seed0": "0c8094140c966b3230e0730b924e430d6b4e36e4cff49256c11d473f5a279c42",
+   "varied": [
+    "link_mode",
+    "load"
+   ]
+  },
+  {
+   "arrival_window_s": [
+    0,
+    86400
+   ],
+   "cell_id": "A01_S02_original",
+   "factors": {},
+   "kind": "anchor",
+   "scenario": "scenarios/S02_congestion.json",
+   "scenario_sha256_seed0": "98f4ea65b6b4333125bb28ba0615553eb316d8ef1d84ae608bd67409a1534ef5"
+  },
+  {
+   "arrival_window_s": [
+    0,
+    259200
+   ],
+   "cell_id": "A02_S10_public_replay",
+   "factors": {},
+   "kind": "anchor",
+   "scenario": "scenarios/S10_public_dataset_replay.json",
+   "scenario_sha256_seed0": "368742d1b3fe1389b9808f3e1e2abf8c227557e7ca9dd769955d714b4c6213f7"
+  }
+ ],
+ "code_sha256": "0c654ef0f11efaa4d1e55b4aba44038fe5fe0c3bf2723e862b052d5089b05294",
+ "config_sha256": "02bfe72e358fcf793916669ce617e6eb3ad76297b7165c9df0cb0ae231a948b6",
+ "counts": {
+  "cells": 30,
+  "policy_runs": 3948,
+  "workloads": 282
+ },
+ "credibility": {
+  "invariants_all_ok": true,
+  "replay_all_ok": true,
+  "replay_checks": 420,
+  "units_all_ok": true
+ },
+ "disclaimer": "Simulated, controlled-parameter results. Not a measurement of any real mission, not TAS-validated, not evidence of flight performance.",
+ "measurement": "MEASURED_SIMULATION_RESULT (controlled simulation; not mission data)",
+ "nominal_event_bytes": 24320,
+ "parameter_origin": "CONTROLLED_ASSUMPTION",
+ "policies": {
+  "edf": {
+   "mechanisms": "baseline (not an Orbital Edge variant)",
+   "version": "0.1.0"
+  },
+  "fifo": {
+   "mechanisms": "baseline (not an Orbital Edge variant)",
+   "version": "0.1.0"
+  },
+  "oe_v02_a0_b0_c1": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "promoted_after_native": true
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "oe_v02_a0_b0_c2": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "floor_level": 3
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "oe_v02_a0_b25_c0": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "aging_mode": "sla_relative",
+     "aging_sla_fraction": 0.25
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "oe_v02_a0_b25_c1": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "aging_mode": "sla_relative",
+     "aging_sla_fraction": 0.25,
+     "promoted_after_native": true
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "oe_v02_a0_b50_c0": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "aging_mode": "sla_relative",
+     "aging_sla_fraction": 0.5
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "oe_v02_a1_b0_c0": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "resume_mode": "exempt"
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "oe_v02_a1_b25_c0": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "aging_mode": "sla_relative",
+     "aging_sla_fraction": 0.25,
+     "resume_mode": "exempt"
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "oe_v02_a1_b25_c1": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "aging_mode": "sla_relative",
+     "aging_sla_fraction": 0.25,
+     "promoted_after_native": true,
+     "resume_mode": "exempt"
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "oe_v02_a2_b0_c0": {
+   "mechanisms": {
+    "v0.2_candidate": {
+     "resume_mode": "exempt_first"
+    }
+   },
+   "version": "0.2.0-candidate"
+  },
+  "orbital_edge": {
+   "mechanisms": {},
+   "version": "0.1.0"
+  },
+  "priority_edf": {
+   "mechanisms": {
+    "aging_enabled": false,
+    "demote_unmeetable": false
+   },
+   "version": "0.1.0"
+  },
+  "priority_only": {
+   "mechanisms": "baseline (not an Orbital Edge variant)",
+   "version": "0.1.0"
+  }
+ },
+ "reference_capacity_bytes_in_arrival_window": 10800000,
+ "schema_version": "phase5-results/1.0",
+ "seeds": [
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009,
+  1010
+ ],
+ "sweep_id": "phase7_scheduler_v02_stage2",
+ "units": {
+  "link_rate": "bits per second",
+  "offered_load": "dimensionless: sum(size+overhead) of events arriving in the arrival window / link capacity offered in the same window",
+  "rate": "fraction in [0,1]",
+  "size": "bytes",
+  "time": "seconds (float) unless the column name ends in _ms"
+ }
+}

@@ -36,7 +36,8 @@ Events are now stored by the delivery service (SQLite, `:memory:` unless `OE_STO
 | `GET /v0/audit/verify` | Verify the whole audit chain | 200 `{valid, entries, head_hash \| first_bad_seq}` | — |
 | `POST /v0/events/{id}/ack` | Now idempotent: `ack_id` in body or `Idempotency-Key` header (default key per event+recipient); a replay returns 200 with `ack_duplicate: true` | 200 | 403 / 404 / 409 / 422 as before |
 | `POST /v0/events/{id}/workflow-entry` | Manual stand-in; **409 `delivery_service_enabled`** when webhook delivery is configured | 200 | 404 / 409 |
-| `GET /health` | adds `delivery: {enabled, endpoints, loopback_only}` | 200 | — |
+| `GET /health` | adds `delivery: {enabled, endpoints, loopback_only}`; Phase 7 adds `dispatcher` (snapshot, or `{enabled: false, running: false}`) | 200 | — |
+| `GET /v0/delivery/metrics` | Phase 7 (additive): per-priority-level delivery metrics, schema `delivery-metrics/1.0` (design/09 §9.4) | 200 | — |
 
 Outbound webhook (Orbital Edge → recipient): `POST <endpoint>` with body = CloudEvents structured JSON (`application/cloudevents+json`), headers `webhook-id` (= delivery_id, stable across retries), `webhook-timestamp`, `webhook-signature` (`v1,` HMAC-SHA256). Expected receiver answers: 2xx (optionally `{"receipt_id": ...}`), 410 to disable, 429/5xx to request retry.
 

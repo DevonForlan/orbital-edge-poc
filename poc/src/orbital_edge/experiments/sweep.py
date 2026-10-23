@@ -25,7 +25,7 @@ from typing import Any
 from orbital_edge.events.canonical import canonical_json, sha256_hex
 from orbital_edge.experiments import runner
 from orbital_edge.experiments.scenario import Scenario, load_scenario
-from orbital_edge.policies.scheduling import ABLATIONS, make_policy
+from orbital_edge.policies.scheduling import ABLATIONS, V02_VARIANTS, make_policy
 from orbital_edge.simulator import engine
 
 SCHEMA_VERSION = "phase5-results/1.0"
@@ -206,6 +206,8 @@ def expand_cells(cfg: dict) -> list[dict]:
         f = {**center, **inter["factors"]}
         cells.append({"cell_id": inter["cell_id"], "kind": "interaction", "varied": sorted(inter["factors"]),
                       "factors": f})
+    excluded = set(cfg.get("exclude_cells", []))
+    cells = [c for c in cells if c["cell_id"] not in excluded]
     for c in cells:
         c["arrival_window_s"] = cfg["arrival_window_s"]
     return cells
@@ -231,6 +233,8 @@ def run_sweep(config_path: Path, out_dir: Path, *, poc_root: Path = runner.POC_R
     for anchor in cfg.get("anchors", []):
         if cells_filter is not None and anchor["cell_id"] not in cells_filter:
             continue
+        if anchor["cell_id"] in set(cfg.get("exclude_cells", [])):
+            continue
         s = load_scenario(poc_root / anchor["scenario"])
         s = s.model_validate({**s.model_dump(mode="json"), "policies": cfg["policies"], "repeat_runs": 1})
         cell = {"cell_id": anchor["cell_id"], "kind": "anchor", "factors": {}, "scenario": anchor["scenario"],
@@ -251,7 +255,9 @@ def run_sweep(config_path: Path, out_dir: Path, *, poc_root: Path = runner.POC_R
     for name in cfg["policies"]:
         pol = make_policy(name, oe_params=runner.OrbitalEdgeParams(1800, 2, 2))
         policy_versions[name] = {"version": pol.version,
-                                 "mechanisms": ABLATIONS.get(name, "baseline (not an Orbital Edge variant)")}
+                                 "mechanisms": ABLATIONS[name] if name in ABLATIONS else
+                                 {"v0.2_candidate": V02_VARIANTS[name]} if name in V02_VARIANTS else
+                                 "baseline (not an Orbital Edge variant)"}
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "sweep_id": cfg["sweep_id"],
@@ -290,6 +296,18 @@ HIGHER_IS_BETTER = {
 }
 
 
+# Extra metrics a sweep config may request in "comparison_metrics" (Phase 7). Phase 5
+# configs do not request them, so Phase 5 outputs are unchanged.
+EXTRA_DIRECTIONS = {
+    "sla_feasible_only_L1": True, "sla_feasible_only_L2": True, "sla_feasible_only_L3": True,
+    "sla_feasible_only_L4": True, "lowest_wait_max_censored_lb_s": False, "undelivered_at_horizon": False,
+}
+
+
+def direction(metric: str) -> bool:
+    return HIGHER_IS_BETTER[metric] if metric in HIGHER_IS_BETTER else EXTRA_DIRECTIONS[metric]
+
+
 def tolerance(metric: str, ref: float) -> float:
     """Analysis tolerance (CONTROLLED_ASSUMPTION): differences inside it count as a tie."""
     if metric.startswith("sla_"):
@@ -310,7 +328,7 @@ def classify(deltas: list[tuple[float, float]], metric: str) -> dict:
         diffs.append(d)
         if abs(d) <= tolerance(metric, comp):
             tie += 1
-        elif (d > 0) == HIGHER_IS_BETTER[metric]:
+        elif (d > 0) == direction(metric):
             better += 1
         else:
             worse += 1
@@ -354,19 +372,26 @@ def aggregate(rows: list[dict], cfg: dict) -> tuple[list[dict], list[dict]]:
         summary.append(out)
 
     comps = []
-    subject = cfg["comparison"]["subject"]
-    for cell in sorted({r["cell_id"] for r in rows}):
-        for comp in cfg["comparison"]["comparators"]:
-            pairs = {}
-            for r in rows:
-                if r["cell_id"] == cell and r["policy"] in (subject, comp):
-                    pairs.setdefault(r["seed"], {})[r["policy"]] = r
-            for metric in HIGHER_IS_BETTER:
-                d = [(p[subject][metric], p[comp][metric]) for p in pairs.values()
-                     if subject in p and comp in p and p[subject][metric] is not None and p[comp][metric] is not None]
-                c = classify(d, metric)
-                comps.append({"cell_id": cell, "subject": subject, "comparator": comp, "metric": metric,
-                              "higher_is_better": HIGHER_IS_BETTER[metric], **c})
+    groups = cfg["comparisons"] if "comparisons" in cfg else [cfg["comparison"]]
+    metrics = cfg.get("comparison_metrics", list(HIGHER_IS_BETTER))
+    by_cell: dict[str, list[dict]] = {}
+    for r in rows:
+        by_cell.setdefault(r["cell_id"], []).append(r)
+    for g in groups:
+        subject = g["subject"]
+        for cell in sorted(by_cell):
+            for comp in g["comparators"]:
+                pairs = {}
+                for r in by_cell[cell]:
+                    if r["policy"] in (subject, comp):
+                        pairs.setdefault(r["seed"], {})[r["policy"]] = r
+                for metric in metrics:
+                    d = [(p[subject][metric], p[comp][metric]) for p in pairs.values()
+                         if subject in p and comp in p and p[subject][metric] is not None
+                         and p[comp][metric] is not None]
+                    c = classify(d, metric)
+                    comps.append({"cell_id": cell, "subject": subject, "comparator": comp, "metric": metric,
+                                  "higher_is_better": direction(metric), **c})
     return summary, comps
 
 
