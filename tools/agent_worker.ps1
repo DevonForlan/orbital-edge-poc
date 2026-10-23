@@ -59,6 +59,9 @@ $script:LogFile = $null
 $script:LogBuffer = New-Object System.Collections.ArrayList
 $script:LockPath = $null
 $script:LockOwned = $false
+$script:CommentSeq = 0
+$script:Active = $null      # item this run moved to agent:working (phase: starting | claude)
+$script:Finalized = $false
 
 
 # ------------------------------------------------------------------ logging / redaction
@@ -210,6 +213,12 @@ function Read-WorkerConfig([string]$Path, [string]$LocalPath) {
         }
     }
     if ([int]$cfg.lock_stale_minutes -le $to) { Stop-Worker $EXIT_CONFIG 'lock_stale_minutes must be greater than claude.timeout_minutes' }
+    $gr = Get-Prop $cfg 'gh_retry'
+    if ($gr) {
+        $att = [int](Get-Prop $gr 'attempts')
+        if ($att -lt 1 -or $att -gt 6) { Stop-Worker $EXIT_CONFIG 'gh_retry.attempts must be 1..6' }
+        foreach ($b in @(Get-Prop $gr 'backoff_seconds')) { if ([int]$b -lt 0 -or [int]$b -gt 120) { Stop-Worker $EXIT_CONFIG 'gh_retry.backoff_seconds values must be 0..120' } }
+    }
     return $cfg
 }
 
@@ -239,14 +248,48 @@ function Test-Command([string]$Name) {
     return [bool](Get-Command $Name -ErrorAction SilentlyContinue)
 }
 
-function Invoke-Gh([string[]]$Arguments) {
-    $r = Invoke-Tool $script:Gh $Arguments
-    if ($r.Code -ne 0) { throw "gh $($Arguments[0..([Math]::Min(2, $Arguments.Count - 1))] -join ' ') failed ($($r.Code)): $(ConvertTo-Redacted $r.Err)" }
-    return $r.Out
+function Test-TransientGhError([string]$Err) {
+    # Network / server-side conditions that are worth retrying. Anything else (4xx validation,
+    # auth, not found) fails immediately.
+    return ($Err -match '(?i)error connecting|could not resolve|no such host|ENOTFOUND|EAI_AGAIN|timed? ?out|timeout|connection (was )?(reset|refused|aborted|closed)|unexpected EOF|TLS handshake|HTTP 5\d\d|HTTP 429|Bad Gateway|Service Unavailable|Gateway Time|secondary rate limit|API rate limit exceeded|temporarily unavailable')
+}
+
+function Get-GhRetry {
+    $gr = Get-Prop $script:Cfg 'gh_retry'
+    $att = 4; $back = @(5, 15, 45)
+    if ($gr) { $att = [int](Get-Prop $gr 'attempts'); $b = @(Get-Prop $gr 'backoff_seconds'); if ($b.Count) { $back = $b } }
+    return @{ attempts = [Math]::Max(1, $att); backoff = @($back) }
+}
+
+function Wait-GhBackoff([int]$Attempt) {
+    $rt = Get-GhRetry
+    $s = [int]$rt.backoff[[Math]::Min($Attempt - 1, $rt.backoff.Count - 1)]
+    if ($s -gt 0) { Start-Sleep -Seconds $s }
+}
+
+function New-GhError([string[]]$Arguments, $R) {
+    $e = New-Object System.Exception ("gh $($Arguments[0..([Math]::Min(2, $Arguments.Count - 1))] -join ' ') failed ($($R.Code)): $(ConvertTo-Redacted $R.Err)")
+    $e.Data['Transient'] = [bool](Test-TransientGhError $R.Err)
+    return $e
+}
+
+function Invoke-Gh([string[]]$Arguments, [switch]$Retry) {
+    # -Retry only for reads and idempotent mutations (labels, PR body edit). Never for comments,
+    # PR creation or anything that could duplicate state; those have their own de-duplication.
+    $rt = Get-GhRetry
+    $max = $(if ($Retry) { $rt.attempts } else { 1 })
+    for ($i = 1; $i -le $max; $i++) {
+        $r = Invoke-Tool $script:Gh $Arguments
+        if ($r.Code -eq 0) { return $r.Out }
+        $err = New-GhError $Arguments $r
+        if (-not $err.Data['Transient'] -or $i -ge $max) { throw $err }
+        Write-Log 'WARN' 'gh_retry' ([ordered]@{ command = ($Arguments[0..([Math]::Min(2, $Arguments.Count - 1))] -join ' '); attempt = $i; max = $max; error = (ConvertTo-Redacted $r.Err.Trim()) })
+        Wait-GhBackoff $i
+    }
 }
 
 function Invoke-GhJson([string[]]$Arguments) {
-    $out = Invoke-Gh $Arguments
+    $out = Invoke-Gh $Arguments -Retry   # all JSON calls are reads
     if ([string]::IsNullOrWhiteSpace($out)) { return @() }
     $obj = $out | ConvertFrom-Json
     return $obj
@@ -268,17 +311,79 @@ function Set-Labels([string]$Kind, [int]$Number, [string[]]$Add, [string[]]$Remo
     $a = @($Kind, 'edit', "$Number", '--repo', $script:Cfg.repository)
     foreach ($l in $Add) { $a += @('--add-label', $l) }
     foreach ($l in $Remove) { $a += @('--remove-label', $l) }
-    [void](Invoke-Gh $a)
+    [void](Invoke-Gh $a -Retry)   # label add/remove is idempotent
     Write-Log 'INFO' 'labels_updated' ([ordered]@{ kind = $Kind; number = $Number; add = $Add; remove = $Remove })
 }
 
-function Add-Comment([string]$Kind, [int]$Number, [string]$Body) {
+function New-CommentMarker {
+    $script:CommentSeq++
+    return "<!-- agent-worker:$($RunId):$($script:CommentSeq) -->"
+}
+
+function Test-CommentMarker([string]$Kind, [int]$Number, [string]$Marker) {
+    $item = Invoke-GhJson @($Kind, 'view', "$Number", '--repo', $script:Cfg.repository, '--json', 'comments')
+    foreach ($c in @($item.comments)) { if ([string]$c.body -and ([string]$c.body).Contains($Marker)) { return $true } }
+    return $false
+}
+
+function Add-Comment([string]$Kind, [int]$Number, [string]$Body, [string]$Marker = '') {
+    # Comments are not idempotent: every comment carries a hidden marker, and before any retry the
+    # worker checks whether that marker is already on the Issue/PR (the failed request may have
+    # succeeded server-side). A retry therefore never duplicates a comment.
     if ($script:IsDry) { Write-Log 'INFO' 'dry_run_skip_comment' ([ordered]@{ kind = $Kind; number = $Number }); return }
     if (-not (Test-Path -LiteralPath $script:RunDir)) { New-Item -ItemType Directory -Path $script:RunDir -Force | Out-Null }
+    if (-not $Marker) { $Marker = New-CommentMarker }
+    if (-not $Body.Contains($Marker)) { $Body = $Body + "`n`n" + $Marker }
     $f = Join-Path $script:RunDir ("comment-$Kind-$Number-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.md')
     [IO.File]::WriteAllText($f, (ConvertTo-Redacted $Body), $Utf8)
-    [void](Invoke-Gh @($Kind, 'comment', "$Number", '--repo', $script:Cfg.repository, '--body-file', $f))
-    Write-Log 'INFO' 'comment_posted' ([ordered]@{ kind = $Kind; number = $Number })
+    $rt = Get-GhRetry
+    $a = @($Kind, 'comment', "$Number", '--repo', $script:Cfg.repository, '--body-file', $f)
+    for ($i = 1; $i -le $rt.attempts; $i++) {
+        if ($i -gt 1 -and (Test-CommentMarker $Kind $Number $Marker)) {
+            Write-Log 'INFO' 'comment_already_posted' ([ordered]@{ kind = $Kind; number = $Number; marker = $Marker }); return
+        }
+        $r = Invoke-Tool $script:Gh $a
+        if ($r.Code -eq 0) { Write-Log 'INFO' 'comment_posted' ([ordered]@{ kind = $Kind; number = $Number }); return }
+        $err = New-GhError $a $r
+        if (-not $err.Data['Transient'] -or $i -ge $rt.attempts) { throw $err }
+        Write-Log 'WARN' 'gh_retry' ([ordered]@{ command = "$Kind comment"; attempt = $i; max = $rt.attempts; error = (ConvertTo-Redacted $r.Err.Trim()) })
+        Wait-GhBackoff $i
+    }
+}
+
+# ------------------------------------------------------------------ pending finalisation
+# The intended final GitHub state of a run (labels + comment) is written to a local file before it
+# is applied and removed only when every action succeeded. Every later cycle replays it first
+# (idempotently) and starts no new work while it is pending, so a transient outage can no longer
+# leave a permanent agent:working.
+
+function Get-PendingPath { return Join-Path (Split-Path -Parent (Resolve-From $script:Root $script:Cfg.lock_file)) 'pending-finalize.json' }
+
+function Invoke-Finalize([object[]]$Actions, [string]$Reason) {
+    $path = Get-PendingPath
+    $doc = [ordered]@{ run_id = $RunId; reason = $Reason; created_utc = (Get-Date).ToUniversalTime().ToString('o'); actions = @($Actions) }
+    if ($script:IsDry) { Write-Log 'INFO' 'dry_run_skip_finalize' $doc; return }
+    [IO.File]::WriteAllText($path, ($doc | ConvertTo-Json -Depth 8), $Utf8)
+    Complete-Pending $path
+}
+
+function Complete-Pending([string]$Path) {
+    $doc = [IO.File]::ReadAllText($Path, $Utf8) | ConvertFrom-Json
+    foreach ($a in @($doc.actions)) {
+        if ($a.type -eq 'labels') { Set-Labels $a.kind ([int]$a.number) @($a.add) @($a.remove) }
+        elseif ($a.type -eq 'comment') { Add-Comment $a.kind ([int]$a.number) ([string]$a.body) ([string]$a.marker) }
+    }
+    Remove-Item -LiteralPath $Path -Force
+    $script:Finalized = $true
+    Write-Log 'INFO' 'finalized' ([ordered]@{ run_id = $doc.run_id; reason = $doc.reason; actions = @($doc.actions).Count })
+}
+
+function New-LabelAction([string]$Kind, [int]$Number, [string[]]$Add, [string[]]$Remove) {
+    return [ordered]@{ type = 'labels'; kind = $Kind; number = $Number; add = @($Add | Where-Object { $_ }); remove = @($Remove | Where-Object { $_ }) }
+}
+function New-CommentAction([string]$Kind, [int]$Number, [string]$Body) {
+    $m = New-CommentMarker
+    return [ordered]@{ type = 'comment'; kind = $Kind; number = $Number; marker = $m; body = ($Body + "`n`n" + $m) }
 }
 
 # ------------------------------------------------------------------ lock
@@ -695,25 +800,45 @@ function Publish-TaskResult($Task, $Result, [string]$OutDir) {
     $push = Invoke-AgentGuardedPush -GitExe $script:Git -RepoRoot $script:Root -Requested $branch -Issue $issueNo `
         -ExactBranch $exact -DefaultBranch $script:Cfg.default_branch -EmptyHooksDir (Join-Path $script:RunDir 'empty-hooks')
     Write-Log 'INFO' 'guarded_push' $push
+    if (-not $push.ok -and $push.reason -like 'push failed*' -and $push.local_sha) {
+        # Never retry a push blindly. Check once whether the remote already has the commit
+        # (e.g. the connection dropped after the server accepted it).
+        $remoteNow = Get-RemoteSha "refs/heads/$branch"
+        if ($remoteNow -eq $push.local_sha) {
+            Write-Log 'WARN' 'push_confirmed_after_error' ([ordered]@{ branch = $branch; sha = $remoteNow })
+            $push.ok = $true; $push.reason = 'pushed (confirmed after error)'; $push.remote_after = $remoteNow
+        }
+    }
     if (-not $push.ok) { [void]$fail.Add("push guard: $($push.reason)"); return @{ failures = $fail; pr = 0 } }
     if ($push.reason -like 'up to date*' -and $Task.kind -eq 'fix') { Write-Log 'WARN' 'fix_without_new_commit' "PR #$($Task.pr): no new commits; replying only" }
 
     $prNum = 0
     if ($Task.kind -eq 'implement') {
         $bodyFile = Write-RunFile 'pr_body.md' $body
-        $existing = @(Invoke-GhJson @('pr', 'list', '--repo', $R, '--head', $branch, '--state', 'open', '--json', 'number'))
-        if ($existing.Count -gt 0 -and $existing[0]) {
-            $prNum = [int]$existing[0].number
-            [void](Invoke-Gh @('pr', 'edit', "$prNum", '--repo', $R, '--body-file', $bodyFile))
-        } else {
-            $url = Invoke-Gh @('pr', 'create', '--repo', $R, '--base', $script:Cfg.default_branch, '--head', $branch,
-                               '--title', (ConvertTo-Redacted $title), '--body-file', $bodyFile)
-            if ($url -match '/pull/(\d+)') { $prNum = [int]$Matches[1] }
+        # PR creation is not idempotent: before every attempt look for an open PR on this head branch
+        # (a previous attempt may have succeeded server-side) and adopt it instead of creating a second one.
+        $rt = Get-GhRetry
+        for ($i = 1; $i -le $rt.attempts -and $prNum -le 0; $i++) {
+            $existing = @(Invoke-GhJson @('pr', 'list', '--repo', $R, '--head', $branch, '--state', 'open', '--json', 'number'))
+            if ($existing.Count -gt 0 -and $existing[0]) {
+                $prNum = [int]$existing[0].number
+                if ($i -gt 1) { Write-Log 'INFO' 'pr_adopted_after_error' ([ordered]@{ pr = $prNum; branch = $branch }) }
+                [void](Invoke-Gh @('pr', 'edit', "$prNum", '--repo', $R, '--body-file', $bodyFile) -Retry)
+                break
+            }
+            $ca = @('pr', 'create', '--repo', $R, '--base', $script:Cfg.default_branch, '--head', $branch,
+                    '--title', (ConvertTo-Redacted $title), '--body-file', $bodyFile)
+            $r = Invoke-Tool $script:Gh $ca
+            if ($r.Code -eq 0) { if ($r.Out -match '/pull/(\d+)') { $prNum = [int]$Matches[1] }; break }
+            $err = New-GhError $ca $r
+            if (-not $err.Data['Transient'] -or $i -ge $rt.attempts) { throw $err }
+            Write-Log 'WARN' 'gh_retry' ([ordered]@{ command = 'pr create'; attempt = $i; max = $rt.attempts; error = (ConvertTo-Redacted $r.Err.Trim()) })
+            Wait-GhBackoff $i
         }
         if ($prNum -le 0) { [void]$fail.Add('PR could not be created'); return @{ failures = $fail; pr = 0 } }
     } else {
         $prNum = [int]$Task.pr
-        if ($body) { [void](Invoke-Gh @('pr', 'edit', "$prNum", '--repo', $R, '--body-file', (Write-RunFile 'pr_body.md' $body))) }
+        if ($body) { [void](Invoke-Gh @('pr', 'edit', "$prNum", '--repo', $R, '--body-file', (Write-RunFile 'pr_body.md' $body)) -Retry) }
         Add-Comment 'pr' $prNum ("**Agent worker run ``$RunId`` - reply to the review**`n`n" + $reply)
     }
     $script:Run.pr = $prNum
@@ -766,8 +891,17 @@ function Invoke-Cycle {
     $script:Gh = [string]$script:Cfg.gh_command; $script:Git = [string]$script:Cfg.git_command
     if (-not (Test-Command $script:Gh)) { Stop-Worker $EXIT_PREREQ "GitHub CLI not found ('$($script:Gh)')" }
     if (-not (Test-Command $script:Git)) { Stop-Worker $EXIT_PREREQ "git not found ('$($script:Git)')" }
-    $auth = Invoke-Tool $script:Gh @('auth', 'status')
-    if ($auth.Code -ne 0) { Stop-Worker $EXIT_PREREQ 'gh is not authenticated (run: gh auth login)' }
+    # gh auth status also fails when GitHub is briefly unreachable: retry transient errors (bounded)
+    $rt = Get-GhRetry
+    for ($i = 1; $i -le $rt.attempts; $i++) {
+        $auth = Invoke-Tool $script:Gh @('auth', 'status')
+        if ($auth.Code -eq 0) { break }
+        if (-not (Test-TransientGhError ($auth.Err + "`n" + $auth.Out)) -or $i -ge $rt.attempts) {
+            Stop-Worker $EXIT_PREREQ "gh is not authenticated or GitHub is unreachable (run: gh auth status): $(ConvertTo-Redacted $auth.Err.Trim())"
+        }
+        Write-Log 'WARN' 'gh_retry' ([ordered]@{ command = 'auth status'; attempt = $i; max = $rt.attempts; error = (ConvertTo-Redacted $auth.Err.Trim()) })
+        Wait-GhBackoff $i
+    }
     $claudeOk = [bool](Resolve-Claude)
     if (-not $claudeOk) {
         if ($script:IsDry) { Write-Log 'WARN' 'claude_unavailable' "Claude Code CLI '$($script:Cfg.claude.command)' not found (dry-run continues)" }
@@ -788,6 +922,20 @@ function Invoke-Cycle {
     if (-not $script:IsDry) { Test-DedicatedCheckout }
 
     $L = $script:Cfg.labels
+    # pending finalisation of an earlier run (transient failure): replay it before anything else
+    $pending = Get-PendingPath
+    if (Test-Path -LiteralPath $pending) {
+        if ($script:IsDry) {
+            Write-Log 'WARN' 'pending_finalization' 'a previous run has an unapplied final state; a real cycle replays it first'
+        } else {
+            try { Complete-Pending $pending }
+            catch {
+                Write-Log 'WARN' 'pending_finalization_failed' ($_.Exception.Message)
+                $Run.result = 'pending_finalization'; return $EXIT_OK   # retry next cycle; start nothing new
+            }
+        }
+        $lock.recovered_task = $null   # the pending record is the authoritative recovery for that run
+    }
     # crash recovery: a stale lock that recorded a task means that run died mid-task
     if ($lock.recovered_task) {
         $t = $lock.recovered_task
@@ -855,9 +1003,11 @@ function Invoke-Cycle {
     $itemKind = $(if ($task.kind -eq 'fix') { 'pr' } else { 'issue' })
     $fromLabel = $(if ($task.kind -eq 'fix') { $L.changes_requested } else { $L.ready })
     Update-LockTask $task
+    $script:Active = @{ kind = $itemKind; number = $task.number; from = $fromLabel; phase = 'starting' }
     Set-Labels $itemKind $task.number @($L.working) @($fromLabel)
     Add-Comment $itemKind $task.number "**Agent worker:** started run ``$RunId`` ($($task.kind)). Labels are managed by the worker until it finishes."
 
+    $script:Active.phase = 'claude'
     $cl = Invoke-Claude $promptPath
     $Run.claude_rc = $cl.rc
     $result = Get-AgentResult $cl.stdout
@@ -887,25 +1037,27 @@ function Invoke-Cycle {
 
     if ($status -eq 'owner_decision') {
         $reason = [string](Get-Prop $result 'owner_decision_reason')
-        Set-Labels $itemKind $task.number @($L.blocked, $L.owner_decision) @($L.working)
         $extra = ''; if ($failures.Count) { $extra = "`n`nWorker checks also failed:`n" + (($failures | ForEach-Object { "- $_" }) -join "`n") }
-        Add-Comment $itemKind $task.number ($body + "`n**Owner decision required:** $reason$extra`n`nThe worker stopped; nothing was pushed. After deciding, the owner relabels (``$($L.ready)`` / ``$($L.changes_requested)``).")
+        Invoke-Finalize @((New-LabelAction $itemKind $task.number @($L.blocked, $L.owner_decision) @($L.working)),
+            (New-CommentAction $itemKind $task.number ($body + "`n**Owner decision required:** $reason$extra`n`nThe worker stopped; nothing was pushed. After deciding, the owner relabels (``$($L.ready)`` / ``$($L.changes_requested)``)."))) 'owner_decision'
         $Run.result = 'owner_decision'; return $EXIT_TASK
     }
     if ($status -ne 'review' -or $failures.Count -gt 0) {
-        Set-Labels $itemKind $task.number @($L.blocked) @($L.working)
         $list = ($failures | ForEach-Object { "- $_" }) -join "`n"
         if (-not $list) { $list = "- Claude finished with status '$status'" }
-        Add-Comment $itemKind $task.number ($body + "`n**Blocked** - the worker's checks did not pass:`n$list`n`nNo merge happened. Please inspect, then relabel.")
+        Invoke-Finalize @((New-LabelAction $itemKind $task.number @($L.blocked) @($L.working)),
+            (New-CommentAction $itemKind $task.number ($body + "`n**Blocked** - the worker's checks did not pass:`n$list`n`nNo merge happened. Please inspect, then relabel."))) 'blocked'
         $Run.result = "blocked:$status"; return $EXIT_TASK
     }
+    $acts = @()
     if ($itemKind -eq 'issue') {
-        Set-Labels 'issue' $task.number @($L.review) @($L.working)
-        Set-Labels 'pr' $prNum @($L.review) @()
+        $acts += New-LabelAction 'issue' $task.number @($L.review) @($L.working)
+        $acts += New-LabelAction 'pr' $prNum @($L.review) @()
     } else {
-        Set-Labels 'pr' $task.number @($L.review) @($L.working)
+        $acts += New-LabelAction 'pr' $task.number @($L.review) @($L.working)
     }
-    Add-Comment 'pr' $prNum ($body + "`nVerified by the worker: default branch unchanged before and after, tree clean, tests reported green, branch pushed by the guarded push (fast-forward, no hooks), PR open and unmerged. Ready for independent review (``$($L.review)``). **Not merged** - owner decision.")
+    $acts += New-CommentAction 'pr' $prNum ($body + "`nVerified by the worker: default branch unchanged before and after, tree clean, tests reported green, branch pushed by the guarded push (fast-forward, no hooks), PR open and unmerged. Ready for independent review (``$($L.review)``). **Not merged** - owner decision.")
+    Invoke-Finalize $acts 'review'
     $Run.result = 'review'
     return $EXIT_OK
 }
@@ -923,6 +1075,24 @@ try {
         $code = $EXIT_UNEXPECTED
         $Run.result = 'unexpected_error'
         Write-Log 'ERROR' 'unexpected_error' ("$($_.Exception.Message) @ line $($_.InvocationInfo.ScriptLineNumber)")
+    }
+    # An item this run had moved to agent:working must not stay there. Before Claude started, return
+    # it to its previous label; afterwards, block it with an explanation. Persisted as a pending
+    # finalisation, so a failure here is replayed by the next cycle.
+    if ($script:Active -and -not $script:Finalized -and -not $script:IsDry -and (Test-Path -LiteralPath (Get-PendingPath)) -eq $false) {
+        $A = $script:Active; $LL = $script:Cfg.labels; $msg = ConvertTo-Redacted $_.Exception.Message
+        try {
+            if ($A.phase -eq 'starting') {
+                $acts = @(New-LabelAction $A.kind $A.number @($A.from) @($LL.working))
+                Invoke-Finalize $acts "start_failed: $msg"
+            } else {
+                $acts = @((New-LabelAction $A.kind $A.number @($LL.blocked) @($LL.working)),
+                          (New-CommentAction $A.kind $A.number "**Agent worker run ``$RunId``** ended with an error before it could finish: ``$msg``. Marked ``$($LL.blocked)``; nothing was merged. Please inspect, then relabel."))
+                Invoke-Finalize $acts "run_failed: $msg"
+            }
+        } catch { Write-Log 'WARN' 'finalize_deferred' "pending finalisation kept for the next cycle: $($_.Exception.Message)" }
+    } elseif ($script:Active -and -not $script:Finalized -and (Test-Path -LiteralPath (Get-PendingPath))) {
+        Write-Log 'WARN' 'finalize_deferred' 'final state of this run is pending; the next cycle replays it'
     }
 } finally {
     Exit-Lock
