@@ -62,3 +62,4 @@ python -m orbital_edge.cli export-schemas   # after any model change
 * Documents are written in English; replies to the project owner may be in Traditional Chinese.
 * Do not add business documents (`*.pptx`, `*.docx`, `*.pdf`) or `.claude/` content to Git (see `docs/GITHUB_SECURITY_REVIEW.md`).
 * When started by the agent worker (`tools/agent_worker.ps1`, see `docs/AGENT_WORKFLOW.md`): follow `tools/prompts/agent_task.md`, never change labels, never merge, and finish with the `agent-result` block.
+* **GitHub is the shared state** (`docs/COLLABORATION_WORKFLOW.md` §6). Write every result, review handoff, blocker and local-only evidence (redacted) to the relevant Issue or PR. Post owner decisions in the fixed "Owner Decision Required" format and add the `owner:decision` label. Do not continue dependent work until GitHub records the "Owner Decision" result. Never leave project state only in the session, memory or local logs.

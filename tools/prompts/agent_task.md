@@ -65,8 +65,11 @@ In every case:
 
 ## 4. Stop conditions: owner decision required
 
-Stop **before** making the change, write the reason to `comment.md` in the output directory (the worker posts
-it), and finish with status `owner_decision` if the work would require any of these:
+Stop **before** making the change. Write `comment.md` in the output directory; the worker posts it and adds
+`owner:decision`. Use exactly this format (`docs/COLLABORATION_WORKFLOW.md` §6): `### Owner Decision Required`,
+then **Context**, **Why a decision is required**, **Option A** / **Option B** (each: do / pros / cons / risk),
+**Option C** if reasonable, **Recommendation** (not adopted), **Impact if deferred**, **Owner action**. Finish with
+status `owner_decision` if the work would require any of these:
 
 product positioning change · breaking API change · breaking schema change · core architecture
 replacement · deleting a validated capability · scheduler default change · new paid SaaS · external
