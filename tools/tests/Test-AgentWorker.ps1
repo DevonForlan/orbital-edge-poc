@@ -602,7 +602,7 @@ Case 'launcher: logs older than 14 days are pruned, newer ones kept' {
     $F = New-FakeWorker 'launch-prune'
     New-Item -ItemType Directory -Path $F.Logs | Out-Null
     $old = Join-Path $F.Logs 'launcher-20000101.log'; $recent = Join-Path $F.Logs 'launcher-20000102.log'; $other = Join-Path $F.Logs 'keep-me.log'
-    foreach ($f in @($old, $recent, $other)) { [IO.File]::WriteAllText($f, "x`n", $Utf8) }
+    foreach ($file in @($old, $recent, $other)) { [IO.File]::WriteAllText($file, "x`n", $Utf8) }
     (Get-Item -LiteralPath $old).LastWriteTime = (Get-Date).AddDays(-30)
     (Get-Item -LiteralPath $other).LastWriteTime = (Get-Date).AddDays(-30)
     (Get-Item -LiteralPath $recent).LastWriteTime = (Get-Date).AddDays(-3)
