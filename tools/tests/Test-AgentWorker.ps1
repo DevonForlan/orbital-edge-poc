@@ -81,6 +81,7 @@ function Write-Config($E, [hashtable]$Over = @{}, [switch]$Real, $Local = $null)
     $cfg.claude.prompt_template = $Template
     $cfg.claude.timeout_minutes = 2
     $cfg.lock_stale_minutes = 5
+    $cfg.gh_retry.backoff_seconds = @(0)   # no real waiting in tests
     foreach ($k in $Over.Keys) {
         $parts = $k.Split('.'); $o = $cfg
         for ($i = 0; $i -lt $parts.Count - 1; $i++) { $o = $o.($parts[$i]) }
@@ -104,9 +105,10 @@ function Calls($E) { return @(Get-Content -LiteralPath $E.calls -Encoding UTF8 |
 function MutatingCalls($E) { return @(Calls $E | Where-Object { $_ -match '^(issue|pr) (edit|comment|create)' }) }
 function RemoteHas($E, [string]$branch) { return [bool]((& git -C $E.remote rev-parse --verify --quiet "refs/heads/$branch") 2>$null) }
 
-function Invoke-Worker($E, [switch]$Dry, [string]$Mode = 'implement_ok', [string]$Requested = '') {
+function Invoke-Worker($E, [switch]$Dry, [string]$Mode = 'implement_ok', [string]$Requested = '', $GhFail = $null) {
     $env:AGENT_TEST_STATE = $E.state; $env:AGENT_TEST_CALLS = $E.calls; $env:AGENT_TEST_MARKER = $E.marker
     $env:AGENT_TEST_CLAUDE_MODE = $Mode; $env:AGENT_TEST_REQUESTED_BRANCH = $Requested
+    $env:AGENT_TEST_GH_FAIL = $(if ($GhFail) { ConvertTo-Json -InputObject @($GhFail) -Depth 5 -Compress } else { '' })
     $a = "-NoProfile -ExecutionPolicy Bypass -File `"$Worker`" -ConfigPath `"$($E.config)`""
     if ($Dry) { $a += ' -DryRun' }
     $o = Join-Path $E.dir ("out-" + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt'); $e2 = "$o.err"
@@ -536,8 +538,114 @@ Case 'real run, fix loop: a different branch than the PR head is never pushed' {
     Check ((Labels $E 'prs' 14) -contains 'agent:blocked') 'PR blocked'
 }
 
+
+# ----------------------------------------------------------------- reliability (Issue #17)
+
+$NET = 'error connecting to api.github.com'
+function New-ReadyEnv([string]$Name) {
+    $E = New-Env $Name; $s = New-State
+    $s.issues = @(New-Issue 3 @('agent:ready', 'status:approved')); $s.events = @{ '3' = (Labeled 3 'agent:ready') }
+    Save-State $E $s; Write-Config $E -Real
+    return $E
+}
+function CallCount($E, [string]$Pattern) { return @(Calls $E | Where-Object { $_ -match $Pattern }).Count }
+function Pending($E) { return Join-Path $E.work '.agent\pending-finalize.json' }
+function CommentsWith($E, [string]$kind, [int]$n, [string]$text) {
+    return @((@((Read-State $E).$kind) | Where-Object { $_.number -eq $n }).comments | Where-Object { ([string]$_.body).Contains($text) }).Count
+}
+
+Case 'reliability: transient label failure is retried within limits; final state review' {
+    $E = New-ReadyEnv 'rel-retry'
+    $r = Invoke-Worker $E -GhFail @(@{ match = '^issue edit 3 .*--add-label agent:review'; times = 2; apply = $false; msg = $NET })
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    Check ((CallCount $E '^issue edit 3 .*--add-label agent:review') -eq 3) 'two failures + one success'
+    $lab = Labels $E 'issues' 3; Check (($lab -contains 'agent:review') -and ($lab -notcontains 'agent:working')) "labels: $($lab -join ',')"
+    Check (-not (Test-Path (Pending $E))) 'no pending finalisation left'
+}
+
+Case 'reliability: persistent failure leaves a pending finalisation; next cycle applies it (no orphan)' {
+    $E = New-ReadyEnv 'rel-pending'
+    $r = Invoke-Worker $E -GhFail @(@{ match = '^issue edit 3 .*--add-label agent:review'; times = 99; apply = $false; msg = $NET })
+    Check ($r.Code -eq 5) "run 1 exit 5, got $($r.Code)"
+    Check (Test-Path (Pending $E)) 'pending finalisation written'
+    Check ((Labels $E 'issues' 3) -contains 'agent:working') 'still working after run 1 (outage)'
+    Check ((CallCount $E '^issue edit 3 .*--add-label agent:review') -eq 4) 'bounded: exactly 4 attempts'
+    $r2 = Invoke-Worker $E -Mode 'no_result'   # network back; nothing labelled for new work
+    Check ($r2.Code -eq 0) "run 2 exit 0, got $($r2.Code): $($r2.Out)"
+    Check ($r2.Out -match 'finalized') 'run 2 replayed the pending finalisation'
+    $lab = Labels $E 'issues' 3; Check (($lab -contains 'agent:review') -and ($lab -notcontains 'agent:working')) "labels after replay: $($lab -join ',')"
+    Check ((Labels $E 'prs' 900) -contains 'agent:review') 'PR labelled review on replay'
+    Check ((CommentsWith $E 'prs' 900 'Verified by the worker') -eq 1) 'final PR comment exactly once'
+    Check (-not (Test-Path (Pending $E))) 'pending removed'
+    Check ((CallCount $E '^pr create') -eq 1) 'no second PR'
+}
+
+Case 'reliability: pending finalisation blocks new work until it is applied' {
+    $E = New-ReadyEnv 'rel-pending-block'
+    [void](Invoke-Worker $E -GhFail @(@{ match = '^issue edit 3 .*--add-label agent:review'; times = 99; apply = $false; msg = $NET }))
+    $s = Read-State $E; $s.issues = @($s.issues) + @(New-Issue 4 @('agent:ready', 'status:approved')); $s.events | Add-Member -NotePropertyName '4' -NotePropertyValue (Labeled 4 'agent:ready'); Save-State $E $s
+    Remove-Item $E.marker -ErrorAction SilentlyContinue
+    $r = Invoke-Worker $E -GhFail @(@{ match = '^issue edit 3 .*--add-label agent:review'; times = 99; apply = $false; msg = $NET })
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code)"; Check ($r.Out -match 'pending_finalization_failed') 'replay attempted and failed'
+    Check (-not (Test-Path $E.marker)) 'Claude not started for Issue #4'
+    Check ((Labels $E 'issues' 4) -contains 'agent:ready') 'Issue #4 untouched'
+}
+
+Case 'reliability: comment accepted server-side but reported as failed is not duplicated' {
+    $E = New-ReadyEnv 'rel-comment'
+    $r = Invoke-Worker $E -GhFail @(@{ match = '^pr comment 900'; times = 1; apply = $true; msg = $NET })
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    Check ((CommentsWith $E 'prs' 900 'Verified by the worker') -eq 1) 'exactly one final comment'
+    Check ($r.Out -match 'comment_already_posted') 'marker detected before retry'
+}
+
+Case 'reliability: PR creation accepted server-side but reported as failed does not create a second PR' {
+    $E = New-ReadyEnv 'rel-prcreate'
+    $r = Invoke-Worker $E -GhFail @(@{ match = '^pr create'; times = 1; apply = $true; msg = $NET })
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    Check (@((Read-State $E).prs | Where-Object { $_.headRefName -eq 'feat/3-synthetic-change' }).Count -eq 1) 'exactly one PR'
+    Check ((CallCount $E '^pr create') -eq 1) 'create not repeated'; Check ($r.Out -match 'pr_adopted_after_error') 'existing PR adopted'
+}
+
+Case 'reliability: failed push is never retried blindly' {
+    $E = New-ReadyEnv 'rel-push'
+    $count = Join-Path $E.dir 'push-attempts.txt'
+    [IO.File]::WriteAllText((Join-Path $E.remote 'hooks\pre-receive'), "#!/bin/sh`necho x >> '$($count.Replace('\', '/'))'`necho 'remote: rejected' >&2`nexit 1`n", $Utf8)
+    $r = Invoke-Worker $E
+    Check ($r.Code -eq 4) "exit 4, got $($r.Code)"
+    Check (@(Get-Content $count).Count -eq 1) 'exactly one push attempt reached the remote'
+    Check ((Labels $E 'issues' 3) -contains 'agent:blocked') 'blocked'; Check ((CallCount $E '^pr create') -eq 0) 'no PR'
+}
+
+Case 'reliability: non-transient error is not retried; failed start returns the item to agent:ready' {
+    $E = New-ReadyEnv 'rel-422'
+    $r = Invoke-Worker $E -GhFail @(@{ match = '^issue edit 3 .*--add-label agent:working'; times = 1; apply = $false; msg = 'HTTP 422: Validation Failed' })
+    Check ($r.Code -eq 5) "exit 5, got $($r.Code)"
+    Check ((CallCount $E '^issue edit 3 .*--add-label agent:working') -eq 1) 'not retried'
+    Check (-not (Test-Path $E.marker)) 'Claude not started'
+    $lab = Labels $E 'issues' 3; Check (($lab -contains 'agent:ready') -and ($lab -notcontains 'agent:working')) "labels: $($lab -join ',')"
+}
+
+Case 'reliability: outage at start (retries exhausted) leaves no agent:working' {
+    $E = New-ReadyEnv 'rel-start'
+    $r = Invoke-Worker $E -GhFail @(@{ match = '^issue edit 3 .*--add-label agent:working'; times = 99; apply = $true; msg = $NET })
+    Check ($r.Code -eq 5) "exit 5, got $($r.Code)"
+    Check (-not (Test-Path $E.marker)) 'Claude not started'
+    $lab = Labels $E 'issues' 3; Check (($lab -contains 'agent:ready') -and ($lab -notcontains 'agent:working')) "labels: $($lab -join ',')"
+    Check (-not (Test-Path (Pending $E))) 'revert applied immediately'
+}
+
+Case 'reliability: transient failure of gh auth status is retried; a real auth failure still stops (exit 3)' {
+    $E = New-Env 'rel-auth'; Save-State $E (New-State); Write-Config $E
+    $r = Invoke-Worker $E -Dry -GhFail @(@{ match = '^auth status'; times = 2; apply = $false; msg = $NET })
+    Check ($r.Code -eq 0) "transient: exit 0, got $($r.Code): $($r.Out)"; Check ($r.Out -match 'no_task') 'cycle continued'
+    $s = Read-State $E; $s.auth_ok = $false; Save-State $E $s
+    $r = Invoke-Worker $E -Dry
+    Check ($r.Code -eq 3) "real auth failure: exit 3, got $($r.Code)"; Check ((CallCount $E '^auth status') -eq 4) 'not retried when not transient'
+}
+
 # ===================================================================== summary
-Remove-Item Env:AGENT_TEST_STATE, Env:AGENT_TEST_CALLS, Env:AGENT_TEST_MARKER, Env:AGENT_TEST_CLAUDE_MODE, Env:AGENT_TEST_REQUESTED_BRANCH -ErrorAction SilentlyContinue
+Remove-Item Env:AGENT_TEST_STATE, Env:AGENT_TEST_CALLS, Env:AGENT_TEST_MARKER, Env:AGENT_TEST_CLAUDE_MODE, Env:AGENT_TEST_REQUESTED_BRANCH, Env:AGENT_TEST_GH_FAIL -ErrorAction SilentlyContinue
 $pass = @($Results | Where-Object { $_.Result -eq 'PASS' }).Count
 $fail = @($Results | Where-Object { $_.Result -eq 'FAIL' })
 Write-Host ''

@@ -54,6 +54,15 @@
   "lock_stale_minutes": 150,
   "gh_command": "gh",
   "git_command": "git",
+  "gh_retry": {
+    "attempts": 4,
+    "backoff_seconds": [
+      5,
+      15,
+      45
+    ],
+    "_comment": "Bounded retry for gh reads and idempotent mutations on transient errors only. Comments and PR creation are de-duplicated before a retry; pushes are never retried blindly."
+  },
   "claude": {
     "command": "claude",
     "timeout_minutes": 120,

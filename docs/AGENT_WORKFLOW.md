@@ -209,6 +209,26 @@ starts the recommended Issue.** Starting it requires the owner's label, as in `d
 * The worker releases the lock in `finally`, and only if the lock still carries its own run id.
 * The Task Scheduler setting `MultipleInstances=IgnoreNew` is a second guard.
 
+### 7a. Transient GitHub failures (Issue #17)
+
+* **Bounded retry**, configured in the tracked `gh_retry` setting: 4 attempts with 5 / 15 / 45 s backoff.
+  - It applies only to `gh` reads and **idempotent** mutations: label add/remove and PR body edit.
+  - It applies only on transient errors: connection or DNS failures, timeouts, HTTP 5xx and 429, rate limits.
+  - Other errors (for example HTTP 422) fail immediately.
+* **Comments** carry a hidden marker `<!-- agent-worker:<run>:<n> -->`. Before any retry the worker checks whether the
+  marker is already present, because the request may have succeeded server-side. No duplicate comments.
+* **PR creation:** before every attempt the worker looks for an open PR on the head branch and adopts it. No duplicate PRs.
+* **Push is never retried.** After a failed push the worker reads the remote SHA once. If it already equals the local commit,
+  the push counts as done; otherwise the item is blocked.
+* **Pending finalisation**, which prevents a permanent orphan `agent:working`:
+  - The final GitHub state of a run (labels and comment) is written to `.agent/pending-finalize.json` *before* it is applied,
+    and removed only when every action succeeded.
+  - If the run itself fails after `agent:working` was set:
+    - when Claude had not started yet, the item goes back to its previous label;
+    - otherwise it is blocked with an explanation.
+  - Every later cycle replays the pending record first (idempotently), and **starts no new work while it is pending**.
+* Merging remains impossible: nothing in the retry path can merge, close or push to `main`.
+
 ## 8. Dry-run
 
 `-DryRun`, or `"dry_run": true` in the config (**the committed default**), runs the checks and task selection, then prints:
