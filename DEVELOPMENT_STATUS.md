@@ -52,6 +52,10 @@
 
 Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 11 new tests (real loopback HTTP); full suite 165 passed locally. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
+## Agent tooling — Issue #20 Scheduled-task console flash (2026-10-23, branch `fix/20-headless-task-launcher`, PR open, not merged)
+
+Developer tooling only (not a product change): the agent worker's scheduled task now starts `wscript.exe` with the no-console launcher `tools/agent_worker_launcher.vbs` instead of `powershell.exe` directly. The launcher runs the unchanged worker command hidden, propagates its exit code, and logs stdout/stderr to `.agent/launcher-logs`. Trigger, principal, time limit and instance policy are unchanged. Takes effect after the owner re-runs `install_agent_task.ps1 -Register`. Details, rollback and limits: `docs/AGENT_WORKFLOW.md` §10a. No product files changed.
+
 ## Phase 6 summary (2026-10-16)
 
 **Phase 5 verification before starting:** code hash unchanged since the Phase 5 sweep (`c1089071…`); all Phase 5 reports and machine-readable outputs present; full suite 128/128 passed. No blocking issue found.

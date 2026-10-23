@@ -9,7 +9,10 @@
   -Status      shows the task state and last result.
 
   The task:
-    * runs powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File agent_worker.ps1
+    * runs wscript.exe //B //NoLogo agent_worker_launcher.vbs (GUI subsystem, no console), which starts
+      powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File agent_worker.ps1
+      with a hidden window, waits for it and exits with the worker's exit code (Issue #20: no console flash).
+      Worker stdout/stderr go to <repo>\.agent\launcher-logs\launcher-<yyyymmdd>.log.
     * every 1 minute, indefinitely, as the current user with LogonType Interactive
       (runs while the user is logged on, including when the screen is locked; no password stored)
     * MultipleInstances = IgnoreNew (second guard in addition to the worker's own lock)
@@ -30,6 +33,8 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path   # $PSScriptRoot i
 if (-not $ConfigPath) { $ConfigPath = Join-Path $ScriptDir 'agent_worker_config.json' }
 $worker = Join-Path $ScriptDir 'agent_worker.ps1'
 if (-not (Test-Path -LiteralPath $worker)) { throw "worker not found: $worker" }
+$launcher = Join-Path $ScriptDir 'agent_worker_launcher.vbs'
+if (-not (Test-Path -LiteralPath $launcher)) { throw "launcher not found: $launcher" }
 if (-not (Test-Path -LiteralPath $ConfigPath)) { throw "config not found: $ConfigPath" }
 $ConfigPath = (Resolve-Path -LiteralPath $ConfigPath).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -46,14 +51,18 @@ $timeoutMin = $timeout + 30
 $effectiveDry = $true
 if ($local -and $local.PSObject.Properties['dry_run']) { $effectiveDry = [bool]$local.dry_run }
 $user = "$env:USERDOMAIN\$env:USERNAME"
-$psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$arg = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$worker`" -ConfigPath `"$ConfigPath`" -LocalConfigPath `"$LocalConfigPath`""
+# wscript.exe (GUI subsystem) instead of powershell.exe: a console program started by Task Scheduler gets a visible
+# console before -WindowStyle Hidden takes effect. The launcher runs the same powershell.exe command hidden.
+$hostExe = Join-Path $env:SystemRoot 'System32\wscript.exe'
+$launcherLogDir = Join-Path (Split-Path -Parent $ScriptDir) '.agent\launcher-logs'
+$arg = "//B //NoLogo `"$launcher`" /worker:`"$worker`" /config:`"$ConfigPath`" /local:`"$LocalConfigPath`" /logdir:`"$launcherLogDir`""
 
 if ($Status) {
     $t = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
     if (-not $t) { Write-Host "Task '$TaskName' is not installed."; exit 0 }
     $i = Get-ScheduledTaskInfo -TaskName $TaskName
-    [pscustomobject]@{ Task = $TaskName; State = $t.State; LastRun = $i.LastRunTime; LastResult = $i.LastTaskResult; NextRun = $i.NextRunTime } | Format-List
+    [pscustomobject]@{ Task = $TaskName; State = $t.State; LastRun = $i.LastRunTime; LastResult = $i.LastTaskResult; NextRun = $i.NextRunTime
+                       Program = $t.Actions[0].Execute; Arguments = $t.Actions[0].Arguments; LauncherLogs = $launcherLogDir } | Format-List
     exit 0
 }
 if ($Unregister) {
@@ -66,8 +75,9 @@ if ($Unregister) {
 
 Write-Host "Task name      : $TaskName"
 Write-Host "Runs as        : $user (LogonType Interactive: only while logged on; works when locked; no stored password)"
-Write-Host "Program        : $psExe"
+Write-Host "Program        : $hostExe  (no console; launcher runs powershell.exe hidden)"
 Write-Host "Arguments      : $arg"
+Write-Host "Launcher logs  : $launcherLogDir  (worker stdout/stderr; worker JSON logs stay in .agent\logs)"
 Write-Host "Schedule       : every 1 minute, indefinitely (MultipleInstances=IgnoreNew)"
 Write-Host "Time limit     : $timeoutMin min per run"
 Write-Host "Local config   : $(if ($local) { $LocalConfigPath } else { "MISSING ($LocalConfigPath)" })"
@@ -99,12 +109,17 @@ else {
         }
     }
 }
+if (-not (Test-Path -LiteralPath $hostExe)) { $problems += "Windows Script Host not found: $hostExe" }
+foreach ($hive in 'HKLM', 'HKCU') {
+    $wsh = Get-ItemProperty -Path "${hive}:\Software\Microsoft\Windows Script Host\Settings" -Name Enabled -ErrorAction SilentlyContinue
+    if ($wsh -and "$($wsh.Enabled)" -eq '0') { $problems += "Windows Script Host is disabled ($hive ...\Windows Script Host\Settings Enabled=0); the launcher needs it" }
+}
 if ($problems.Count) {
     Write-Host ''; Write-Host 'NOT REGISTERED:'; $problems | ForEach-Object { Write-Host "  - $_" }
     exit 2
 }
 
-$action = New-ScheduledTaskAction -Execute $psExe -Argument $arg -WorkingDirectory $ScriptDir
+$action = New-ScheduledTaskAction -Execute $hostExe -Argument $arg -WorkingDirectory $ScriptDir
 $trigger = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) -RepetitionInterval (New-TimeSpan -Minutes 1)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable `

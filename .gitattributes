@@ -1,6 +1,9 @@
 # Normalize text to LF in the repository and working tree (CI runs on Linux).
 * text=auto eol=lf
 
+# Windows Script Host launcher (tools/agent_worker_launcher.vbs): native Windows line endings.
+*.vbs text eol=crlf
+
 # Public datasets are hash-verified (provenance sidecars store sha256): keep bytes exactly.
 poc/datasets/** -text
 *.csv -text

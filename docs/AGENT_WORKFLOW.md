@@ -36,6 +36,7 @@ Components:
   `tools/agent_worker_config.local.example.json` (§10).
 - `tools/prompts/agent_task.md`: the Claude prompt template.
 - `tools/install_agent_task.ps1`: the scheduled task installer. It only previews unless run with `-Register`.
+- `tools/agent_worker_launcher.vbs`: the no-console launcher that the scheduled task starts (§10a).
 - `tools/tests/`: synthetic tests, plus test doubles for `gh` and `claude`.
 
 ## 2. State machine (GitHub labels)
@@ -303,6 +304,47 @@ tools\install_agent_task.ps1 -Status
 tools\install_agent_task.ps1 -Unregister
 ```
 
+### 10a. No-console launcher (Issue #20)
+
+Before Issue #20 the task action was `powershell.exe ... -WindowStyle Hidden -File agent_worker.ps1`. `powershell.exe` is a
+console program, so Windows creates a visible console (`conhost.exe`) for it **before** PowerShell reads `-WindowStyle Hidden`.
+That produced a short window flash at every start (every minute).
+
+The installer now registers this action:
+
+```text
+%SystemRoot%\System32\wscript.exe //B //NoLogo "<tools>\agent_worker_launcher.vbs"
+    /worker:"<tools>\agent_worker.ps1" /config:"<config>" /local:"<local config>" /logdir:"<repo>\.agent\launcher-logs"
+```
+
+* `wscript.exe` is a GUI-subsystem program, so the task process has no console. `//B` suppresses any script error dialog.
+* The launcher starts `cmd.exe /d /s /c "<same powershell.exe command as before> >> <log> 2>&1"` with window style 0 (`SW_HIDE`).
+  The console that `cmd.exe` and `powershell.exe` share is created hidden, so nothing is shown. `cmd.exe` is only there for the redirection.
+* It waits for the worker and exits with the worker's exit code. Task Scheduler records that code as `LastTaskResult`
+  (0/2/3/4/5, see §9).
+* Worker stdout/stderr are appended to `.agent\launcher-logs\launcher-<yyyymmdd>.log` in the worker's checkout, with a
+  `start` / `run:` / `exit <code>` line per cycle (local time). Files older than 14 days are deleted. The worker's own
+  JSON-lines logs (`.agent/logs`) are unchanged.
+* Launcher failures fail closed: the worker is **not** started and the launcher exits **6**. Failures include a missing argument,
+  a missing worker script, a log directory that cannot be created, or a worker process that cannot be started. The reason
+  goes to the launcher log, or to `%TEMP%\orbital-edge-agent-logs\launcher-fallback.log` if the log directory is unusable.
+* Unchanged: trigger, principal (current user, LogonType Interactive, Limited), working directory (`tools`), time limit,
+  `MultipleInstances=IgnoreNew`, and the worker's arguments and behaviour.
+* `-Register` refuses to install if `wscript.exe` is missing, or if Windows Script Host is disabled
+  (`HKLM`/`HKCU\Software\Microsoft\Windows Script Host\Settings`, `Enabled=0`). `-Status` shows the registered program and arguments.
+
+Applying the fix to an existing installation: re-run `tools\install_agent_task.ps1 -Register` (it replaces the task, `-Force`).
+Then check:
+- `-Status`: Program `wscript.exe`, `LastRun` advancing, `LastResult` 0, `NextRun` set;
+- `.agent\launcher-logs`: each cycle has a `start` and an `exit` line;
+- `.agent\logs` in the dedicated checkout: a new worker log appears each cycle.
+
+Rollback:
+1. Check out the previous installer: `git checkout <commit before this change> -- tools/install_agent_task.ps1`.
+2. Run `-Register` again, then restore the file with `git checkout HEAD -- tools/install_agent_task.ps1`.
+
+Alternatively, run `-Unregister` to stop the task entirely. The launcher log directory can be deleted at any time.
+
 ## 11. Pilot procedure (recommended before the first real Issue)
 
 1. The owner approves this workflow (PR review) and merges it.
@@ -328,7 +370,13 @@ tools\install_agent_task.ps1 -Unregister
   for default-branch changes and merges, but not for every possible side effect, for example an unwanted comment.
 * Trusted-actor filtering assumes that only the owner's account applies labels and posts reviews. ChatGPT reviews pasted by the
   owner count as trusted.
-* `powershell.exe -WindowStyle Hidden` can flash a console window briefly at each start.
+* The console flash of `powershell.exe -WindowStyle Hidden` is removed by the no-console launcher (§10a). Limits of the launcher:
+  - It needs Windows Script Host to be enabled.
+  - When Task Scheduler stops the task (time limit or "End"), it stops `wscript.exe`. Whether the hidden worker process tree is
+    also terminated is not verified. The worker's own Claude timeout and its lock remain the primary guards, and the time limit
+    is a backstop 30 minutes above the Claude timeout.
+  - Paths containing `%` are not supported, because the command passes through `cmd.exe`.
+  - Launcher log lines use local time, and the worker's output keeps the console code page.
 * Diff and context are truncated at `max_context_chars`; Claude can fetch more with `gh pr diff`.
 * Claude usage cost is not tracked by the worker; use `claude.max_budget_usd` if required.
 * Claude cannot see CI results for its own changes within the run, because the worker pushes after Claude exits. CI failures come
