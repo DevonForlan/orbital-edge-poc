@@ -57,3 +57,48 @@ Dependencies are written in each Issue ("Depends on #n"); work starts only when 
 * `main` is protected as far as the GitHub plan allows (see `DEVELOPMENT_STATUS.md` → GitHub Collaboration Setup). Where protection cannot be enforced technically, the rule "no direct push to main" is procedural and binding.
 * No force push, no history rewrite, no change of repository visibility.
 * CI must not call external services with secrets and must not send webhooks outside the runner.
+
+## 6. GitHub is the shared state (handoff rules, added 2026-10-23)
+
+ChatGPT and the owner read project state **from GitHub only**: Issues, PRs, comments, labels, CI and commits. Claude Code session output, Claude memory, local notes and logs are aids, never the only source.
+
+Source priority:
+1. GitHub Issue / PR
+2. GitHub comment
+3. GitHub labels / CI / commits
+4. Repository docs
+5. Local logs / Claude session
+
+Rules for Claude Code (and the agent worker):
+
+1. **Every result is written back.** After work on an Issue or PR, post a comment on it. The comment states the result, changed files, commits, tests, CI, known limitations, blockers, the next step, and whether an owner decision is needed.
+2. **Review handoff.** When work waits for ChatGPT review, the full evidence goes into a PR comment and the PR carries `agent:review`.
+3. **Blocker handoff.** Blockers go into a GitHub comment, not only into a local log or the conversation. Blockers include security policy, EDR, credentials, architecture decisions, breaking API or schema changes, merge order, conflicting requirements, and external dependencies.
+4. **Local-only evidence** is summarised in a GitHub comment. Examples: Task Scheduler state, PowerShell output, process trees, Windows Event Log, local tests, EDR behaviour, CLI environment. Passwords, tokens, API keys, private keys, credentials and sensitive internal data are never posted; redact them.
+5. **Owner decisions are formal.** Post the comment below on the most relevant Issue or PR and add the label `owner:decision`. Stop any work that depends on the decision; asking only in the session is not enough. A decision that spans several items gets its own `[Decision] …` Issue.
+
+   ```markdown
+   ### Owner Decision Required
+   **Context** — what is happening.
+   **Why a decision is required** — why engineering judgement cannot settle it.
+   **Option A** — do / pros / cons / risk.
+   **Option B** — do / pros / cons / risk.
+   **Option C** — only if there is a third reasonable option.
+   **Recommendation** — technical advice; not adopted.
+   **Impact if deferred** — what waits.
+   **Owner action** — exactly what to answer, e.g. `Choose A / B / C`.
+   ```
+6. **Decision results are recorded before continuing.** Work that depends on a decision starts only when GitHub shows:
+
+   ```markdown
+   ### Owner Decision
+   - Chosen option:
+   - Date:
+   - Consequence:
+   - Approved scope:
+   ```
+   After that, `owner:decision` is removed from the item.
+
+The following questions should be answerable from GitHub alone:
+- *"What is the current state?"* Read open Issues and PRs with their latest comments, labels and CI.
+- *"What do I need to decide?"* Read the open items labelled `owner:decision`.
