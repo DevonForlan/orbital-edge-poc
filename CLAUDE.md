@@ -64,3 +64,4 @@ python -m orbital_edge.cli export-schemas   # after any model change
 * Update `DEVELOPMENT_STATUS.md` and the affected spec/design docs in the same PR.
 * Documents are written in English; replies to the project owner may be in Traditional Chinese.
 * Do not add business documents (`*.pptx`, `*.docx`, `*.pdf`) or `.claude/` content to Git (see `docs/GITHUB_SECURITY_REVIEW.md`).
+* When started by the agent worker (`tools/agent_worker.ps1`, see `docs/AGENT_WORKFLOW.md`): follow `tools/prompts/agent_task.md`, never change labels, never merge, and finish with the `agent-result` block.

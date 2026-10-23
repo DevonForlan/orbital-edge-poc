@@ -39,6 +39,10 @@ Claude Code proposal ──► ChatGPT review / counter-proposal ──► Owner
 * **Owner decision** — recorded on the proposal Issue (comment + label `status:approved` on the chosen Issue(s)). Without a recorded decision, Claude Code does not start a new sprint or large feature; small fixes requested in reviews remain allowed.
 * **Implementation** — follows §2 (one Issue → one branch → one PR).
 
+## 2b. Autonomous worker (optional)
+
+Approved Issues can be handed to the local Claude Code worker with the `agent:*` labels. State machine, safety rules, Windows requirements and the pilot procedure: `docs/AGENT_WORKFLOW.md`. The worker never merges; the owner decides.
+
 ## 3. Issue lifecycle (labels)
 
 | Label | Meaning |

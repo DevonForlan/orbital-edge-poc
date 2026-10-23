@@ -84,3 +84,8 @@ local_review/
 # Phase 7 sweep outputs: only the CSV forms are committed (JSON forms are byte-for-byte duplicates, regenerable)
 reports/phase7/stage*/results_long.json
 reports/phase7/stage*/paired_comparisons.json
+
+# Agent worker (docs/AGENT_WORKFLOW.md): local logs, run artefacts and lock - never committed
+.agent/
+# Agent worker machine-specific override (docs/AGENT_WORKFLOW.md section 10)
+tools/agent_worker_config.local.json

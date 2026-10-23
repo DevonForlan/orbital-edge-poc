@@ -1,0 +1,11 @@
+{
+  "_comment": "Copy to agent_worker_config.local.json (git-ignored) on the worker machine. No tokens, passwords or API keys: gh and claude use their own logins. Only the keys below may be overridden.",
+  "project_root": "C:\\oe-agent\\orbital-edge-poc",
+  "dedicated_checkout": true,
+  "dry_run": true,
+  "claude": {
+    "timeout_minutes": 120,
+    "max_budget_usd": 5,
+    "model": null
+  }
+}

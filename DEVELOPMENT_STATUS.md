@@ -57,6 +57,16 @@
 | Still open | PR #8 / Issue #7 (GitHub setup status, docs-only; awaiting owner) — until it is merged the "GitHub Collaboration Setup" section above is out of date |
 | Next sprint | Not started. Sprint 2 proposal submitted for review under the decision flow in `docs/COLLABORATION_WORKFLOW.md` §2a; no large work before the owner decides |
 
+### Addendum (2026-10-23) — agent workflow v1 and pilot
+
+| Item | State |
+|---|---|
+| Agent workflow v1 (PR #14) | ✔ merged by the owner (`ebe4e4d`). Local Claude Code worker, `agent:*` labels, fail-closed push guard, dedicated checkout, 39 synthetic tests (`docs/AGENT_WORKFLOW.md`) |
+| Pilot Issue #15 / PR #16 (docs-only) | Implement run and review fix-loop **both completed by the worker**: `agent:ready → working → review`, then `agent:changes-requested → working → review`. The fix run was started by the Scheduled Task. PR #16 is open, awaiting the owner |
+| Scheduled Task `OrbitalEdgeAgentWorker` | Registered on the owner's instruction (2026-10-23): every 1 min, current user, Interactive logon, `IgnoreNew`. Power settings unchanged |
+| Pilot finding | A transient network outage left an orphan `agent:working` (run 1). Addressed by Issue #17 (bounded retry and pending finalisation), PR in review |
+| Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 |
+
 ## Phase 7 — Issue #1 Scheduler v0.2 evaluation (2026-10-21, PR #11, merged)
 
 27 named v0.2 candidates (`oe_v02_*`, resume preference A, SLA-relative aging B, L2 protection C) implemented with v0.1-identical defaults; two-stage evaluation plus seed extension (7,599 policy runs) per design/10 §6–§7. **Result: no candidate passes the decision rule (guardrails pre-declared in design/10 §7.1; stage-1 tie-break is a documented post-proposal conservative rule); v0.1 remains the default/reference** (v0.1 itself fails the L2-vs-Priority-only guardrail). B25 removes the tight-SLA regression but not the L2 one; C1/C2 remove the L2 regression at an L3/L4 cost; A1/A2 reduce wasted bytes without SLA effect. Phase 5 rows reproduce exactly. Details: `reports/PHASE7_SCHEDULER_V02.md`, `design/10` §11.
