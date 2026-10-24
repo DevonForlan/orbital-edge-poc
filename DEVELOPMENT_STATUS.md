@@ -54,7 +54,7 @@
 | `main` CI after both merges | ✔ success (smoke 3.11 + full 3.13) on `0e3485b` |
 | Local full suite on the combined code | 211 passed (154 Phase 1–6 + 13 dispatcher + 44 scheduler) |
 | Merge method | Repository allows **squash merges only**; stacked PRs are therefore superseded, not merged |
-| Still open | PR #8 / Issue #7 (GitHub setup status, docs-only; awaiting owner) — until it is merged the "GitHub Collaboration Setup" section above is out of date |
+| Still open | None. PR #8 / Issue #7 (GitHub setup status) squash-merged 2026-10-24 as `426d1c6` |
 | Next sprint | Not started. Sprint 2 proposal submitted for review under the decision flow in `docs/COLLABORATION_WORKFLOW.md` §2a; no large work before the owner decides |
 
 ### Addendum (updated 2026-10-24) — agent workflow, pilot and infrastructure
@@ -64,10 +64,12 @@
 | Agent workflow v1 (PR #14) | ✔ merged (`ebe4e4d`). Local Claude Code worker, `agent:*` labels, fail-closed push guard, dedicated checkout (`docs/AGENT_WORKFLOW.md`) |
 | GitHub as shared state (PR #25) | ✔ merged (`1d6bb5f`). Results, blockers and owner decisions live on GitHub (`docs/COLLABORATION_WORKFLOW.md` §6) |
 | Worker reliability (Issue #17, PR #21) | ✔ merged (`7088176`). Bounded `gh` retry, comment / PR de-duplication, pending finalisation (no permanent orphan `agent:working`). The control checkout runs this worker |
-| Pilot Issue #15 / PR #16 (docs-only) | Implement run and review fix-loop both completed by the worker; PR #16 open, awaiting the owner |
-| Scheduled Task launch (Issue #20, PR #22) | Owner decision **B**: `conhost.exe --headless → powershell.exe`, measured on the owner's machine. The earlier wscript launcher was dropped because the company endpoint protection terminated it. PR #22 open, awaiting the owner |
-| CI runner pin (PR #26) | `ubuntu-24.04` (owner decision #23); open, awaiting the owner |
-| Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 (design in PR #19) |
+| Pilot Issue #15 / PR #16 (docs-only) | ✔ merged (`88a17ae`). Implement run and review fix-loop both completed by the worker |
+| Scheduled Task launch (Issue #20, PR #22) | ✔ merged (`0d54ae3`). Owner decision **B**: `conhost.exe --headless → powershell.exe`, measured on the owner's machine. The earlier wscript launcher was dropped because the company endpoint protection terminated it. Re-registered from the control checkout: `-Status` reports `MatchesRepository True` |
+| CI runner pin (PR #26) | ✔ merged (`b8411a0`). `ubuntu-24.04` (owner decision #23) |
+| Sprint 1 closeout docs (PR #13) | ✔ merged (`1e72641`) |
+| Sprint 2 design (PR #19) | ✔ merged (`12fa838`) as a design document: `design/11_SPRINT2_READINESS.md`, `reports/ENGINEERING_BASELINE_2026-10-23.md`. This does **not** approve implementation |
+| Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 |
 
 ## Phase 7 — Issue #1 Scheduler v0.2 evaluation (2026-10-21, PR #11, merged)
 
@@ -77,7 +79,7 @@
 
 Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 13 new tests (real loopback HTTP, incl. 2 review follow-ups: single backoff after a failed round, isolated enqueue-listener exceptions); full suite 167 passed on the PR branch. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
-## Agent tooling — Issue #20 Scheduled-task console flash (2026-10-24, branch `fix/20-headless-task-launcher`, PR #22 open, not merged)
+## Agent tooling — Issue #20 Scheduled-task console flash (2026-10-24, PR #22, merged)
 
 Developer tooling only, not a product change. Owner decision **B** on PR #22: the installer registers `conhost.exe --headless powershell.exe … agent_worker.ps1`, the configuration already measured on the owner's machine (0 visible windows; Windows 11 build 26300).
 
