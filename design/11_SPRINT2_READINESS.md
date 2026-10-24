@@ -72,7 +72,7 @@ Only events whose space hop ends `delivered` are bridged. Simulator `failed`, `e
 * The **simulator** owns the space hop. Its records stay in `reports/` run outputs and are unchanged.
 * The **delivery service** owns everything after downlink.
   - The `deliveries` rows are created by `enqueue_event`. They reuse `delivery_id = uuid5(event_id | recipient)`, so a re-run does not duplicate deliveries: `INSERT OR IGNORE` plus UNIQUE (event, recipient).
-  - **Event row on re-run (self-review):** `DeliveryStore.insert_event` raises `DuplicateEvent` for an existing `event_id`. `enqueue_event` therefore catches it and compares the stored event's integrity hash with the incoming one: equal means an idempotent no-op that returns the stored event (its ground state is never rolled back); different means it is refused with a clear error (`bridge_conflict`, audited). This makes re-running the bridge idempotent at both the event and delivery level.
+  - **Event row on re-run (self-review):** `DeliveryStore.insert_event` raises `DuplicateEvent` for an existing `event_id`. `enqueue_event` therefore catches it and compares the stored event's `integrity.core_sha256` with the incoming one: equal means an idempotent no-op that returns the stored event (its ground state is never rolled back); different means it is refused with a clear error (`bridge_conflict`, audited). This makes re-running the bridge idempotent at both the event and delivery level.
   - New `audit_log` actions: `event_bridged` (scenario id, seed, run fingerprint, simulated times as strings with basis) and `bridge_skipped` (not downlinked).
 * No table changes are needed for #4. The optional `bridge_runs` table (run id, scenario, seed, fingerprint, started/finished, counts) makes the export self-describing; it is additive. If it is used, slice 4.2 also touches `delivery/store.py`, which slice 3.1 changes too, so the two must be serialised (§4 D-S1).
 
@@ -300,7 +300,7 @@ The design was checked against the code on `main` (`7088176`).
 
 **Corrected:**
 1. `delivery.channel` would be overwritten by `_with_attempts()`; the bridged settle branch must not use it (§2.2).
-2. `insert_event` is not idempotent; `enqueue_event` handles `DuplicateEvent` via the integrity hash (§2.3).
+2. `insert_event` is not idempotent; `enqueue_event` handles `DuplicateEvent` via `integrity.core_sha256` (§2.3).
 
 **Added:**
 - the redrive wake-up of the dispatcher (§3.3);
