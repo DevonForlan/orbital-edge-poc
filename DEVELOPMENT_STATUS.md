@@ -1,6 +1,6 @@
 # Development Status — Orbital Edge PoC
 
-> Last updated: 2026-10-19 (GitHub collaboration setup). Prepared with AI assistance; **requires human review before use or external sharing** (applicable AI usage policy). Status: concept / pre-validation; independent personal project of the project owner — no TAS collaboration, no organisational involvement or commitment, no customer validation, onboard implementation, TAS mission data or flight readiness is implied.
+> GitHub collaboration setup section last updated 2026-10-19; later Phase 7 status is recorded in the dated Phase 7 sections below. Prepared with AI assistance; **requires human review before use or external sharing** (applicable AI usage policy). Status: concept / pre-validation; independent personal project of the project owner — no TAS collaboration, no organisational involvement or commitment, no customer validation, onboard implementation, TAS mission data or flight readiness is implied.
 
 ## 1. Completed phases
 
