@@ -1,6 +1,6 @@
 # 11 — Sprint 2 implementation readiness: #3 Retry Recovery & Circuit Breaker, #4 Simulator-to-Webhook E2E
 
-> **Status: design only, for review (2026-10-23).**
+> **Status: design only, for review (2026-10-23; self-review amendments 2026-10-24, see §6).**
 > - Nothing here is implemented. Product implementation of #3 / #4 starts only after the owner records a decision on #12.
 > - AI-assisted; requires human review.
 > - Facts below are taken from `main` @ `ebe4e4d`: `events/lifecycle.py`, `events/model.py`, `delivery/store.py`, `delivery/service.py`,
@@ -66,14 +66,15 @@ Only events whose space hop ends `delivered` are bridged. Simulator `failed`, `e
 | ground: failure, none pending | `failed` (note `ground_delivery_failed: …`) | wall_clock | service settle |
 | owner/recipient ack | `acknowledged` | wall_clock | existing ack path |
 
-`delivery.channel` stays `simulated_link`, which describes the space hop. `delivery.webhook_attempts` is updated from the rows, as today.
+`delivery.channel` stays `simulated_link`, which describes the space hop. **Code fact (self-review):** the existing settle helper `DeliveryService._with_attempts()` sets `channel = "webhook"`. The bridged settle branch therefore must **not** reuse it; it updates only `delivery.webhook_attempts` (and `attempts`) from the rows and keeps `channel` unchanged. Tested.
 
 ### 2.3 Delivery record ownership
 * The **simulator** owns the space hop. Its records stay in `reports/` run outputs and are unchanged.
 * The **delivery service** owns everything after downlink.
-  - The `deliveries` rows are created by `enqueue_event`. They reuse `delivery_id = uuid5(event_id | recipient)`, so a re-run of the bridge is idempotent: `INSERT OR IGNORE` plus UNIQUE (event, recipient).
+  - The `deliveries` rows are created by `enqueue_event`. They reuse `delivery_id = uuid5(event_id | recipient)`, so a re-run does not duplicate deliveries: `INSERT OR IGNORE` plus UNIQUE (event, recipient).
+  - **Event row on re-run (self-review):** `DeliveryStore.insert_event` raises `DuplicateEvent` for an existing `event_id`. `enqueue_event` therefore catches it and compares the stored event's integrity hash with the incoming one: equal means an idempotent no-op that returns the stored event (its ground state is never rolled back); different means it is refused with a clear error (`bridge_conflict`, audited). This makes re-running the bridge idempotent at both the event and delivery level.
   - New `audit_log` actions: `event_bridged` (scenario id, seed, run fingerprint, simulated times as strings with basis) and `bridge_skipped` (not downlinked).
-* No table changes are needed for #4. The optional `bridge_runs` table (run id, scenario, seed, fingerprint, started/finished, counts) makes the export self-describing; it is additive.
+* No table changes are needed for #4. The optional `bridge_runs` table (run id, scenario, seed, fingerprint, started/finished, counts) makes the export self-describing; it is additive. If it is used, slice 4.2 also touches `delivery/store.py`, which slice 3.1 changes too, so the two must be serialised (§4 D-S1).
 
 ### 2.4 Simulated time vs wall clock
 
@@ -160,6 +161,8 @@ half_open ──(probe transient failure)──► open   (cool-down × factor, 
 * **Attempt budget:** each redrive grants `max_attempts` new attempts. Effective limit = `max_attempts × (1 + redrives)`, computed from `delivery_redrives`, so no column change is needed.
 * **Idempotency:** `redrive_id` (client-supplied or derived) is UNIQUE, so a replayed request returns the original result.
 * **Audit:** `redrive_requested` (actor, reason, previous status, previous attempts) and the normal attempt entries afterwards.
+* **Dispatcher wake-up (self-review):** a redrive calls the existing enqueue listeners (as `enqueue` does), so an opt-in background dispatcher (#2) wakes immediately instead of waiting up to `poll_interval_s`. Breaker deferrals simply move `next_attempt_at`, which the dispatcher already honours through `next_due_at()`.
+* **Metrics (self-review):** `delivery-metrics/1.0` counts attempts cumulatively, so a redriven delivery inflates `retries`. Add the fields `redrives` and `breaker_deferrals` (counts) per level. This is an additive change to the same schema version, and existing fields keep their meaning.
 * **Event Object:** see D-R1.
 
 ### 3.4 Data model / SQLite changes (additive only)
@@ -221,6 +224,7 @@ Low: additive tables and config; breaker opt-in (if D-R2 = off); no change to ex
 - [ ] A redrive delivers exactly once at the receiver, including the lost-response case.
 - [ ] No existing delivery test changes; the API is additive only; the Event Object schema is unchanged (D-R1 = A).
 - [ ] `design/09` documents the semantics and limits.
+- [ ] Loopback-only: every test uses the mock receiver; no external endpoint. Delivery timings are labelled as local demo measurements, not performance evidence. No TAS or non-public data.
 
 ### 3.10 Implementation slices (#3)
 | # | Slice | Est. | Depends |
@@ -266,6 +270,13 @@ The recommendation is unchanged:
 3. #4 slices 4.2–4.5 and #3 redrive 3.3, after D-R1 and D-E1.
 
 #3 and #4 both touch `delivery/service.py`. They are **serialised at slice level**: 3.2 and 4.2 must not be open at the same time.
+Safe in parallel (self-review):
+- **4.1**: a pure projection function in a new bridge module, with no `delivery/` change;
+- **3.1**: the breaker state machine and the `endpoint_health` table in `delivery/store.py`.
+
+Serialise:
+- **3.2, 3.3 and 4.2**, because each touches `delivery/service.py`;
+- **3.1 with 4.2**, if 4.2 adds the optional `bridge_runs` table to `store.py`.
 
 ## 5. Not recommended now
 - Any change to the Event Object schema or lifecycle (unless D-R1 = B or D-E1 = B is chosen explicitly).
@@ -273,3 +284,35 @@ The recommendation is unchanged:
 - Real endpoints, TLS or auth.
 - Dashboard (#5) before `e2e-timeline/1.0` exists.
 - Scheduler changes: v0.1 stays default/reference; #1 decisions are still open.
+
+## 6. Self-review (2026-10-24)
+
+The design was checked against the code on `main` (`7088176`).
+
+**Consistent:**
+- **Event Object v0.1.0:** no schema change in the recommended options.
+- **Lifecycle:** `delivered → workflow_entered | failed`, then `workflow_entered → acknowledged`; `failed` is terminal.
+- **`acknowledge()`:** requires a legal transition to `acknowledged`, so bridged events can be acknowledged after `workflow_entered`.
+- **Audit:** the hash chain is append-only; new actions are additive.
+- **Dispatcher (#2):** `next_due_at()` = MIN(`next_attempt_at`) over pending rows, so breaker deferral needs no dispatcher change.
+- **Scheduler v0.1:** untouched.
+- **Time basis:** `Timestamp.basis` exists and is used for every bridged entry; no cross-basis metric is computed.
+
+**Corrected:**
+1. `delivery.channel` would be overwritten by `_with_attempts()`; the bridged settle branch must not use it (§2.2).
+2. `insert_event` is not idempotent; `enqueue_event` handles `DuplicateEvent` via the integrity hash (§2.3).
+
+**Added:**
+- the redrive wake-up of the dispatcher (§3.3);
+- the additive metrics fields `redrives` / `breaker_deferrals` (§3.3);
+- loopback-only and evidence-label acceptance criteria for #3 (§3.9);
+- the precise parallel / serial slice rules (§4 D-S1).
+
+**Two-hop lifecycle, recommended layering (unchanged; contract-free):**
+- *Event Object lifecycle*: the space hop (`simulated`) up to `delivered`, plus only the ground **outcome** (`workflow_entered` / `failed` / `acknowledged`, `wall_clock`).
+- *Delivery lifecycle*: rows plus attempts, covering ground → workflow attempts, retries, breaker deferrals and redrives (`wall_clock`).
+- *Audit records*: the provenance of both hops (`event_bridged` with simulated times as strings carrying their basis; attempt and redrive entries).
+
+Extending the Event Object state machine is **not** needed for #3 or #4.
+
+**Remaining owner choices:** D-R1, D-R2, D-R3, D-E1 (§4) and the Sprint 2 scope (#12). No other open design question was found.
