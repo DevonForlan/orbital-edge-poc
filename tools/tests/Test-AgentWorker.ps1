@@ -538,113 +538,68 @@ Case 'real run, fix loop: a different branch than the PR head is never pushed' {
     Check ((Labels $E 'prs' 14) -contains 'agent:blocked') 'PR blocked'
 }
 
-# ----------------------------------------------------------------- scheduled-task launcher (Issue #20: no console flash)
+# ----------------------------------------------------------------- scheduled task: conhost --headless (Issue #20, owner decision B)
 
-$Launcher = Join-Path (Split-Path -Parent $Here) 'agent_worker_launcher.vbs'
 $Installer = Join-Path (Split-Path -Parent $Here) 'install_agent_task.ps1'
-$WScriptExe = Join-Path $env:SystemRoot 'System32\wscript.exe'
 
-function New-FakeWorker([string]$Name) {
-    # Paths with spaces on purpose. The fake worker echoes its command line and exits with AGENT_TEST_LAUNCHER_EXIT.
-    $d = Join-Path $Root "$Name dir"; New-Item -ItemType Directory -Path $d | Out-Null
-    $w = Join-Path $d 'fake worker.ps1'
-    $body = @'
-param([string]$ConfigPath, [string]$LocalConfigPath)
-[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'worker-ran.txt'), 'ran')
-Write-Output "fake-stdout config=[$ConfigPath] local=[$LocalConfigPath]"
-Write-Output "fake-cmdline $([Environment]::CommandLine)"
-[Console]::Error.WriteLine('fake-stderr line')
-exit [int]$env:AGENT_TEST_LAUNCHER_EXIT
-'@
-    [IO.File]::WriteAllText($w, $body, $Utf8)
-    return [pscustomobject]@{ Dir = $d; Worker = $w; Logs = (Join-Path $d 'launcher logs'); Ran = (Join-Path $d 'worker-ran.txt') }
-}
-
-function Invoke-Launcher([string]$WorkerPath, [string]$LogDir, [int]$Code = 0, [string]$Extra = '') {
-    $env:AGENT_TEST_LAUNCHER_EXIT = "$Code"
-    $a = "//B //NoLogo `"$Launcher`" /worker:`"$WorkerPath`" /config:`"C:\cfg dir\config.json`" /local:`"C:\cfg dir\local.json`" /logdir:`"$LogDir`" $Extra"
-    $p = Start-Process -FilePath $WScriptExe -ArgumentList $a -PassThru
-    $h = $p.Handle  # keep a handle so ExitCode is available after exit (Windows PowerShell quirk)
-    if (-not $p.WaitForExit(120000)) { throw "launcher did not finish within 120 s (pid $($p.Id))" }
-    $p.WaitForExit()
-    $log = ''
-    if (Test-Path -LiteralPath $LogDir -PathType Container) {
-        $log = (Get-ChildItem -LiteralPath $LogDir -Filter 'launcher-*.log' | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
-    }
-    return [pscustomobject]@{ Code = $p.ExitCode; Log = $log }
-}
-
-function Get-PeSubsystem([string]$Path) {
-    # IMAGE_OPTIONAL_HEADER.Subsystem: 2 = Windows GUI (no console is allocated), 3 = Windows console.
-    $b = [IO.File]::ReadAllBytes($Path)
-    $pe = [BitConverter]::ToInt32($b, 0x3C)
-    return [BitConverter]::ToUInt16($b, $pe + 4 + 20 + 68)
-}
-
-Case 'launcher: task host wscript.exe is a GUI-subsystem program (no console), powershell.exe is not' {
-    Check ((Get-PeSubsystem $WScriptExe) -eq 2) 'wscript.exe subsystem = Windows GUI'
-    Check ((Get-PeSubsystem (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe')) -eq 3) 'powershell.exe subsystem = console (why it flashed)'
-}
-
-Case 'launcher: worker exit code propagated, stdout/stderr logged, same PowerShell flags, paths with spaces' {
-    $F = New-FakeWorker 'launch-ok'
-    $r = Invoke-Launcher $F.Worker $F.Logs -Code 4
-    Check ($r.Code -eq 4) "exit 4 propagated, got $($r.Code): $($r.Log)"
-    Check (Test-Path $F.Ran) 'worker ran'
-    Check ($r.Log -match [regex]::Escape('fake-stdout config=[C:\cfg dir\config.json] local=[C:\cfg dir\local.json]')) 'stdout + arguments logged'
-    Check ($r.Log -match 'fake-stderr line') 'stderr logged'
-    Check ($r.Log -match '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File') 'unchanged PowerShell flags'
-    Check ($r.Log -match '\[launcher\] exit 4') 'exit recorded'
-    $r = Invoke-Launcher $F.Worker $F.Logs -Code 0
-    Check ($r.Code -eq 0) "exit 0 propagated, got $($r.Code)"
-    Check ([regex]::Matches($r.Log, '\[launcher\] start').Count -eq 2) 'second run appended, first run kept'
-}
-
-Case 'launcher: logs older than 14 days are pruned, newer ones kept' {
-    $F = New-FakeWorker 'launch-prune'
-    New-Item -ItemType Directory -Path $F.Logs | Out-Null
-    $old = Join-Path $F.Logs 'launcher-20000101.log'; $recent = Join-Path $F.Logs 'launcher-20000102.log'; $other = Join-Path $F.Logs 'keep-me.log'
-    foreach ($file in @($old, $recent, $other)) { [IO.File]::WriteAllText($file, "x`n", $Utf8) }
-    (Get-Item -LiteralPath $old).LastWriteTime = (Get-Date).AddDays(-30)
-    (Get-Item -LiteralPath $other).LastWriteTime = (Get-Date).AddDays(-30)
-    (Get-Item -LiteralPath $recent).LastWriteTime = (Get-Date).AddDays(-3)
-    $r = Invoke-Launcher $F.Worker $F.Logs
-    Check ($r.Code -eq 0) "exit 0, got $($r.Code)"
-    Check (-not (Test-Path $old)) 'old launcher log pruned'; Check (Test-Path $recent) 'recent log kept'; Check (Test-Path $other) 'other files untouched'
-}
-
-Case 'launcher: missing worker / missing argument -> exit 6, logged, nothing started' {
-    $F = New-FakeWorker 'launch-missing'
-    $r = Invoke-Launcher (Join-Path $F.Dir 'does-not-exist.ps1') $F.Logs
-    Check ($r.Code -eq 6) "exit 6, got $($r.Code)"; Check ($r.Log -match 'ERROR worker not found') "logged: $($r.Log)"
-    $p = Start-Process -FilePath $WScriptExe -ArgumentList "//B //NoLogo `"$Launcher`" /worker:`"$($F.Worker)`" /logdir:`"$($F.Logs)`"" -PassThru
+function Invoke-Installer([string]$Script, [string]$Arguments) {
+    $o = Join-Path $Root ("installer-" + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')
+    $p = Start-Process -FilePath $HostExe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$Script`" $Arguments" `
+        -RedirectStandardOutput $o -RedirectStandardError "$o.err" -NoNewWindow -PassThru
     $h = $p.Handle; [void]$p.WaitForExit(120000); $p.WaitForExit()
-    Check ($p.ExitCode -eq 6) "missing /config and /local -> exit 6, got $($p.ExitCode)"
-    Check (-not (Test-Path $F.Ran)) 'worker never started'
+    return [pscustomobject]@{ Code = $p.ExitCode; Out = ([IO.File]::ReadAllText($o) + [IO.File]::ReadAllText("$o.err")) }
+}
+$HeadlessArgs = '^--headless "[^"]*\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "[^"]*\\agent_worker\.ps1" -ConfigPath "[^"]*" -LocalConfigPath "[^"]*"$'
+
+Case 'installer -ShowAction: conhost.exe --headless + unchanged PowerShell command; trigger/principal/policy unchanged' {
+    $r = Invoke-Installer $Installer "-ShowAction -TaskName probe-show -LocalConfigPath `"$(Join-Path $Root 'no-local.json')`""
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    $d = $r.Out | ConvertFrom-Json
+    Check ($d.program -match '\\System32\\conhost\.exe$') "program is conhost.exe: $($d.program)"
+    Check ($d.arguments -match $HeadlessArgs) "arguments: $($d.arguments)"
+    Check ($d.arguments -notmatch '(?i)wscript|\.vbs|cmd\.exe|//B') 'no script host / cmd'
+    Check ($d.interval_minutes -eq 1) 'every 1 minute'; Check ($d.multiple_instances -eq 'IgnoreNew') 'IgnoreNew'
+    Check ($d.logon_type -eq 'Interactive' -and $d.run_level -eq 'Limited') 'Interactive / Limited'
+    $cfg = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $Here) 'agent_worker_config.json'), $Utf8) | ConvertFrom-Json
+    Check ($d.execution_time_limit_minutes -eq ([int]$cfg.claude.timeout_minutes + 30)) 'time limit = Claude timeout + 30 min'
+    Check ($d.hidden -eq $true) 'hidden task'
 }
 
-Case 'launcher: unusable log directory -> exit 6, %TEMP% fallback log, worker not started (fail closed)' {
-    $F = New-FakeWorker 'launch-nolog'
-    $blocker = Join-Path $F.Dir 'a-file'; [IO.File]::WriteAllText($blocker, "x`n", $Utf8)
-    $badDir = Join-Path $blocker 'logs'   # a directory below a file cannot be created
-    $r = Invoke-Launcher $F.Worker $badDir
-    Check ($r.Code -eq 6) "exit 6, got $($r.Code)"; Check (-not (Test-Path $F.Ran)) 'worker not started'
-    $fb = Join-Path $env:TEMP 'orbital-edge-agent-logs\launcher-fallback.log'
-    Check ((Test-Path $fb) -and ([IO.File]::ReadAllText($fb) -match [regex]::Escape($badDir))) 'reason in the fallback log'
+Case 'installer -ShowAction: paths with spaces and CJK characters are quoted' {
+    $dir = Join-Path $Root ('tools dir ' + [char]0x6E2C + [char]0x8A66)
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    foreach ($f in 'install_agent_task.ps1', 'agent_worker.ps1', 'agent_worker_config.json') { Copy-Item (Join-Path (Split-Path -Parent $Here) $f) $dir }
+    $r = Invoke-Installer (Join-Path $dir 'install_agent_task.ps1') "-ShowAction -LocalConfigPath `"$(Join-Path $dir 'local cfg.json')`""
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    $d = $r.Out | ConvertFrom-Json
+    Check ($d.arguments -match $HeadlessArgs) "arguments: $($d.arguments)"
+    Check ($d.arguments.Contains("-File `"$(Join-Path $dir 'agent_worker.ps1')`"")) 'worker path quoted exactly'
+    Check ($d.arguments.Contains("-LocalConfigPath `"$(Join-Path $dir 'local cfg.json')`"")) 'local config path quoted exactly'
+    Check ($d.working_directory -eq $dir) 'working directory = tools dir'
 }
 
-Case 'installer preview: task runs wscript.exe + launcher (not powershell.exe directly), nothing registered' {
+Case 'installer preview: shows conhost --headless, nothing registered' {
     $tn = 'OrbitalEdgeAgentWorker-preview-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
-    $o = Join-Path $Root "installer-$tn.txt"
-    $a = "-NoProfile -ExecutionPolicy Bypass -File `"$Installer`" -TaskName $tn -LocalConfigPath `"$(Join-Path $Root 'no-local.json')`""
-    $p = Start-Process -FilePath $HostExe -ArgumentList $a -RedirectStandardOutput $o -RedirectStandardError "$o.err" -NoNewWindow -PassThru
-    $h = $p.Handle; [void]$p.WaitForExit(120000); $p.WaitForExit()
-    $out = [IO.File]::ReadAllText($o) + [IO.File]::ReadAllText("$o.err")
-    Check ($p.ExitCode -eq 0) "preview exit 0, got $($p.ExitCode): $out"
-    Check ($out -match 'Program\s+:\s+\S*\\System32\\wscript\.exe') "program is wscript.exe: $out"
-    Check ($out -match 'Arguments\s+:\s+//B //NoLogo "[^"]*agent_worker_launcher\.vbs" /worker:"[^"]*agent_worker\.ps1" /config:"[^"]*" /local:"[^"]*" /logdir:"[^"]*launcher-logs"') "launcher arguments: $out"
-    Check ($out -match 'PREVIEW ONLY') 'preview only'
+    $r = Invoke-Installer $Installer "-TaskName $tn -LocalConfigPath `"$(Join-Path $Root 'no-local.json')`""
+    Check ($r.Code -eq 0) "preview exit 0, got $($r.Code): $($r.Out)"
+    Check ($r.Out -match 'Program\s+:\s+\S*\\System32\\conhost\.exe') "program is conhost.exe: $($r.Out)"
+    Check ($r.Out -match 'Arguments\s+:\s+--headless ') 'headless arguments'
+    Check ($r.Out -match 'PREVIEW ONLY') 'preview only'
     Check (-not (Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue)) 'no task registered'
+}
+
+Case 'installer -Register without a local override: refused (exit 2), nothing registered' {
+    $tn = 'OrbitalEdgeAgentWorker-refuse-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+    $r = Invoke-Installer $Installer "-Register -TaskName $tn -LocalConfigPath `"$(Join-Path $Root 'no-local.json')`""
+    Check ($r.Code -eq 2) "exit 2, got $($r.Code): $($r.Out)"; Check ($r.Out -match 'NOT REGISTERED') 'refusal printed'
+    Check (-not (Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue)) 'no task registered'
+}
+
+Case 'no wscript launcher remains (Option B): no .vbs launcher, installer has no script host' {
+    $tools = Split-Path -Parent $Here
+    Check (-not (Test-Path (Join-Path $tools 'agent_worker_launcher.vbs'))) 'agent_worker_launcher.vbs removed'
+    $src = [IO.File]::ReadAllText($Installer, $Utf8)
+    Check ($src -notmatch '(?i)wscript\.exe|\.vbs|launcher-logs') 'installer references no script host or launcher log'
 }
 
 # ----------------------------------------------------------------- reliability (Issue #17)
@@ -753,7 +708,7 @@ Case 'reliability: transient failure of gh auth status is retried; a real auth f
 }
 
 # ===================================================================== summary
-Remove-Item Env:AGENT_TEST_STATE, Env:AGENT_TEST_CALLS, Env:AGENT_TEST_MARKER, Env:AGENT_TEST_CLAUDE_MODE, Env:AGENT_TEST_REQUESTED_BRANCH, Env:AGENT_TEST_LAUNCHER_EXIT, Env:AGENT_TEST_GH_FAIL -ErrorAction SilentlyContinue
+Remove-Item Env:AGENT_TEST_STATE, Env:AGENT_TEST_CALLS, Env:AGENT_TEST_MARKER, Env:AGENT_TEST_CLAUDE_MODE, Env:AGENT_TEST_REQUESTED_BRANCH, Env:AGENT_TEST_GH_FAIL -ErrorAction SilentlyContinue
 $pass = @($Results | Where-Object { $_.Result -eq 'PASS' }).Count
 $fail = @($Results | Where-Object { $_.Result -eq 'FAIL' })
 Write-Host ''
