@@ -1,6 +1,6 @@
 # Development Status — Orbital Edge PoC
 
-> Last updated: 2026-10-16 (Phase 6). Prepared with AI assistance; **requires human review before use or external sharing** (applicable AI usage policy). Status: concept / pre-validation; independent personal project of the project owner — no TAS collaboration, no organisational involvement or commitment, no customer validation, onboard implementation, TAS mission data or flight readiness is implied.
+> GitHub collaboration setup section last updated 2026-10-19; later Phase 7 status is recorded in the dated Phase 7 sections below. Prepared with AI assistance; **requires human review before use or external sharing** (applicable AI usage policy). Status: concept / pre-validation; independent personal project of the project owner — no TAS collaboration, no organisational involvement or commitment, no customer validation, onboard implementation, TAS mission data or flight readiness is implied.
 
 ## 1. Completed phases
 
@@ -13,36 +13,36 @@
 | 4 PoC Foundation | ✔ (foundation scope) | `poc/` package, configs, schemas, public-data snapshot, CLI, API skeleton, 108 tests, generated reports |
 | 5 Scheduling validation & sensitivity | ✔ (2026-10-14; re-verified 2026-10-16) | Sweep runner, ablation policies, new metrics, 1,696 policy runs, `reports/PHASE5_*.md`, `reports/phase5/` CSV/JSON, 128 tests |
 | 6 Event Delivery Service | ✔ core scope (2026-10-16) | `poc/src/orbital_edge/delivery/`, API delivery endpoints, mock receiver, CLI, `design/09_DELIVERY_SERVICE.md`, 154 tests |
-| GitHub collaboration setup | ⏸ upload prepared, **awaiting owner's final authorisation** (2026-10-17) | See "GitHub Collaboration Setup" below |
+| GitHub collaboration setup | ✔ private repository live, CI green, Phase 7 issues created (2026-10-19) | See "GitHub Collaboration Setup" below |
 
-## GitHub Collaboration Setup (status 2026-10-17)
+## GitHub Collaboration Setup (status 2026-10-19)
 
-**State: upload preparation complete; nothing created, committed, staged or pushed. Waiting for the owner's final authorisation.**
+**State: private repository created and populated; collaboration workflow in use.** Ownership (owner statement, 2026-10-17): independent personal project; no employer involvement, resources, code or internal data. Recorded as the owner's confirmation only — not a completed legal or third-party data-rights review.
 
-**Ownership (owner statement, 2026-10-17):** Orbital Edge as a Service is the project owner's independent personal project; no employer is involved and no employer resources, code or internal data were used. This is recorded as the owner's confirmation only — it is **not** a completed legal or third-party data-rights review.
-
-| Item | Status |
+| Item | Result |
 |---|---|
-| GitHub CLI login in this environment | ✔ `DevonForlan` (keyring); scopes `repo`, `workflow`, `read:org`, `gist` |
-| Repository name `DevonForlan/orbital-edge-poc` | ✔ available (does not exist) |
-| Visibility | Planned **PRIVATE**; never public |
-| Local Git | Initialised (`main`), 0 commits, 0 remotes, 0 staged; repo-local `core.autocrlf=false`; author `DevonForlan <172567406+DevonForlan@users.noreply.github.com>` (R8) |
-| `.gitignore` / `.gitattributes` | ✔ merged with `poc/.gitignore`; datasets byte-exact; `local_reference/`, `local_review/`, `*_renders/` ignored |
-| Neutral attribution edits | ✔ wording implying organisational participation replaced by the actual status in `README.md`, `CLAUDE.md`, `poc/README.md`, `DEVELOPMENT_STATUS.md`, `spec/01`, `design/08`, `research/01`, `research/04`, `docs/GITHUB_SECURITY_REVIEW.md` (documentation only) |
-| Third-party programme presentation (P-04) | ✔ summary moved to `local_reference/` (not tracked); repository keeps a neutral note only |
-| Superseded review working files | ✔ moved to `local_review/` (not tracked) together with the final dry-run staging list |
-| NASA FIRMS terms (R7) | ✔ confirmed from the official NASA CMR record of `VJ114IMGTDL_NRT` v2 (accessed 2026-10-17, source C-33): UseConstraints "None. See disclaimer", FreeAndOpenData true, AccessConstraints "No constraints"; CC0 data-use guidance verified 2026-10-14 (C-11). Acknowledgment and terms in `poc/datasets/public/firms_noaa20_viirs_nrt_global_24h/README.md`. Earthdata web pages blocked automated access (HTTP 403) on 2026-10-17 |
-| Sensitive-data rescan (final candidates) | ✔ no secrets, no TAS presentation content, no TAS staff names, no local paths, no forbidden file types; only e-mail = GitHub no-reply address; only employer mention = this status table's history |
-| Final dry-run staging list | ✔ **194 files, 14.63 MB** (`git add --dry-run -A`; list in `local_review/FINAL_STAGING_LIST_2026-10-17.tsv`) |
-| Tests | ✔ **154 passed**, 0 failed (139.7 s, Windows, Python 3.13, 2026-10-17); clean-copy check earlier: 154 passed from the candidate files alone |
-| Collaboration docs | ✔ `CONTRIBUTING.md`, `docs/COLLABORATION_WORKFLOW.md`, `CLAUDE.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/` |
-| CI | ✔ `.github/workflows/ci.yml` (smoke on Python 3.11, full + schema drift on 3.13, pinned by `poc/requirements-lock.txt`, no secrets, loopback-only). **Not yet run on GitHub** |
-| Branch protection | **Unknown until plan is confirmed**: per GitHub docs, protected branches / required reviewers for *private* repositories need GitHub Pro (or Team/Enterprise). If Free → procedural protection only |
-| Issues, labels, test PR | Not started (after push) |
+| Repository | https://github.com/DevonForlan/orbital-edge-poc |
+| Owner | `DevonForlan` (personal account) |
+| Visibility | **PRIVATE** (verified via `gh repo view`: `visibility = PRIVATE`, `isPrivate = true`) |
+| Initial commit on `main` | `6ce79ff1dea66bb427591c6aa905c34a4f5e6cf4` — 194 files (owner-approved list), author `DevonForlan <172567406+DevonForlan@users.noreply.github.com>` |
+| Push | Normal push (`git push -u origin main`), **no force push**; local `main` == `origin/main` |
+| Remote | `origin` → `https://github.com/DevonForlan/orbital-edge-poc.git` (HTTPS, credentials from the GitHub CLI keyring) |
+| Excluded (not in Git history) | `.claude/`, proposal and meeting decks, third-party programme material (`補充資料/`), `local_reference/`, `local_review/`, runtime databases, secrets, `.venv`/caches, large regenerable `reports/runs/**/records_*.json` (see `docs/GITHUB_SECURITY_REVIEW.md`) |
+| GitHub Actions CI on `main` (run 39210651537) | ✔ **success** — Smoke (Python 3.11): **74 passed**, 0 failed; Full suite (Python 3.13): **154 passed**, 0 failed, 0 skipped (JUnit artifacts downloaded and checked); schema-drift check passed |
+| Branch protection / rulesets | ✘ **Not available**: the API answers HTTP 403 "Upgrade to GitHub Pro or make this repository public to enable this feature" for both classic branch protection and rulesets (account on GitHub Free; private repository). The repository was **not** made public. Protection of `main` is therefore **procedural** (CONTRIBUTING.md, CLAUDE.md, `docs/COLLABORATION_WORKFLOW.md`): no direct pushes, no force pushes, PR + CI + owner merge |
+| Repository settings applied | Squash merge only (merge commits and rebase merges disabled), delete branch on merge, issues enabled, wiki/projects disabled |
+| Labels | `status:proposed`, `status:approved`, `status:in-progress`, `status:in-review`, `blocked`, `phase-7`, `scheduler`, `delivery`, `simulation`, `dashboard`, `validation`, `ci`, `process-test` (+ GitHub defaults) |
+| Milestone | `Phase 7` |
+| Phase 7 issues (all `status:proposed`, not started) | #1 Scheduler v0.2 Candidate Validation · #2 Background Delivery Dispatcher · #3 Retry Recovery & Endpoint Circuit Breaker (depends on #2) · #4 Simulator-to-Webhook End-to-End Integration (depends on #2; after #3; uses #1 if available) · #5 Mission Replay Dashboard (depends on #1, #4) · #6 Technical Validation & TAS Demo Preparation (depends on #1–#5) |
+| Collaboration test | Issue #7 (documentation-only) → branch `docs/7-github-collaboration-status` → pull request with this status update; CI on the PR; **left open for ChatGPT review, not merged** |
 
-**Still not concluded (not assumed):** a legal / IP review of the owner's statement; human review of AI-generated documents (policy); redistribution rights of the third-party programme material (excluded).
+**Recommended order of Phase 7 work:** #1 and #2 in parallel → #3 → #4 → #5 → #6. Each issue needs the owner's `status:approved` label before implementation.
 
-**Waiting for the owner:** final authorisation of the 194-file list → then: first commit, `gh repo create DevonForlan/orbital-edge-poc --private`, visibility check, normal push (no force), CI run, branch-protection attempt (result reported as-is), labels, Phase 7 issues, docs-only test PR left open for review.
+**Open items:**
+- Owner/ChatGPT review and merge decision for the test pull request.
+- Branch protection would require GitHub Pro (or moving the repository to an organisation on Team/Enterprise); until then the rule is procedural.
+- Legal / IP review of the ownership statement and human review of AI-generated documents remain the owner's responsibility (not assumed complete).
+- GitHub Actions minutes on a private Free repository are limited (2,000 min/month per GitHub docs); one CI run took a few minutes.
 
 ## Phase 7 — Sprint 1 closeout (2026-10-21)
 
