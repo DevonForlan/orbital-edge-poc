@@ -57,15 +57,17 @@
 | Still open | PR #8 / Issue #7 (GitHub setup status, docs-only; awaiting owner) — until it is merged the "GitHub Collaboration Setup" section above is out of date |
 | Next sprint | Not started. Sprint 2 proposal submitted for review under the decision flow in `docs/COLLABORATION_WORKFLOW.md` §2a; no large work before the owner decides |
 
-### Addendum (2026-10-23) — agent workflow v1 and pilot
+### Addendum (updated 2026-10-24) — agent workflow, pilot and infrastructure
 
 | Item | State |
 |---|---|
-| Agent workflow v1 (PR #14) | ✔ merged by the owner (`ebe4e4d`). Local Claude Code worker, `agent:*` labels, fail-closed push guard, dedicated checkout, 39 synthetic tests (`docs/AGENT_WORKFLOW.md`) |
-| Pilot Issue #15 / PR #16 (docs-only) | Implement run and review fix-loop **both completed by the worker**: `agent:ready → working → review`, then `agent:changes-requested → working → review`. The fix run was started by the Scheduled Task. PR #16 is open, awaiting the owner |
-| Scheduled Task `OrbitalEdgeAgentWorker` | Registered on the owner's instruction (2026-10-23): every 1 min, current user, Interactive logon, `IgnoreNew`. Power settings unchanged |
-| Pilot finding | A transient network outage left an orphan `agent:working` (run 1). Addressed by Issue #17 (bounded retry and pending finalisation), PR in review |
-| Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 |
+| Agent workflow v1 (PR #14) | ✔ merged (`ebe4e4d`). Local Claude Code worker, `agent:*` labels, fail-closed push guard, dedicated checkout (`docs/AGENT_WORKFLOW.md`) |
+| GitHub as shared state (PR #25) | ✔ merged (`1d6bb5f`). Results, blockers and owner decisions live on GitHub (`docs/COLLABORATION_WORKFLOW.md` §6) |
+| Worker reliability (Issue #17, PR #21) | ✔ merged (`7088176`). Bounded `gh` retry, comment / PR de-duplication, pending finalisation (no permanent orphan `agent:working`). The control checkout runs this worker |
+| Pilot Issue #15 / PR #16 (docs-only) | Implement run and review fix-loop both completed by the worker; PR #16 open, awaiting the owner |
+| Scheduled Task launch (Issue #20, PR #22) | Owner decision **B**: `conhost.exe --headless → powershell.exe`, measured on the owner's machine. The earlier wscript launcher was dropped because the company endpoint protection terminated it. PR #22 open, awaiting the owner |
+| CI runner pin (PR #26) | `ubuntu-24.04` (owner decision #23); open, awaiting the owner |
+| Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 (design in PR #19) |
 
 ## Phase 7 — Issue #1 Scheduler v0.2 evaluation (2026-10-21, PR #11, merged)
 
