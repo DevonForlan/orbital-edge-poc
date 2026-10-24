@@ -538,6 +538,69 @@ Case 'real run, fix loop: a different branch than the PR head is never pushed' {
     Check ((Labels $E 'prs' 14) -contains 'agent:blocked') 'PR blocked'
 }
 
+# ----------------------------------------------------------------- scheduled task: conhost --headless (Issue #20, owner decision B)
+
+$Installer = Join-Path (Split-Path -Parent $Here) 'install_agent_task.ps1'
+
+function Invoke-Installer([string]$Script, [string]$Arguments) {
+    $o = Join-Path $Root ("installer-" + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')
+    $p = Start-Process -FilePath $HostExe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$Script`" $Arguments" `
+        -RedirectStandardOutput $o -RedirectStandardError "$o.err" -NoNewWindow -PassThru
+    $h = $p.Handle; [void]$p.WaitForExit(120000); $p.WaitForExit()
+    return [pscustomobject]@{ Code = $p.ExitCode; Out = ([IO.File]::ReadAllText($o) + [IO.File]::ReadAllText("$o.err")) }
+}
+$HeadlessArgs = '^--headless "[^"]*\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "[^"]*\\agent_worker\.ps1" -ConfigPath "[^"]*" -LocalConfigPath "[^"]*"$'
+
+Case 'installer -ShowAction: conhost.exe --headless + unchanged PowerShell command; trigger/principal/policy unchanged' {
+    $r = Invoke-Installer $Installer "-ShowAction -TaskName probe-show -LocalConfigPath `"$(Join-Path $Root 'no-local.json')`""
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    $d = $r.Out | ConvertFrom-Json
+    Check ($d.program -match '\\System32\\conhost\.exe$') "program is conhost.exe: $($d.program)"
+    Check ($d.arguments -match $HeadlessArgs) "arguments: $($d.arguments)"
+    Check ($d.arguments -notmatch '(?i)wscript|\.vbs|cmd\.exe|//B') 'no script host / cmd'
+    Check ($d.interval_minutes -eq 1) 'every 1 minute'; Check ($d.multiple_instances -eq 'IgnoreNew') 'IgnoreNew'
+    Check ($d.logon_type -eq 'Interactive' -and $d.run_level -eq 'Limited') 'Interactive / Limited'
+    $cfg = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $Here) 'agent_worker_config.json'), $Utf8) | ConvertFrom-Json
+    Check ($d.execution_time_limit_minutes -eq ([int]$cfg.claude.timeout_minutes + 30)) 'time limit = Claude timeout + 30 min'
+    Check ($d.hidden -eq $true) 'hidden task'
+}
+
+Case 'installer -ShowAction: paths with spaces and CJK characters are quoted' {
+    $dir = Join-Path $Root ('tools dir ' + [char]0x6E2C + [char]0x8A66)
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    foreach ($f in 'install_agent_task.ps1', 'agent_worker.ps1', 'agent_worker_config.json') { Copy-Item (Join-Path (Split-Path -Parent $Here) $f) $dir }
+    $r = Invoke-Installer (Join-Path $dir 'install_agent_task.ps1') "-ShowAction -LocalConfigPath `"$(Join-Path $dir 'local cfg.json')`""
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    $d = $r.Out | ConvertFrom-Json
+    Check ($d.arguments -match $HeadlessArgs) "arguments: $($d.arguments)"
+    Check ($d.arguments.Contains("-File `"$(Join-Path $dir 'agent_worker.ps1')`"")) 'worker path quoted exactly'
+    Check ($d.arguments.Contains("-LocalConfigPath `"$(Join-Path $dir 'local cfg.json')`"")) 'local config path quoted exactly'
+    Check ($d.working_directory -eq $dir) 'working directory = tools dir'
+}
+
+Case 'installer preview: shows conhost --headless, nothing registered' {
+    $tn = 'OrbitalEdgeAgentWorker-preview-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+    $r = Invoke-Installer $Installer "-TaskName $tn -LocalConfigPath `"$(Join-Path $Root 'no-local.json')`""
+    Check ($r.Code -eq 0) "preview exit 0, got $($r.Code): $($r.Out)"
+    Check ($r.Out -match 'Program\s+:\s+\S*\\System32\\conhost\.exe') "program is conhost.exe: $($r.Out)"
+    Check ($r.Out -match 'Arguments\s+:\s+--headless ') 'headless arguments'
+    Check ($r.Out -match 'PREVIEW ONLY') 'preview only'
+    Check (-not (Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue)) 'no task registered'
+}
+
+Case 'installer -Register without a local override: refused (exit 2), nothing registered' {
+    $tn = 'OrbitalEdgeAgentWorker-refuse-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+    $r = Invoke-Installer $Installer "-Register -TaskName $tn -LocalConfigPath `"$(Join-Path $Root 'no-local.json')`""
+    Check ($r.Code -eq 2) "exit 2, got $($r.Code): $($r.Out)"; Check ($r.Out -match 'NOT REGISTERED') 'refusal printed'
+    Check (-not (Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue)) 'no task registered'
+}
+
+Case 'no wscript launcher remains (Option B): no .vbs launcher, installer has no script host' {
+    $tools = Split-Path -Parent $Here
+    Check (-not (Test-Path (Join-Path $tools 'agent_worker_launcher.vbs'))) 'agent_worker_launcher.vbs removed'
+    $src = [IO.File]::ReadAllText($Installer, $Utf8)
+    Check ($src -notmatch '(?i)wscript\.exe|\.vbs|launcher-logs') 'installer references no script host or launcher log'
+}
 
 # ----------------------------------------------------------------- reliability (Issue #17)
 

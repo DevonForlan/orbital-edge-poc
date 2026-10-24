@@ -52,6 +52,16 @@
 
 Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 11 new tests (real loopback HTTP); full suite 165 passed locally. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
+## Agent tooling — Issue #20 Scheduled-task console flash (2026-10-24, branch `fix/20-headless-task-launcher`, PR #22 open, not merged)
+
+Developer tooling only, not a product change. Owner decision **B** on PR #22: the installer registers `conhost.exe --headless powershell.exe … agent_worker.ps1`, the configuration already measured on the owner's machine (0 visible windows; Windows 11 build 26300).
+
+The earlier wscript launcher revision was dropped: it was terminated by the company endpoint protection (CrowdStrike, Defender EDR Block Mode) when started from `%TEMP%`.
+
+Trigger, principal, time limit and instance policy are unchanged. `LastTaskResult` reflects only the launch; the worker's result is shown by `install_agent_task.ps1 -Status` (`LastWorkerCycle`).
+
+Details, compatibility limits and rollback: `docs/AGENT_WORKFLOW.md` §10a. No product files changed.
+
 ## Phase 6 summary (2026-10-16)
 
 **Phase 5 verification before starting:** code hash unchanged since the Phase 5 sweep (`c1089071…`); all Phase 5 reports and machine-readable outputs present; full suite 128/128 passed. No blocking issue found.

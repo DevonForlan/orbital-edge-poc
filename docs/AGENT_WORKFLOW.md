@@ -35,7 +35,7 @@ Components:
 - `tools/agent_worker_config.local.json`: the **git-ignored** machine-specific override. Its template is
   `tools/agent_worker_config.local.example.json` (§10).
 - `tools/prompts/agent_task.md`: the Claude prompt template.
-- `tools/install_agent_task.ps1`: the scheduled task installer. It only previews unless run with `-Register`.
+- `tools/install_agent_task.ps1`: the scheduled task installer (`conhost.exe --headless`, §10a). It only previews unless run with `-Register`.
 - `tools/tests/`: synthetic tests, plus test doubles for `gh` and `claude`.
 
 ## 2. State machine (GitHub labels)
@@ -323,6 +323,66 @@ tools\install_agent_task.ps1 -Status
 tools\install_agent_task.ps1 -Unregister
 ```
 
+### 10a. No-console scheduled task: `conhost.exe --headless` (Issue #20, owner decision B on PR #22)
+
+**Problem.** Before Issue #20 the task action was `powershell.exe … -WindowStyle Hidden -File agent_worker.ps1`. `powershell.exe` is a console program, so Windows created a visible console *before* PowerShell read `-WindowStyle Hidden`. The result was a short window flash every minute.
+
+**Action registered by the installer:**
+```text
+%SystemRoot%\System32\conhost.exe --headless "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+    -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden
+    -File "<tools>\agent_worker.ps1" -ConfigPath "<config>" -LocalConfigPath "<local config>"
+```
+* `conhost.exe --headless` hosts the console session without creating a window. The PowerShell command line is the one the worker always used.
+* Unchanged:
+  - the trigger: every minute;
+  - the principal: current user, LogonType Interactive, Limited;
+  - the working directory (`tools`);
+  - the time limit (Claude timeout + 30 min);
+  - `MultipleInstances=IgnoreNew`;
+  - the worker's arguments and behaviour.
+* `-ShowAction` prints this definition as JSON, read-only. `-Status` shows the registered action, whether it **matches the repository** (`MatchesRepository`), and the latest worker `cycle_summary`.
+* `-Register` refuses when:
+  - `conhost.exe` or Windows PowerShell is missing;
+  - the Windows build is older than 17763 (assumption, see below);
+  - and, as before, when there is no valid local override.
+
+**Why not the wscript launcher (rejected Option A).**
+- An earlier revision of PR #22 used `wscript.exe → hidden cmd.exe → powershell.exe`. It worked on the GitHub runner and, from normal paths, on the owner's machine.
+- But the owner's machine is company-managed: CrowdStrike Falcon, and Defender in `EDR Block Mode`.
+- The same chain started from `%TEMP%` was **terminated** (`0xE0000027`), including the launcher's own tests.
+- A script host launching a hidden PowerShell every minute is a pattern endpoint protection reacts to. Owner decision on PR #22: **B**; A and C (another host) are rejected for the current deployment.
+
+**MEASURED_LOCAL_RESULT** (owner's machine: Windows 11 Pro, build **26300.9457**, `conhost.exe` FileVersion **10.0.26100.1**, CrowdStrike Falcon + Defender EDR Block Mode; 2026-10-23/24):
+
+| Check | Result |
+|---|---|
+| Visible windows | 0 console / PowerShell windows over scheduled triggers (EnumWindows detector about every 18 ms, validated by a positive control) |
+| Process tree | `svchost.exe (Task Scheduler) → conhost.exe --headless → powershell.exe → agent_worker.ps1` |
+| User environment | `USERPROFILE` correct; `claude`, `gh`, `git` resolve; `gh` authenticated |
+| Task stop / time limit | `Stop-ScheduledTask` terminated **both** `conhost.exe` and `powershell.exe` within 3 s (`LastTaskResult 267014`) |
+| **Exit code** | **Not propagated:** a worker exiting 4 still gave `LastTaskResult = 0`. `LastTaskResult` only shows that the launch succeeded. The worker's result is its own `cycle_summary.exit_code` in `.agent/logs`, which `-Status` shows as `LastWorkerCycle` |
+| stdout / stderr | Not captured. Diagnostics come from the worker's JSON-lines log (`.agent/logs`); config errors raised before that log exists go to `%TEMP%\orbital-edge-agent-logs` (unchanged worker behaviour) |
+| Started directly, not via Task Scheduler | `conhost.exe --headless …` from a non-console process returned `0x80070005` and did not run the child. Only the Task Scheduler start is supported and validated |
+| EDR | no block observed for this chain during the validation (see PR #22 for the exact observation window) |
+
+**Compatibility assumptions and limitations (not guarantees):**
+* `--headless` is not documented by Microsoft as a stable public interface. It belongs to the ConPTY-era console host (Windows 10 1809 / build 17763 and later; assumption). It is validated **only** on the build above, and may change with Windows updates. After a feature update, re-check `-Status` (`LastRun` advancing, `LastWorkerCycle` updating).
+* Endpoint-protection policy can change. If the EDR starts blocking this chain, follow the rollback below. Never create exclusions or weaken the EDR from this project.
+* Startup failures before the worker writes its log are visible only as a missing `LastWorkerCycle` update, not as `LastTaskResult`. Examples: PowerShell cannot load the script, or a missing file. Reproduce by running the `Arguments` from `-Status` with `powershell.exe` in a console.
+
+**Applying / reinstalling:** run `tools\install_agent_task.ps1 -Register` from the control checkout. It replaces the task (`-Force`). Then check `-Status`:
+- `Program …\conhost.exe`;
+- `MatchesRepository True`;
+- `LastRun` advancing, and `NextRun` set;
+- `LastWorkerCycle` updating every minute.
+
+**Rollback:**
+1. Export the current task first: `Export-ScheduledTask OrbitalEdgeAgentWorker > before.xml`.
+2. To restore that export: `Register-ScheduledTask -TaskName OrbitalEdgeAgentWorker -Xml (Get-Content before.xml -Raw) -Force`.
+3. Alternatively, check out the previous installer (`git checkout <commit> -- tools/install_agent_task.ps1`), run `-Register`, then restore the file.
+4. `-Unregister` stops the task entirely.
+
 ## 11. Pilot procedure (recommended before the first real Issue)
 
 1. The owner approves this workflow (PR review) and merges it.
@@ -348,7 +408,9 @@ tools\install_agent_task.ps1 -Unregister
   for default-branch changes and merges, but not for every possible side effect, for example an unwanted comment.
 * Trusted-actor filtering assumes that only the owner's account applies labels and posts reviews. ChatGPT reviews pasted by the
   owner count as trusted.
-* `powershell.exe -WindowStyle Hidden` can flash a console window briefly at each start.
+* The console flash is removed by starting the worker through `conhost.exe --headless` (§10a). This is a measured result on the
+  owner's Windows build, not a documented Microsoft guarantee. `LastTaskResult` does not carry the worker's exit code (use
+  `-Status` → `LastWorkerCycle`), and worker stdout/stderr are not captured.
 * Diff and context are truncated at `max_context_chars`; Claude can fetch more with `gh pr diff`.
 * Claude usage cost is not tracked by the worker; use `claude.max_budget_usd` if required.
 * Claude cannot see CI results for its own changes within the run, because the worker pushes after Claude exits. CI failures come
