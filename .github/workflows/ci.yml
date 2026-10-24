@@ -20,7 +20,7 @@ defaults:
 jobs:
   smoke:
     name: Smoke tests (Python 3.11, minimum supported)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
   full:
     name: Full test suite (Python 3.13)
     needs: smoke
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
