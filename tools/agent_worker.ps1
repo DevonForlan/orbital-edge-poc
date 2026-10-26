@@ -971,7 +971,7 @@ function Invoke-Cycle {
     if ($script:IsDry) {
         $kindLabel = $(if ($task.kind -eq 'fix') { "PR #$($task.pr)" } else { "Issue #$($task.issue)" })
         $plan = @(
-            "1. label $kindLabel : -$($(if ($task.kind -eq 'fix') { $L.changes_requested } else { $L.ready })) +$($L.working)",
+            "1. label $kindLabel : -$($(if ($task.kind -eq 'fix') { "$($L.changes_requested) -$($L.review)" } else { $L.ready })) +$($L.working)",
             "2. write context ($($context.Length) chars) + prompt ($($prompt.Length) chars) to $($script:RunDir)",
             "3. run Claude Code headless (timeout $($script:Cfg.claude.timeout_minutes) min, permission mode $($script:Cfg.claude.permission_mode); Claude commits locally and cannot push or publish)",
             "4. verify: default branch unchanged on origin, clean tree, tests passed$(if ($task.kind -eq 'implement') { ', PR title/body with #issue and Next-step Proposal' } else { ', reply.md' })",
@@ -1004,7 +1004,9 @@ function Invoke-Cycle {
     $fromLabel = $(if ($task.kind -eq 'fix') { $L.changes_requested } else { $L.ready })
     Update-LockTask $task
     $script:Active = @{ kind = $itemKind; number = $task.number; from = $fromLabel; phase = 'starting' }
-    Set-Labels $itemKind $task.number @($L.working) @($fromLabel)
+    # A fix run also drops a stale agent:review left from the previous round (one idempotent edit).
+    $claimRemove = @($fromLabel); if ($task.kind -eq 'fix') { $claimRemove += $L.review }
+    Set-Labels $itemKind $task.number @($L.working) $claimRemove
     Add-Comment $itemKind $task.number "**Agent worker:** started run ``$RunId`` ($($task.kind)). Labels are managed by the worker until it finishes."
 
     $script:Active.phase = 'claude'

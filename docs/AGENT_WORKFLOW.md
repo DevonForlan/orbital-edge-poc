@@ -58,6 +58,11 @@ PR:     agent:review ──► agent:merge-ready ──► owner:decision ──
 Any:    agent:working ──► agent:blocked [+ owner:decision]        (stop condition, failed verification, crash)
 ```
 
+Label hygiene (Issue #29): when a fix run claims a PR it removes `agent:changes-requested` **and** any stale
+`agent:review` from the previous round in the same idempotent label edit, so a PR in `agent:working` never also shows
+`agent:review`. Every label transition - claim, final `agent:review` / `agent:blocked`, housekeeping and the
+pending-finalisation replay - goes through one helper that uses the bounded transient retry (section 7a).
+
 Rules:
 * Only **one** item may be `agent:working` at a time. If an `agent:working` label exists without an active
   worker run, the worker starts nothing and asks the owner to inspect. It never "takes over".
