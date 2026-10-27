@@ -71,7 +71,7 @@
 | Sprint 2 design (PR #19) | ✔ merged (`12fa838`) as a design document: `design/11_SPRINT2_READINESS.md`, `reports/ENGINEERING_BASELINE_2026-10-23.md`. This does **not** approve implementation |
 | Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 |
 
-## Phase 7 — Sprint 2 Wave 1: Issue #4 slice 4.1 space-hop projection (2026-10-27, in review)
+## Phase 7 — Sprint 2 Wave 1: Issue #4 slice 4.1 space-hop projection (2026-10-27, PR #36, merged)
 
 Owner decision on #12 (2026-10-27): D1 = C, D2 = A, D3 = A, D4 = A, D5 = A; Sprint 2 Wave 1 approved. New package `bridge/`: pure `project_space_hop(ev, record, epoch)` appends only the simulated space hop `queued → transmitting → delivered` (basis `simulated`) and returns `None` for records that were not downlinked; the simulated webhook hop of `apply_record` is not projected. `check_ground_start_order` refuses a bridged event whose simulated downlink ends after the wall-clock ground start (ordering only, no cross-basis metric, D5 = A). Additive: simulator, `apply_record`, golden outputs, Event Object v0.1.0 and `delivery/` unchanged. Next: slice 4.2 (`enqueue_event`, touches `delivery/service.py`) after 3.2, per the serialisation plan on #23. Values are controlled simulation results, not mission measurements.
 
@@ -83,7 +83,11 @@ Owner decision on #12 (2026-10-27): D1 = C, D2 = A, D3 = A, D4 = A, D5 = A; Spri
 
 Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 13 new tests (real loopback HTTP, incl. 2 review follow-ups: single backoff after a failed round, isolated enqueue-listener exceptions); full suite 167 passed on the PR branch. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
-## Phase 7 — Sprint 2 Wave 1: Issue #3 slice 3.1 circuit breaker state (2026-10-27, in review)
+## Phase 7 — Sprint 2: Issue #3 slice 3.2 breaker dispatch integration (2026-10-28, in review)
+
+`dispatch_due` asks the breaker before each attempt when `breaker.enabled` is true (off by default; then the path is skipped). Open endpoint → the due row is deferred to `next_probe_at`: no attempt row, no attempt count, no retry budget, no Event Object change; half-open allows exactly one probe; other endpoints continue in priority order. Audit actions `breaker_opened` / `breaker_half_open` / `breaker_closed` / `breaker_deferred`; `delivery-metrics/1.0` gains the additive `breaker_deferrals` count; `GET /v0/delivery/endpoints`, `/health.breaker` and `cli delivery-endpoints` expose the state (no secrets). Local loopback measurements only.
+
+## Phase 7 — Sprint 2 Wave 1: Issue #3 slice 3.1 circuit breaker state (2026-10-27, PR #35, merged)
 
 Owner decision on #12 (2026-10-27): D4 = A, opt-in and SQLite persisted. New `delivery/breaker.py`: pure per-endpoint state machine (closed → open at `failure_threshold` consecutive transient failures; open → half-open after the cool-down with exactly one probe; probe 2xx → closed; probe failure → open with cool-down × factor, capped). `permanent_http` and `gone` are not counted. A refused `allow()` is a deferral, never an attempt. Additive `BreakerConfig` (`DeliveryConfig.breaker`, `enabled = false` by default) and additive SQLite table `endpoint_health` (`CREATE TABLE IF NOT EXISTS`, survives restart). Not wired into dispatch yet: `delivery/service.py` is unchanged, so Phase 6 / #2 behaviour is identical. Next: slice 3.2 (dispatch integration, `/health`, `GET /v0/delivery/endpoints`). No redrive code in this slice.
 
