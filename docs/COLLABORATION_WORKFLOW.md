@@ -112,6 +112,10 @@ Rules for Claude Code (and the agent worker):
    - Approved scope:
    ```
    After that, `owner:decision` is removed from the item.
+7. **Session handoff (added 2026-10-27, #40).** Every interactive Claude Code session round ends by posting its final response to the session-handoff log Issue #39. The response covers results, tests, CI, known limitations, blockers and next steps, and links the Issues and PRs.
+   - Post it with `python tools/post_session_handoff.py --file <handoff.md>`. The tool refuses text that looks like a secret, a credential or a local user path, and reports only line numbers.
+   - The same text is then given in the terminal, so nothing exists only in the terminal.
+   - The handoff summarises; the authoritative state stays on the individual Issues and PRs (rules 1–6).
 
 The following questions should be answerable from GitHub alone:
 - *"What is the current state?"* Read open Issues and PRs with their latest comments, labels and CI.
