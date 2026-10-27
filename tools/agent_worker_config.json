@@ -54,6 +54,7 @@
   "lock_stale_minutes": 150,
   "gh_command": "gh",
   "git_command": "git",
+  "gh_timeout_seconds": 120,
   "gh_retry": {
     "attempts": 4,
     "backoff_seconds": [
