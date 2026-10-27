@@ -79,6 +79,10 @@
 
 Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 13 new tests (real loopback HTTP, incl. 2 review follow-ups: single backoff after a failed round, isolated enqueue-listener exceptions); full suite 167 passed on the PR branch. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
+## Phase 7 — Sprint 2 Wave 1: Issue #3 slice 3.1 circuit breaker state (2026-10-27, in review)
+
+Owner decision on #12 (2026-10-27): D4 = A, opt-in and SQLite persisted. New `delivery/breaker.py`: pure per-endpoint state machine (closed → open at `failure_threshold` consecutive transient failures; open → half-open after the cool-down with exactly one probe; probe 2xx → closed; probe failure → open with cool-down × factor, capped). `permanent_http` and `gone` are not counted. A refused `allow()` is a deferral, never an attempt. Additive `BreakerConfig` (`DeliveryConfig.breaker`, `enabled = false` by default) and additive SQLite table `endpoint_health` (`CREATE TABLE IF NOT EXISTS`, survives restart). Not wired into dispatch yet: `delivery/service.py` is unchanged, so Phase 6 / #2 behaviour is identical. Next: slice 3.2 (dispatch integration, `/health`, `GET /v0/delivery/endpoints`). No redrive code in this slice.
+
 ## Agent tooling — Issue #20 Scheduled-task console flash (2026-10-24, PR #22, merged)
 
 Developer tooling only, not a product change. Owner decision **B** on PR #22: the installer registers `conhost.exe --headless powershell.exe … agent_worker.ps1`, the configuration already measured on the owner's machine (0 visible windows; Windows 11 build 26300).

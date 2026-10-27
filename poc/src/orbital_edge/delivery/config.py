@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
@@ -66,11 +66,29 @@ class DispatcherConfig(_Strict):
     shutdown_timeout_s: float = Field(default=10.0, gt=0, le=120.0)
 
 
+class BreakerConfig(_Strict):
+    """Per-endpoint circuit breaker (Phase 7, Issue #3; owner decision D4 = A). Disabled by
+    default: delivery then behaves exactly as in Phase 6. State persists in ``endpoint_health``."""
+
+    enabled: bool = False
+    failure_threshold: int = Field(default=5, ge=1, le=1000, description="Consecutive transient failures that open")
+    open_seconds: float = Field(default=60.0, gt=0, description="First cool-down before a half-open probe")
+    factor: float = Field(default=2.0, ge=1, description="Cool-down multiplier after a failed probe")
+    max_open_seconds: float = Field(default=900.0, gt=0)
+
+    @model_validator(mode="after")
+    def _cap(self) -> "BreakerConfig":
+        if self.max_open_seconds < self.open_seconds:
+            raise ValueError("max_open_seconds must be >= open_seconds")
+        return self
+
+
 class DeliveryConfig(_Strict):
     endpoints: list[Endpoint] = Field(default_factory=list)
     retry: RetryPolicy = RetryPolicy()
     signature_tolerance_s: int = 300
     dispatcher: DispatcherConfig = DispatcherConfig()
+    breaker: BreakerConfig = BreakerConfig()
 
     @field_validator("endpoints")
     @classmethod
