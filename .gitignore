@@ -89,3 +89,6 @@ reports/phase7/stage*/paired_comparisons.json
 .agent/
 # Agent worker machine-specific override (docs/AGENT_WORKFLOW.md section 10)
 tools/agent_worker_config.local.json
+
+# --- Generated dashboard (regenerate: cd poc && python -m orbital_edge.dashboard) ---
+poc/frontend/dist/
