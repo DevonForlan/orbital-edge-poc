@@ -1,6 +1,7 @@
 """SQLite persistence for the delivery service (standard library only).
 
-Tables: events, deliveries (outbox), delivery_attempts, acknowledgments, audit_log.
+Tables: events, deliveries (outbox), delivery_attempts, acknowledgments, audit_log,
+endpoint_health (circuit breaker state, Issue #3; additive).
 The audit log is append-only and hash-chained: each entry stores the hash of the
 previous entry, so any later edit or deletion is detected by ``verify_audit()``.
 Use path ":memory:" for tests and the default API; a file path for persistence.
@@ -72,6 +73,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
     detail TEXT NOT NULL,
     prev_hash TEXT NOT NULL,
     entry_hash TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS endpoint_health (
+    endpoint_key TEXT PRIMARY KEY,
+    state TEXT NOT NULL CHECK (state IN ('closed', 'open', 'half_open')),
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    opened_at TEXT,
+    next_probe_at TEXT,
+    open_seconds REAL,
+    last_error TEXT,
+    updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_deliveries_due ON deliveries(status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS ix_audit_event ON audit_log(event_id);
@@ -190,6 +201,18 @@ class DeliveryStore:
     def attempts_for(self, delivery_id: str) -> list[dict]:
         return [dict(r) for r in self.conn.execute(
             "SELECT * FROM delivery_attempts WHERE delivery_id=? ORDER BY attempt_no", (delivery_id,)).fetchall()]
+
+    # ------------------------------------------------------- endpoint health
+
+    def get_endpoint_health(self, endpoint_key: str) -> dict | None:
+        row = self.conn.execute("SELECT * FROM endpoint_health WHERE endpoint_key=?", (endpoint_key,)).fetchone()
+        return dict(row) if row else None
+
+    def put_endpoint_health(self, **row: Any) -> None:
+        cols = ", ".join(row)
+        with self.lock:
+            self.conn.execute(f"INSERT OR REPLACE INTO endpoint_health ({cols}) VALUES ({', '.join('?' for _ in row)})",
+                              list(row.values()))
 
     # ------------------------------------------------------- acknowledgments
 
