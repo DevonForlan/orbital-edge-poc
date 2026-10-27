@@ -71,6 +71,10 @@
 | Sprint 2 design (PR #19) | ✔ merged (`12fa838`) as a design document: `design/11_SPRINT2_READINESS.md`, `reports/ENGINEERING_BASELINE_2026-10-23.md`. This does **not** approve implementation |
 | Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 |
 
+## Phase 7 — Sprint 2 Wave 1: Issue #4 slice 4.1 space-hop projection (2026-10-27, in review)
+
+Owner decision on #12 (2026-10-27): D1 = C, D2 = A, D3 = A, D4 = A, D5 = A; Sprint 2 Wave 1 approved. New package `bridge/`: pure `project_space_hop(ev, record, epoch)` appends only the simulated space hop `queued → transmitting → delivered` (basis `simulated`) and returns `None` for records that were not downlinked; the simulated webhook hop of `apply_record` is not projected. `check_ground_start_order` refuses a bridged event whose simulated downlink ends after the wall-clock ground start (ordering only, no cross-basis metric, D5 = A). Additive: simulator, `apply_record`, golden outputs, Event Object v0.1.0 and `delivery/` unchanged. Next: slice 4.2 (`enqueue_event`, touches `delivery/service.py`) after 3.2, per the serialisation plan on #23. Values are controlled simulation results, not mission measurements.
+
 ## Phase 7 — Issue #1 Scheduler v0.2 evaluation (2026-10-21, PR #11, merged)
 
 27 named v0.2 candidates (`oe_v02_*`, resume preference A, SLA-relative aging B, L2 protection C) implemented with v0.1-identical defaults; two-stage evaluation plus seed extension (7,599 policy runs) per design/10 §6–§7. **Result: no candidate passes the decision rule (guardrails pre-declared in design/10 §7.1; stage-1 tie-break is a documented post-proposal conservative rule); v0.1 remains the default/reference** (v0.1 itself fails the L2-vs-Priority-only guardrail). B25 removes the tight-SLA regression but not the L2 one; C1/C2 remove the L2 regression at an L3/L4 cost; A1/A2 reduce wasted bytes without SLA effect. Phase 5 rows reproduce exactly. Details: `reports/PHASE7_SCHEDULER_V02.md`, `design/10` §11.
