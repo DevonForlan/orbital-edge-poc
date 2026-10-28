@@ -220,6 +220,14 @@ starts the recommended Issue.** Starting it requires the owner's label, as in `d
   - It applies only to `gh` reads and **idempotent** mutations: label add/remove and PR body edit.
   - It applies only on transient errors: connection or DNS failures, timeouts, HTTP 5xx and 429, rate limits.
   - Other errors (for example HTTP 422) fail immediately.
+* **Per-call timeout (Issue #31)**, configured in the tracked `gh_timeout_seconds` setting (default 120, allowed 1..3600):
+  - Every `gh` call runs as a child process with this limit. A call that does not finish (for example a stalled TLS handshake)
+    has only *its own* process tree terminated (`taskkill /T` on that PID; never by name, never another worker).
+  - The call then fails as a transient error (`gh call timed out after N s`), so the bounded retry above applies and the cycle
+    ends cleanly (fail closed) instead of hanging until the task time limit. Each timeout is logged as `gh_timeout`.
+  - The PowerShell-script test doubles (`tools/tests/fake_gh.ps1`) run in-process without this limit; the synthetic suite uses
+    `fake_gh_hang.cmd` (waits on loopback only) and `fake_gh_min.cmd` to exercise the timed path.
+  - No security setting, credential, schedule or frequency changes.
 * **Comments** carry a hidden marker `<!-- agent-worker:<run>:<n> -->`. Before any retry the worker checks whether the
   marker is already present, because the request may have succeeded server-side. No duplicate comments.
 * **PR creation:** before every attempt the worker looks for an open PR on the head branch and adopts it. No duplicate PRs.

@@ -234,6 +234,10 @@ function Read-WorkerConfig([string]$Path, [string]$LocalPath) {
         if ($att -lt 1 -or $att -gt 6) { Stop-Worker $EXIT_CONFIG 'gh_retry.attempts must be 1..6' }
         foreach ($b in @(Get-Prop $gr 'backoff_seconds')) { if ([int]$b -lt 0 -or [int]$b -gt 120) { Stop-Worker $EXIT_CONFIG 'gh_retry.backoff_seconds values must be 0..120' } }
     }
+    $gt = Get-Prop $cfg 'gh_timeout_seconds'
+    if ($null -ne $gt) {
+        if (-not ($gt -is [int] -or $gt -is [long]) -or [int]$gt -lt 1 -or [int]$gt -gt 3600) { Stop-Worker $EXIT_CONFIG 'gh_timeout_seconds must be an integer 1..3600' }
+    }
     # Optional for backward compatibility (older configs lack it): default 14 days.
     $lr = Get-Prop $cfg 'log_retention_days'
     if ($null -eq $lr) { $cfg | Add-Member -NotePropertyName 'log_retention_days' -NotePropertyValue 14 -Force }
@@ -261,6 +265,42 @@ function Invoke-Tool([string]$Exe, [string[]]$Arguments) {
     if (Test-Path -LiteralPath $errFile) { $err = [IO.File]::ReadAllText($errFile); Remove-Item -LiteralPath $errFile -Force }
     $text = (@($out) | ForEach-Object { "$_" }) -join "`n"
     return [pscustomobject]@{ Code = $code; Out = $text; Err = $err }
+}
+
+function Get-GhTimeoutSeconds {
+    $t = Get-Prop $script:Cfg 'gh_timeout_seconds'
+    if ($null -eq $t) { return 120 }
+    return [int]$t
+}
+
+function Invoke-GhTool([string[]]$Arguments) {
+    # Every gh call is bounded (#31): a stalled connection (e.g. TLS handshake) must not hang the
+    # cycle until the task time limit. On timeout only the gh process tree started here is
+    # terminated, and the call fails as a transient error, so the bounded retry applies.
+    # PowerShell-script test doubles (tools/tests/fake_gh.ps1) run in-process without a timeout.
+    $app = Get-Command $script:Gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $app) { return Invoke-Tool $script:Gh $Arguments }
+    $secs = Get-GhTimeoutSeconds
+    $outFile = [IO.Path]::GetTempFileName(); $errFile = [IO.Path]::GetTempFileName()
+    try {
+        $p = Start-Process -FilePath $app.Source -ArgumentList (($Arguments | ForEach-Object { if ($_ -eq '') { '""' } else { Quote-Arg $_ } }) -join ' ') `
+            -RedirectStandardOutput $outFile -RedirectStandardError $errFile -NoNewWindow -PassThru
+        $null = $p.Handle   # cache the handle; otherwise Windows PowerShell 5.1 reports an empty ExitCode
+        if (-not $p.WaitForExit($secs * 1000)) {
+            if ($env:OS -eq 'Windows_NT') { [void](Invoke-Tool 'taskkill.exe' @('/PID', "$($p.Id)", '/T', '/F')) } else { try { $p.Kill() } catch { } }
+            [void]$p.WaitForExit(10000)
+            Write-Log 'WARN' 'gh_timeout' ([ordered]@{ command = ($Arguments[0..([Math]::Min(2, $Arguments.Count - 1))] -join ' '); timeout_seconds = $secs; pid = $p.Id })
+            return [pscustomobject]@{ Code = 124; Out = ''; Err = "gh call timed out after $secs s (process tree terminated)" }
+        }
+        $p.WaitForExit()
+        $code = $null; try { $code = $p.ExitCode } catch { }
+        if ($null -eq $code) { $code = 1 }
+        $out = [IO.File]::ReadAllText($outFile, $Utf8).TrimEnd("`r", "`n")
+        $err = [IO.File]::ReadAllText($errFile, $Utf8)
+        return [pscustomobject]@{ Code = $code; Out = $out; Err = $err }
+    } finally {
+        foreach ($f in @($outFile, $errFile)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } }
+    }
 }
 
 function Test-Command([string]$Name) {
@@ -298,7 +338,7 @@ function Invoke-Gh([string[]]$Arguments, [switch]$Retry) {
     $rt = Get-GhRetry
     $max = $(if ($Retry) { $rt.attempts } else { 1 })
     for ($i = 1; $i -le $max; $i++) {
-        $r = Invoke-Tool $script:Gh $Arguments
+        $r = Invoke-GhTool $Arguments
         if ($r.Code -eq 0) { return $r.Out }
         $err = New-GhError $Arguments $r
         if (-not $err.Data['Transient'] -or $i -ge $max) { throw $err }
@@ -361,7 +401,7 @@ function Add-Comment([string]$Kind, [int]$Number, [string]$Body, [string]$Marker
         if ($i -gt 1 -and (Test-CommentMarker $Kind $Number $Marker)) {
             Write-Log 'INFO' 'comment_already_posted' ([ordered]@{ kind = $Kind; number = $Number; marker = $Marker }); return
         }
-        $r = Invoke-Tool $script:Gh $a
+        $r = Invoke-GhTool $a
         if ($r.Code -eq 0) { Write-Log 'INFO' 'comment_posted' ([ordered]@{ kind = $Kind; number = $Number }); return }
         $err = New-GhError $a $r
         if (-not $err.Data['Transient'] -or $i -ge $rt.attempts) { throw $err }
@@ -847,7 +887,7 @@ function Publish-TaskResult($Task, $Result, [string]$OutDir) {
             }
             $ca = @('pr', 'create', '--repo', $R, '--base', $script:Cfg.default_branch, '--head', $branch,
                     '--title', (ConvertTo-Redacted $title), '--body-file', $bodyFile)
-            $r = Invoke-Tool $script:Gh $ca
+            $r = Invoke-GhTool $ca
             if ($r.Code -eq 0) { if ($r.Out -match '/pull/(\d+)') { $prNum = [int]$Matches[1] }; break }
             $err = New-GhError $ca $r
             if (-not $err.Data['Transient'] -or $i -ge $rt.attempts) { throw $err }
@@ -914,7 +954,7 @@ function Invoke-Cycle {
     # gh auth status also fails when GitHub is briefly unreachable: retry transient errors (bounded)
     $rt = Get-GhRetry
     for ($i = 1; $i -le $rt.attempts; $i++) {
-        $auth = Invoke-Tool $script:Gh @('auth', 'status')
+        $auth = Invoke-GhTool @('auth', 'status')
         if ($auth.Code -eq 0) { break }
         if (-not (Test-TransientGhError ($auth.Err + "`n" + $auth.Out)) -or $i -ge $rt.attempts) {
             Stop-Worker $EXIT_PREREQ "gh is not authenticated or GitHub is unreachable (run: gh auth status): $(ConvertTo-Redacted $auth.Err.Trim())"

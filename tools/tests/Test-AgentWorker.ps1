@@ -762,6 +762,32 @@ Case 'reliability: transient failure of gh auth status is retried; a real auth f
     Check ($r.Code -eq 3) "real auth failure: exit 3, got $($r.Code)"; Check ((CallCount $E '^auth status') -eq 4) 'not retried when not transient'
 }
 
+Case 'reliability (#31): a hanging gh call times out, is retried within limits, then exit 3 (no hang)' {
+    $E = New-Env 'gh-hang'; Save-State $E (New-State)
+    Write-Config $E @{ 'gh_command' = (Join-Path $Here 'fake_gh_hang.cmd'); 'gh_timeout_seconds' = 2; 'gh_retry.attempts' = 2 }
+    $t0 = Get-Date; $r = Invoke-Worker $E -Dry; $sec = ((Get-Date) - $t0).TotalSeconds
+    Check ($r.Code -eq 3) "exit 3, got $($r.Code): $($r.Out)"
+    Check ($r.Out -match 'timed out after 2 s') 'timeout reported as the failure reason'
+    Check ([regex]::Matches((Logs $E), '"gh_timeout"').Count -eq 2) 'one gh_timeout per attempt (2)'
+    Check ($sec -lt 120) "bounded: finished in $([int]$sec) s"
+    Check (-not (Test-Path (Join-Path $E.work '.agent\worker.lock'))) 'lock released'
+    $left = @(Get-CimInstance Win32_Process -Filter "Name = 'PING.EXE' OR Name = 'ping.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match '-n 120 127\.0\.0\.1' })
+    Check ($left.Count -eq 0) 'timed-out gh process tree was terminated'
+}
+
+Case 'reliability (#31): gh as a real executable: stdout parsed, stderr reported; invalid timeout rejected' {
+    $E = New-Env 'gh-app'; Save-State $E (New-State)
+    Write-Config $E @{ 'gh_command' = (Join-Path $Here 'fake_gh_min.cmd') }
+    $r = Invoke-Worker $E -Dry
+    Check ($r.Code -ne 0) "the minimal fake supports only auth/repo, so the cycle stops; got $($r.Code)"
+    Check ($r.Out -notmatch 'repository mismatch|not authenticated') 'auth exit code and repo view JSON were read'
+    Check ($r.Out -match 'fake-gh-min: unsupported call') 'stderr of the gh process is reported'
+    Write-Config $E @{ 'gh_timeout_seconds' = 0 }
+    $r = Invoke-Worker $E -Dry
+    Check ($r.Code -eq 2 -and $r.Out -match 'gh_timeout_seconds') "invalid gh_timeout_seconds -> exit 2, got $($r.Code)"
+}
+
 # ----------------------------------------------------------------- fix-run label hygiene (Issue #29)
 
 function New-FixEnv([string]$Name) {
