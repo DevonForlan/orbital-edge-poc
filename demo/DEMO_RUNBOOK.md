@@ -105,7 +105,7 @@ cd ..; git status --short     # expected: no changes
 ## 7. Final rehearsal record
 | Item | Value |
 |---|---|
-| Commit | `7d1389e` (release-candidate stack worktree, clean tree; not yet a fresh clone of the merged commit) |
+| Commit | `30872f7` (closeout HEAD; code identical to PR #53 head `7d1389e`); also run from a fresh GitHub clone of `30872f7` (S01, S02 failure / recovery, S10, dashboard) |
 | Date / machine class (no host or user name) | 2026-10-28; Windows 11 Pro workstation, Python 3.13.16, Git Bash equivalents of the PowerShell commands |
 | Mode A result | A1–A8 PASS. A2: comparison table identical to the committed S02 run. A4: 150 / 150 acknowledged, audit valid, space-section hash equals `reports/e2e/S01`. A8: 150 events in the queue |
 | Mode B result | B1–B9 PASS (B1 6 tests, B2 2, B3 8, B4 3, B5 1). B6 live receiver: 20 / 20 delivered, 2 scripted 503 retried, audit valid. B7: no secret in the output. B8: 982 / 982 delivered after recovery, 209 redrives, audit valid; CLI redrive returns `pending`. B9: re-run on the same store sends 0 requests, 0 new acks, identical ground counts |

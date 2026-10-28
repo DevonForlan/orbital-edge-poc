@@ -3,7 +3,7 @@
 > **Status:** final (Issue #6). Tick each item during the final rehearsal on a clean checkout of the release-candidate commit; record results in [`DEMO_RUNBOOK.md`](DEMO_RUNBOOK.md) §7. Rehearsal of 2026-10-28 recorded below (stack worktree; the fresh-clone run of the merged commit is RC-20). AI-assisted; requires human review.
 
 ## 1. Pre-flight (clean checkout)
-- [x] Clean tree at `7d1389e` (stack worktree); `git status --short` empty after the run. Fresh clone of the merged commit: deferred (RC-20).
+- [x] Clean tree at `7d1389e` (stack worktree); `git status --short` empty after the run. Fresh clone from GitHub at `30872f7`: install, tests and demo modes A / B / C (S01, S02 failure / recovery, S10) pass; repeat on the merged commit: RC_CHECKLIST post-merge steps 2–3.
 - [ ] venv created with `poc/requirements-lock.txt`; `python -m orbital_edge.cli --help` lists the expected commands. Result: pass (CLI smoke of the RC regression)
 - [x] Full `pytest` green. Counts: 348 passed, 0 failed, 0 skipped, 1 warning (Starlette TestClient deprecation, Q-10)
 - [x] `export-schemas` leaves `poc/schemas/` unchanged.

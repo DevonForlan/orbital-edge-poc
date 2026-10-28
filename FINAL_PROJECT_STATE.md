@@ -23,7 +23,7 @@ Merged on `main` (see [`CHANGELOG.md`](CHANGELOG.md)):
 | Area | Evidence | Result |
 |---|---|---|
 | Full suite | `pytest` on `7d1389e` | 348 passed, 0 failed, 0 skipped, 1 warning |
-| CI | smoke 3.11, full 3.13, PowerShell tooling | green on every merged PR incl. #52 and on PR #53; PowerShell local 61 passed, 0 failed; on the merged RC commit: deferred until the merges |
+| CI | smoke 3.11, full 3.13, PowerShell tooling | green on every merged PR incl. #52, on PR #53 and on the closeout HEAD `30872f7` (smoke 3.11, full 3.13, Windows PowerShell); PowerShell local 61 passed, 0 failed; on the merged RC commit: deferred until the merges |
 | Per-requirement mapping | [`validation/VALIDATION_MATRIX.md`](validation/VALIDATION_MATRIX.md) | every test-backed row met; owner review pending |
 | Failure injection | [`validation/TECHNICAL_VALIDATION_REPORT.md`](validation/TECHNICAL_VALIDATION_REPORT.md) §6 | F-01 … F-12 pass |
 

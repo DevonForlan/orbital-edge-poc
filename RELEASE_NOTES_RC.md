@@ -32,7 +32,7 @@ A local, ground-based proof of concept of a post-detection orchestration layer: 
 | Check | Result |
 |---|---|
 | Full `pytest` (local) | 348 passed, 0 failed, 0 skipped, 1 warning on `7d1389e` |
-| CI smoke (Python 3.11) / full (Python 3.13) | green on every merged PR incl. #52 and on PR #53; on the merged RC commit after the merges |
+| CI smoke (Python 3.11) / full (Python 3.13) | green on every merged PR incl. #52, on PR #53 and on the closeout HEAD `30872f7` (smoke 3.11, full 3.13, Windows PowerShell); on the merged RC commit after the merges |
 | PowerShell tooling tests | local 61 passed, 0 failed; CI 3/3 on #47 |
 | Golden S01 / S02, schema drift | unchanged; drift tests pass; Phase 5 sweep re-run byte-identical |
 | Demo modes A / B / C | all steps PASS (rehearsal 2026-10-28, `demo/DEMO_RUNBOOK.md` §7) |

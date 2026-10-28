@@ -181,11 +181,12 @@ Behaviour design and test mapping: [`FAILURE_RECOVERY_MATRIX.md`](FAILURE_RECOVE
 | Run | Command | Result |
 |---|---|---|
 | Full suite, local | `cd poc && python -m pytest -q` | 348 passed, 0 failed, 0 skipped, 1 warning (Starlette TestClient deprecation, Q-10); Windows 11 Pro (local workstation), Python 3.13.16, venv from `poc/requirements-lock.txt`; `7d1389e` |
-| CI smoke, Python 3.11 | `.github/workflows/ci.yml` job `smoke` | pass on PR #52 (merged as `a7caac2`), on PR #53 and on every merged PR of the stack; on the merged RC commit: deferred until the merges. Python 3.11 is not installed on the local machine |
-| CI full, Python 3.13 | `.github/workflows/ci.yml` job `full` | pass on PR #52, PR #53 and every merged PR; on the merged RC commit: deferred until the merges |
-| PowerShell tooling tests | `.github/workflows/agent-workflow.yml`; local `tools/tests/Test-AgentWorker.ps1` | local on `7d1389e`: 61 passed, 0 failed; CI on #47 (last worker change): 3/3 green |
+| CI smoke, Python 3.11 | `.github/workflows/ci.yml` job `smoke` | success on `30872f7` (run 40647958088), on PR #53 and on every merged PR; merged-commit confirmation: `RC_CHECKLIST.md` post-merge step 1 |
+| CI full, Python 3.13 | `.github/workflows/ci.yml` job `full` | success on `30872f7` (run 40647958088), on PR #53 and on every merged PR; merged-commit confirmation: post-merge step 1 |
+| PowerShell tooling tests | `.github/workflows/agent-workflow.yml`; local `tools/tests/Test-AgentWorker.ps1` | local on `30872f7`: 61 passed, 0 failed; CI Windows job success on `30872f7` (run 40647963840) |
 | Schema drift | `test_schemas_and_api.py::test_committed_schema_matches_code`, `test_e2e_timeline.py::test_committed_json_schema_matches_code` | pass (6 tests, RC run) |
 | Reproducibility manifest | `python tools/build_repro_manifest.py --out <file>`; `poc/tests/test_repro_manifest.py` | generator tests pass; record for `7d1389e` valid against the schema, `dirty: false`, sha256 `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3` |
+| Fresh clone | `RC_CHECKLIST.md` post-merge steps 2–4 run against `30872f7` | fresh clone from GitHub at `30872f7`: install from `requirements-lock.txt` OK, pytest 348 passed, schema drift 0, S01 150 / 150 acknowledged, S10 6,846 delivered / 739 not downlinked, S02 982 / 982 delivered after recovery with 209 redrives, audit valid, all three space hashes equal the committed manifests, dashboard 150 events, tree clean afterwards |
 
 ## 8. Adverse findings
 
@@ -194,7 +195,7 @@ Reported as found, not filtered (MEASURED_SIMULATION_RESULT, controlled conditio
 - Level 3 is worse in 1 sweep cell; `O_sla_tight` is worse overall.
 - Orbital Edge abandons partially sent messages that become unmeetable: S02 wasted bytes 189,335 vs 14,148 (Priority-only).
 - No scheduler v0.2 candidate passed all pre-declared guardrails; v0.1 itself fails the level-2-vs-Priority-only guardrail.
-- Final run (LOCAL_MEASUREMENT / MEASURED_SIMULATION_RESULT): no new adverse finding. Two behaviours to read correctly: in the S02 failure / recovery replay 209 events stay `failed` at Event Object level although their deliveries were redriven and delivered (by design, D3 = A, L-37); and attempt and breaker-deferral counts of failure runs depend on wall-clock timing and differ between runs (observed 98–300 deferrals across runs with identical inputs), while space-section hashes, delivery, redrive and ack counts are stable.
+- Final run (LOCAL_MEASUREMENT / MEASURED_SIMULATION_RESULT): no new adverse finding. Two behaviours to read correctly: in the S02 failure / recovery replay 209 events stay `failed` at Event Object level although their deliveries were redriven and delivered (by design, D3 = A, L-37); and attempt and breaker-deferral counts of failure runs depend on wall-clock timing and differ between runs (observed 97–300 deferrals across runs with identical inputs), while space-section hashes, delivery, redrive and ack counts are stable.
 
 Sources: `reports/PHASE5_VALIDATION_REPORT.md`, `reports/PHASE5_SCHEDULER_COMPARISON.md` §5, `reports/PHASE7_SCHEDULER_V02.md`. The dashboard shows the same rows in its "Adverse findings" view (`design/13`).
 
