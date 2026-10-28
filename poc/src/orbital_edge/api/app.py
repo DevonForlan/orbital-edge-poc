@@ -92,7 +92,19 @@ def create_app(poc_root: Path = POC_ROOT, policy_path: str = DEFAULT_POLICY, *,
                 "delivery": {"enabled": service.config.enabled, "endpoints": len(service.config.endpoints),
                              "loopback_only": True},
                 "dispatcher": dispatcher.snapshot() if dispatcher is not None else {"enabled": False,
-                                                                                    "running": False}}
+                                                                                    "running": False},
+                "breaker": breaker_summary()}
+
+    def breaker_summary() -> dict:
+        states = [e["state"] for e in service.endpoint_states()] if service.config.breaker.enabled else []
+        return {"enabled": service.config.breaker.enabled, "endpoints": len(service.config.endpoints),
+                "open": states.count("open"), "half_open": states.count("half_open")}
+
+    @app.get("/v0/delivery/endpoints")
+    def delivery_endpoints() -> dict:
+        """Configured endpoints with their circuit-breaker state (Issue #3). Never returns secrets."""
+        items = service.endpoint_states()
+        return {"breaker_enabled": service.config.breaker.enabled, "count": len(items), "items": items}
 
     @app.post("/v0/events", status_code=201)
     def ingest(d: DetectionInput) -> dict:
