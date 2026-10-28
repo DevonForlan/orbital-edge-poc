@@ -67,6 +67,7 @@
 | Pilot Issue #15 / PR #16 (docs-only) | ✔ merged (`88a17ae`). Implement run and review fix-loop both completed by the worker |
 | Scheduled Task launch (Issue #20, PR #22) | ✔ merged (`0d54ae3`). Owner decision **B**: `conhost.exe --headless → powershell.exe`, measured on the owner's machine. The earlier wscript launcher was dropped because the company endpoint protection terminated it. Re-registered from the control checkout: `-Status` reports `MatchesRepository True` |
 | CI runner pin (PR #26) | ✔ merged (`b8411a0`). `ubuntu-24.04` (owner decision #23) |
+| Worker log retention (Issue #28) | In review (branch `chore/28-worker-log-retention`). Each cycle deletes `worker-*.log` older than `log_retention_days` (tracked config, default 14), also in dry-run; tooling only (`docs/AGENT_WORKFLOW.md` §9) |
 | Sprint 1 closeout docs (PR #13) | ✔ merged (`1e72641`) |
 | Sprint 2 design (PR #19) | ✔ merged (`12fa838`) as a design document: `design/11_SPRINT2_READINESS.md`, `reports/ENGINEERING_BASELINE_2026-10-23.md`. This does **not** approve implementation |
 | Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 |

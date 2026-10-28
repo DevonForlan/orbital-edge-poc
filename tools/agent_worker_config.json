@@ -49,6 +49,7 @@
   ],
   "branch_pattern": "^(feat|fix|docs|chore|refactor|test|perf)/{issue}-[a-z0-9._-]+$",
   "log_directory": ".agent/logs",
+  "log_retention_days": 14,
   "run_directory": ".agent/runs",
   "lock_file": ".agent/worker.lock",
   "lock_stale_minutes": 150,

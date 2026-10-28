@@ -383,6 +383,61 @@ Case 'housekeeping: merged + agent:merge-ready -> agent:done' {
     Check ((Labels $E 'prs' 20) -contains 'agent:done') 'PR done'; Check ((Labels $E 'issues' 3) -contains 'agent:done') 'issue done'
 }
 
+# ----------------------------------------------------------------- log retention
+
+function Set-Age([string]$Path, [int]$Days) { [IO.File]::SetLastWriteTimeUtc($Path, (Get-Date).ToUniversalTime().AddDays(-$Days)) }
+function New-OldFile([string]$Path, [int]$Days) {
+    New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
+    [IO.File]::WriteAllText($Path, "synthetic`n", $Utf8); Set-Age $Path $Days
+}
+
+Case 'log retention: old worker logs deleted, recent and current run log kept (dry-run)' {
+    $E = New-Env 'logret'; Save-State $E (New-State); Write-Config $E
+    $d = Join-Path $E.work '.agent\logs'
+    New-OldFile (Join-Path $d 'worker-20260101-000000-000-1.log') 20
+    New-OldFile (Join-Path $d 'worker-20260102-000000-000-2.log') 15
+    New-OldFile (Join-Path $d 'worker-20261020-000000-000-3.log') 2
+    $r = Invoke-Worker $E -Dry
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code)"
+    Check (-not (Test-Path (Join-Path $d 'worker-20260101-000000-000-1.log'))) '20-day log deleted'
+    Check (-not (Test-Path (Join-Path $d 'worker-20260102-000000-000-2.log'))) '15-day log deleted'
+    Check (Test-Path (Join-Path $d 'worker-20261020-000000-000-3.log')) 'recent log kept'
+    $logs = @(Get-ChildItem $d -Filter 'worker-*.log'); Check ($logs.Count -eq 2) "recent + current run log remain, got $($logs.Count)"
+    Check ((Logs $E) -match '"event":"log_retention","data":\{"deleted":2,"retention_days":14\}') 'one log_retention event with the count'
+    Check ((MutatingCalls $E).Count -eq 0) 'no mutating gh calls'
+}
+
+Case 'log retention: non-matching files, subdirectories and .agent/runs are untouched; no event when nothing deleted' {
+    $E = New-Env 'logret-other'; Save-State $E (New-State); Write-Config $E
+    $d = Join-Path $E.work '.agent\logs'
+    $keep = @((Join-Path $d 'notes.txt'), (Join-Path $d 'worker-old.log.bak'), (Join-Path $d 'worker-old.logx'),
+              (Join-Path $d 'other-old.log'), (Join-Path $d 'sub\worker-old.log'), (Join-Path $E.work '.agent\runs\r1\worker-old.log'))
+    foreach ($f in $keep) { New-OldFile $f 30 }
+    $r = Invoke-Worker $E -Dry
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code)"
+    foreach ($f in $keep) { Check (Test-Path $f) "kept: $f" }
+    Check ((Logs $E) -notmatch '"event":"log_retention"') 'no log_retention event'
+}
+
+Case 'log retention: invalid log_retention_days -> exit 2; missing key defaults to 14' {
+    $E = New-Env 'logret-cfg'; Save-State $E (New-State)
+    foreach ($v in @(0, -1, 1.5, '14', 100000)) {
+        Write-Config $E @{ 'log_retention_days' = $v }
+        $r = Invoke-Worker $E -Dry; Check ($r.Code -eq 2) "log_retention_days=$v rejected, got $($r.Code)"
+        Check ($r.Out -match 'log_retention_days must be') "message for $v"
+    }
+    Write-Config $E
+    $cfg = [IO.File]::ReadAllText($E.config, $Utf8) | ConvertFrom-Json
+    $cfg.PSObject.Properties.Remove('log_retention_days')
+    [IO.File]::WriteAllText($E.config, ($cfg | ConvertTo-Json -Depth 10), $Utf8)
+    $d = Join-Path $E.work '.agent\logs'
+    New-OldFile (Join-Path $d 'worker-old-15.log') 15; New-OldFile (Join-Path $d 'worker-old-13.log') 13
+    $r = Invoke-Worker $E -Dry
+    Check ($r.Code -eq 0) "missing key accepted, got $($r.Code)"
+    Check (-not (Test-Path (Join-Path $d 'worker-old-15.log'))) '15-day log deleted with default 14'
+    Check (Test-Path (Join-Path $d 'worker-old-13.log')) '13-day log kept with default 14'
+}
+
 
 # ----------------------------------------------------------------- local config / dedicated checkout
 
