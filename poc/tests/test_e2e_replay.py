@@ -133,3 +133,19 @@ def test_dashboard_renders_the_committed_s01_replay_consistently():
         assert c["outcome"] == e["outcome"] == "acknowledged"
         assert c["acknowledgments"] == str(e["ground"]["acknowledgments"])
         assert c["ground_attempts"] == str(sum(len(d["attempts"]) for d in e["ground"]["deliveries"]))
+
+
+def test_rerun_on_the_same_store_does_not_duplicate_deliveries(tmp_path):
+    """R4-5: re-running the bridge on the same persistent store is idempotent (bridge_duplicate)."""
+    from orbital_edge.delivery.store import DeliveryStore
+
+    store = str(tmp_path / "rerun.sqlite")
+    first = run_e2e_replay("S01", tmp_path / "1", max_events=12, store_path=store).manifest
+    second = run_e2e_replay("S01", tmp_path / "2", max_events=12, store_path=store).manifest
+    assert first.counts["ground"] == second.counts["ground"]            # same delivery rows, same attempts
+    assert second.receiver["requests"] == 0                             # nothing re-sent
+    assert second.counts["acknowledgments"] == 0                         # already acknowledged, not again
+    s = DeliveryStore(store)
+    acts = [e["action"] for e in s.audit_entries()]
+    assert acts.count("event_bridged") == 12 and acts.count("bridge_duplicate") == 12
+    assert len(s.list_deliveries()) == first.counts["ground"]["deliveries"] and s.verify_audit()["valid"]
