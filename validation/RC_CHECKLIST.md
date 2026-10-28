@@ -29,3 +29,41 @@ Release-candidate state checked: code commit `7d1389e` (main `a7caac2` incl. #52
 | [x] RC-21 | Validation documents filled: no `TBD_FROM_FINAL_RUN` left except where explicitly deferred | `grep -rn TBD_FROM_FINAL_RUN validation demo design RELEASE_NOTES_RC.md FINAL_PROJECT_STATE.md` | none left; deferred items are named in RC-02, RC-03, RC-19, RC-20, RC-23 | grep |
 | [x] RC-22 | Claims review: no forbidden wording; every number labelled | `demo/DEMO_CHECKLIST.md` §3; forbidden-wording, secret, private-path and endpoint scans | pass (forbidden terms appear only as negations; scan hits are test fixtures and redaction patterns) | RC regression log |
 | [ ] RC-23 | Owner review recorded on Issue #6 | Issue #6 comment | pending (owner action) | — |
+
+## Post-merge procedure (the only steps that need the merged commit)
+
+Run after the owner has merged PR #53 and the closeout PR. Every command is copy-paste (Windows PowerShell, repository-relative, output outside the repository). Nothing here changes product code.
+
+**1. Merged commit and CI (RC-02, RC-03, RC-18).**
+```powershell
+$SHA = gh api repos/DevonForlan/orbital-edge-poc/commits/main --jq .sha
+gh run list --commit $SHA --json name,conclusion,workflowName      # CI push run on main: smoke 3.11 + full 3.13
+gh workflow run agent-workflow.yml --ref main                      # PowerShell 5.1 suite on Windows (manual trigger)
+```
+
+**2. Fresh clone, install, tests, no local-only dependency (RC-01 on the merged commit, RC-20).**
+```powershell
+$W = "$env:TEMP\oe-rc"; Remove-Item -Recurse -Force $W -ErrorAction SilentlyContinue
+git clone https://github.com/DevonForlan/orbital-edge-poc.git $W; cd $W; git checkout $SHA
+cd poc; python -m venv .venv; .\.venv\Scripts\python -m pip install -e ".[dev]" -c requirements-lock.txt
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python -m orbital_edge.cli export-schemas; git status --short   # expected: empty (no drift)
+```
+
+**3. Demo from the fresh clone (RC-20).** Mode A (happy path) and mode B (failure / recovery), then the dashboard:
+```powershell
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S01 --out $env:TEMP\oe-rc-out\e2e
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S02 --out $env:TEMP\oe-rc-out\fr --behavior workflow:duty-officer-alerts=always:503 --behavior workflow:batch-archive=gone --breaker --recover
+.\.venv\Scripts\python -m orbital_edge.dashboard --timeline $env:TEMP\oe-rc-out\e2e\S01\timeline.json --out $env:TEMP\oe-rc-out\dashboard.html
+cd ..; git status --short    # expected: empty
+```
+Expected: S01 150 / 150 acknowledged and `space_section_sha256` equal to `reports/e2e/S01/manifest.json`; S02 982 / 982 delivered after recovery, 209 redrives; audit valid in both.
+
+**4. Reproducibility manifest of the merged commit (RC-19).**
+```powershell
+.\poc\.venv\Scripts\python tools\build_repro_manifest.py --out $env:TEMP\oe-rc-out\reproducibility_manifest.json --artifact reports/e2e/S01/manifest.json --artifact reports/e2e/S10/manifest.json --artifact reports/e2e/failure_recovery/S02/manifest.json --artifact reports/e2e/S01/timeline.json
+Get-FileHash $env:TEMP\oe-rc-out\reproducibility_manifest.json -Algorithm SHA256
+```
+Publish the file and its hash on Issue #6 (the manifest is not committed: it records the commit it was built from).
+
+**5. Record.** One evidence-only PR (no product code) updates this checklist (RC-02, RC-03, RC-19, RC-20 with the merged-commit evidence), `FINAL_PROJECT_STATE.md` and `DEVELOPMENT_STATUS.md`; the final closeout is posted on #39 and closure comments on #3, #4, #5, #6. RC-23 (owner review on #6) is the owner's. **LOCAL POC COMPLETE** is written only when RC-01 … RC-23 are all checked.

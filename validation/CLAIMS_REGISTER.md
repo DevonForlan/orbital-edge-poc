@@ -1,7 +1,7 @@
 # Claims register — Orbital Edge PoC
 
 > **Purpose:** every claim that may appear in a deck, demo, e-mail or report, with its evidence class, safe wording and forbidden wording. **Owner review is required before any external use.** AI-assisted; requires human review.
-> **Status:** 2026-10-28, draft for Issue #6. Rows marked *pending merge* become usable only after the named PR is merged.
+> **Status:** 2026-10-28, final for the release candidate (Issue #6). C-15 and C-16 become usable on `main` when PR #53 is merged.
 
 ## Evidence classes
 | Class | Meaning |
@@ -23,11 +23,13 @@
 | C-06 | Late critical events (S03) wait 0–720 s under Orbital Edge vs 102–822 s strict priority vs 80,248–115,263 s FIFO | `reports/RESULTS_SUMMARY.md` S03 | MEASURED_SIMULATION_RESULT | "in the controlled scenario" | "real-time", "near-real-time delivery" |
 | C-07 | 7,585 NASA FIRMS NOAA-20 VIIRS NRT records (Australia subset, 2026-10-12/13, sha256 `158b23b2…`) were ingested into valid Event Objects with complete provenance and 0 adapter errors | S10, dataset provenance sidecar | PUBLIC_DATA_REPLAY | "replayed public NASA FIRMS detections as input" | "tested on satellite data from orbit", "validated with real spacecraft output" |
 | C-08 | Event Delivery Service sends signed (Standard Webhooks) CloudEvents to loopback endpoints with retry, idempotency (`webhook-id`), hash-chained audit and acknowledgment | `design/09`, `test_delivery.py` | LOCAL_MEASUREMENT (behaviour tested) | "a local reference implementation of reliable webhook delivery" | "production-ready", "secure delivery to emergency services", "tamper-proof audit" |
-| C-09 | Opt-in per-endpoint circuit breaker defers deliveries to an unhealthy endpoint without consuming attempts, probes once, and survives restart | PR #35 (merged), PR #43 (*pending merge*) | LOCAL_MEASUREMENT | "local tests show …" | "guarantees availability" |
+| C-09 | Opt-in per-endpoint circuit breaker defers deliveries to an unhealthy endpoint without consuming attempts, probes once, and survives restart | PR #35, PR #43 (merged); `test_breaker_dispatch.py` | LOCAL_MEASUREMENT | "local tests show …" | "guarantees availability" |
 | C-10 | Local loopback webhook timings (enqueue → delivered, workflow → ack) | `delivery-metrics/1.0`, `e2e-timeline/1.0` ground section | LOCAL_MEASUREMENT | "on a local machine over loopback" | "end-to-end latency", "detection-to-workflow latency", any sum with simulated times |
 | C-11 | Simulated space hop and wall-clock ground hop are reported separately; no cross-basis latency is computed | `design/12`, `validate_timeline` | design property (tested) | "two separate clocks, never combined" | "total latency from detection to action" |
 | C-12 | A v0.1 Event Object is ≈4.1–4.7 KB in canonical JSON | Phase 4 records | MEASURED_SIMULATION_RESULT (sizes of generated objects) | "verbose v0.1 encoding, not optimised" | "fits the downlink budget" (budget unknown: TAS_INPUT_REQUIRED) |
 | C-13 | Fair comparison: every policy gets identical workload, contact plan, sizes, failures and seed (fingerprint enforced) | `spec/04`, `runner.fingerprint` | design property (tested) | "same inputs for every policy" | — |
+| C-15 | Operator redrive re-sends a failed or dead-lettered delivery with the same `delivery_id` and payload; the receiver applies it once even after a lost response; the Event Object is never reopened | PR #52 (merged); `test_redrive.py`; `reports/e2e/failure_recovery/S02` | LOCAL_MEASUREMENT | "receiver-side de-duplication gives one workflow item per delivery in local tests" | "exactly-once delivery", "guaranteed delivery" |
+| C-16 | `e2e-replay` joins the simulated space hop and the loopback ground hop into `e2e-timeline/1.0` with a reproducible simulated section: S01 150 → 150 acknowledged; S10 7,585 records → 6,846 delivered, 739 not downlinked; S02 failure / recovery 982 / 982 delivered after recovery | PR #53; `reports/e2e/*/manifest.json` | MEASURED_SIMULATION_RESULT (space) + LOCAL_MEASUREMENT (ground) + PUBLIC_DATA_REPLAY (S10 input) | "a local end-to-end replay of simulated downlink and loopback delivery" | "end-to-end latency", "satellite-to-operator delivery time", "mission demonstration" |
 | C-14 | Value for TAS / any mission | none | TAS_INPUT_REQUIRED | "would need representative mission inputs to assess" | "TAS validated", "TAS tested", "flight proven", "operational readiness", "mission SLA met" |
 
 ## Global forbidden wording

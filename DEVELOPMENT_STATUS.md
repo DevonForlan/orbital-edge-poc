@@ -25,7 +25,7 @@
 | Dashboard: Mission Replay, Baseline Comparison, adverse findings | `poc/src/orbital_edge/dashboard/`, `design/13` | merged — PR #46 (`b927bdf`) | `test_dashboard.py` |
 | Dashboard: Event Queue and Event Detail from `e2e-timeline/1.0` (`--timeline`) | `design/13` §3.1 | merged — PR #49 (`49feefb`) | `test_dashboard_timeline.py`; renders `reports/e2e/S01/timeline.json` (test on `feat/4-e2e-replay`) |
 | Validation registers (claims, limitations, partner inputs, failure / recovery matrix) | `validation/` | merged — PR #45 (`f2fe6aa`) | documents |
-| Validation report, matrix, reproducibility manifest, demo package, RC checklist (skeletons) | `validation/`, `demo/`, `design/14`, `tools/build_repro_manifest.py` | merged as skeletons — PR #50 (`d9a178d`); final values filled at closeout | `test_repro_manifest.py` |
+| Validation report, matrix, reproducibility manifest, demo package, RC checklist | `validation/`, `demo/`, `design/14`, `tools/build_repro_manifest.py` | skeletons merged — PR #50 (`d9a178d`); filled from the RC regression in the closeout PR | `test_repro_manifest.py` |
 | Agent worker tooling (bounded `gh` per-call timeout) | `tools/agent_worker.ps1` | merged — PR #47 (`30c120c`) | `tools/tests/Test-AgentWorker.ps1` |
 
 ### Committed end-to-end evidence (`reports/e2e/`, from the manifests)
@@ -46,7 +46,7 @@ Reproduction commands: `poc/README.md` §6.
 |---|---|---|
 | Issue #3 slice 3.3 redrive | `feat/3-redrive` | merged (PR #52, `a7caac2`) |
 | Issue #4 slices 4.3 / 4.4b `e2e-replay` | `feat/4-e2e-replay` | PR #53, in review; needs the owner's merge decision |
-| Issue #6 release-candidate closeout docs | `docs/6-rc-closeout` (stacked on `feat/4-e2e-replay`) | filled from the RC regression; PR opens after #53 is merged |
+| Issue #6 release-candidate closeout docs | `docs/6-rc-closeout` (stacked on `feat/4-e2e-replay`) | filled from the RC regression; the PR is opened as soon as #53 is merged (procedure: `validation/RC_CHECKLIST.md` §Post-merge) |
 
 ### What remains
 
