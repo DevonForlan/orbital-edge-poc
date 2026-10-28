@@ -87,6 +87,18 @@ CREATE TABLE IF NOT EXISTS endpoint_health (
     last_error TEXT,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS delivery_redrives (
+    redrive_id TEXT PRIMARY KEY,    -- idempotency key (client-supplied or derived)
+    delivery_id TEXT NOT NULL REFERENCES deliveries(delivery_id),
+    requested_at TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    prior_status TEXT NOT NULL,     -- failed | dead_letter
+    prior_attempts INTEGER NOT NULL,
+    result TEXT,                    -- null until the redriven delivery settles: delivered | failed | dead_letter
+    completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_redrives_delivery ON delivery_redrives(delivery_id);
 CREATE INDEX IF NOT EXISTS ix_deliveries_due ON deliveries(status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS ix_audit_event ON audit_log(event_id);
 """
@@ -241,6 +253,34 @@ class DeliveryStore:
     def acks_for(self, event_id: str) -> list[dict]:
         return [dict(r) for r in self._all(
             "SELECT * FROM acknowledgments WHERE event_id=? ORDER BY acknowledged_at, ack_id", (event_id,))]
+
+    # --------------------------------------------------------------- redrives
+
+    def insert_redrive(self, **row: Any) -> bool:
+        cols = ", ".join(row)
+        qs = ", ".join("?" for _ in row)
+        with self.lock:
+            cur = self.conn.execute(f"INSERT OR IGNORE INTO delivery_redrives ({cols}) VALUES ({qs})",
+                                    list(row.values()))
+            return cur.rowcount == 1
+
+    def update_redrive(self, redrive_id: str, **fields: Any) -> None:
+        sets = ", ".join(f"{k}=?" for k in fields)
+        with self.lock:
+            self.conn.execute(f"UPDATE delivery_redrives SET {sets} WHERE redrive_id=?",
+                              [*fields.values(), redrive_id])
+
+    def get_redrive(self, redrive_id: str) -> dict | None:
+        row = self._one("SELECT * FROM delivery_redrives WHERE redrive_id=?", (redrive_id,))
+        return None if row is None else dict(row)
+
+    def redrives_for(self, delivery_id: str) -> list[dict]:
+        return [dict(r) for r in self._all(
+            "SELECT * FROM delivery_redrives WHERE delivery_id=? ORDER BY requested_at, rowid", (delivery_id,))]
+
+    def redrive_counts(self) -> dict[str, int]:
+        return {r[0]: r[1] for r in self._all(
+            "SELECT delivery_id, COUNT(*) FROM delivery_redrives GROUP BY delivery_id")}
 
     # ------------------------------------------------------------- audit log
 

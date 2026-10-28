@@ -17,7 +17,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException, Query
-from pydantic import AwareDatetime, BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from orbital_edge import EVENT_SCHEMA_VERSION, __version__
 from orbital_edge.delivery.clock import Clock
@@ -40,6 +40,14 @@ class AckRequest(BaseModel):
     acknowledged_at: AwareDatetime | None = None
     note: str | None = None
     ack_id: str | None = None
+
+
+class RedriveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(min_length=1, max_length=500)
+    redrive_id: str | None = Field(default=None, min_length=1, max_length=128)
+    actor: str = Field(default="operator", min_length=1, max_length=128)
+    force_gone: bool = False
 
 
 class ReplayRequest(BaseModel):
@@ -174,6 +182,19 @@ def create_app(poc_root: Path = POC_ROOT, policy_path: str = DEFAULT_POLICY, *,
     def deliveries(status: str | None = Query(None, pattern="^(pending|in_flight|delivered|failed|dead_letter)$")) -> dict:
         items = [{k: v for k, v in d.items() if k != "payload"} for d in service.store.list_deliveries(status)]
         return {"count": len(items), "items": items}
+
+    @app.post("/v0/deliveries/{delivery_id}/redrive")
+    def redrive(delivery_id: str, req: RedriveRequest, idempotency_key: str | None = Header(default=None)) -> dict:
+        """Re-send a failed (or, with force_gone, dead-lettered) delivery: same delivery_id and
+        payload. Idempotent per redrive_id (body) or Idempotency-Key header. The Event Object
+        is never reopened."""
+        try:
+            view, duplicate = service.redrive(delivery_id, reason=req.reason,
+                                              redrive_id=req.redrive_id or idempotency_key, actor=req.actor,
+                                              force_gone=req.force_gone)
+        except DeliveryError as exc:
+            _raise(exc)
+        return {**view, "duplicate": duplicate}
 
     @app.get("/v0/delivery/metrics")
     def metrics() -> dict:

@@ -80,6 +80,14 @@ def main(argv: list[str] | None = None) -> int:
     de = sub.add_parser("delivery-endpoints", help="circuit-breaker state per configured endpoint (JSON)")
     de.add_argument("--config", required=True)
     de.add_argument("--store", required=True)
+    rd = sub.add_parser("delivery-redrive", help="re-send a failed delivery (same delivery_id and payload)")
+    rd.add_argument("--config", required=True)
+    rd.add_argument("--store", required=True)
+    rd.add_argument("--delivery-id", required=True)
+    rd.add_argument("--reason", required=True)
+    rd.add_argument("--redrive-id", default=None)
+    rd.add_argument("--actor", default="operator")
+    rd.add_argument("--force-gone", action="store_true", help="also redrive a dead-lettered (410) delivery")
     dm = sub.add_parser("delivery-metrics", help="per-priority-level delivery metrics of a store (JSON)")
     dm.add_argument("--store", required=True)
     dm.add_argument("--out", default=None)
@@ -188,6 +196,22 @@ def main(argv: list[str] | None = None) -> int:
         svc = DeliveryService(DeliveryStore(a.store), cfg,
                               load_priority_policy(POC_ROOT / "policies" / "wildfire_priority_v0.1.0.json"))
         print(json.dumps({"breaker_enabled": cfg.breaker.enabled, "items": svc.endpoint_states()}, indent=1))
+        return 0
+    if a.cmd == "delivery-redrive":
+        from orbital_edge.delivery.config import load_delivery_config
+        from orbital_edge.delivery.service import DeliveryError, DeliveryService
+        from orbital_edge.delivery.store import DeliveryStore
+        from orbital_edge.policies.priority_rules import load_priority_policy
+
+        svc = DeliveryService(DeliveryStore(a.store), load_delivery_config(a.config),
+                              load_priority_policy(POC_ROOT / "policies" / "wildfire_priority_v0.1.0.json"))
+        try:
+            view, duplicate = svc.redrive(a.delivery_id, reason=a.reason, redrive_id=a.redrive_id, actor=a.actor,
+                                          force_gone=a.force_gone)
+        except DeliveryError as exc:
+            print(json.dumps({"error": exc.reason, "status": exc.status, **exc.detail}, indent=1))
+            return 2
+        print(json.dumps({**view, "duplicate": duplicate}, indent=1))
         return 0
     if a.cmd == "delivery-metrics":
         from orbital_edge.delivery.metrics import delivery_metrics

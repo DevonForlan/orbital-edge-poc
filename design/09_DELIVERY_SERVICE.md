@@ -143,3 +143,22 @@ On success the event is stored, one delivery per routed recipient is created exa
 **Ground hop of a bridged event** (`_settle` branch, wall clock): while any delivery is pending the event stays `delivered`; when every routed recipient accepted, `delivered → workflow_entered` (`workflow_entry_time` = last 2xx, basis `wall_clock`); otherwise `delivered → failed`. Only `delivery.webhook_attempts` changes; `delivery.attempts` / `partial_interruptions` (space hop) and `channel = simulated_link` are kept. Acknowledgment uses the existing path.
 
 **No cross-basis duration.** The bridge only checks ordering between `simulated` and `wall_clock` times (owner decision D5 = A). No audit entry, field or metric subtracts one basis from the other. Space-hop values are controlled simulation results; ground-hop values are local loopback measurements.
+
+## 11. Redrive (Issue #3, slice 3.3; owner decision D3 = A)
+
+Operator-initiated re-send of a delivery that ended `failed` (or `dead_letter` with `force_gone`).
+
+| Rule | Behaviour |
+|---|---|
+| Identity | Same `delivery_id` (= `webhook-id`) and the same frozen payload bytes (`payload_sha256` re-checked before the redrive). No new delivery row. |
+| Idempotency | `redrive_id` (body, `Idempotency-Key` header, or derived as uuid5(`delivery_id`, attempts at request time)). The same id again returns the original record with `duplicate: true` (audited `delivery_redrive_duplicate`); the same id for another delivery is 409 `redrive_id_conflict`. A double submit without an id is de-duplicated by the derived id. |
+| Allowed from | `failed`; `dead_letter` only with `force_gone` (otherwise 409 `gone_requires_force`). Any other status → 409 `not_redrivable`; unroutable rows (no endpoint at enqueue) → 409 `not_redrivable`; unknown → 404. A reason is required. |
+| Effect | `status = pending`, `next_attempt_at = now`; the dispatcher is woken. Retry, backoff, signing and the circuit breaker apply unchanged (an open endpoint defers the redriven row without an attempt). |
+| Budget | Each redrive grants `retry.max_attempts` further attempts (cap = attempts at the last redrive + `max_attempts`). |
+| Persistence | Table `delivery_redrives` (`CREATE TABLE IF NOT EXISTS`, additive): `redrive_id`, `delivery_id`, `requested_at`, `actor`, `reason`, `prior_status`, `prior_attempts`, `result` (null until the redriven delivery settles), `completed_at`. Survives restart. |
+| Audit | `delivery_redrive_requested` → `delivery_redrive_enqueued` → `delivery_redrive_completed` (result, current event state); `delivery_redrive_duplicate`. All in the existing hash chain. |
+| Event Object | Never reopened: no `failed → queued`, no lifecycle or timestamp change for a terminal event. If the event had not settled yet (another recipient still pending), it settles normally. `GET /v0/events/{id}/deliveries` shows `event_state` and the derived `effective_delivery_status` (`delivered` / `pending` / `failed`). |
+| Metrics | `delivery-metrics/1.0` gains the additive `redrives` count. |
+| Receiver semantics | The receiver de-duplicates by `webhook-id`: if the original attempt was accepted but its response was lost, the redrive returns the stored receipt and no second workflow item is created. This is receiver-side exactly-once **application**; transport stays at-least-once. |
+
+API `POST /v0/deliveries/{delivery_id}/redrive`; CLI `delivery-redrive --config --store --delivery-id --reason [--redrive-id] [--actor] [--force-gone]` (exit 2 with a JSON error). Tests: `poc/tests/test_redrive.py` (lost response, idempotency, status rules, budget, restart, breaker, API, CLI).

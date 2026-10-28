@@ -26,6 +26,13 @@ Delivery semantics (design/09_DELIVERY_SERVICE.md):
   recipients settle; ``delivery.channel`` stays ``simulated_link`` and only
   ``webhook_attempts`` changes. The two bases are only checked for ordering
   (``check_ground_start_order``); no duration across them is computed (owner decision D5 = A).
+* Redrive (Issue #3 slice 3.3, owner decision D3 = A): an operator re-sends a ``failed`` (or,
+  with ``force_gone``, ``dead_letter``) delivery. Delivery-level only: the same ``delivery_id``
+  (= ``webhook-id``) and the same frozen payload bytes are sent again, so the receiver
+  de-duplicates an earlier accepted copy (receiver-side exactly-once application, not
+  exactly-once transport). ``redrive_id`` is the idempotency key. Each redrive grants
+  ``retry.max_attempts`` further attempts. A ``failed`` Event Object is never reopened (no
+  ``failed -> queued``); the delivery report shows the effective delivery status.
 """
 
 from __future__ import annotations
@@ -334,7 +341,7 @@ class DeliveryService:
             self.store.update_delivery(d["delivery_id"], status="dead_letter", last_error=error, next_attempt_at=None)
             self._audit("dead_lettered", event_id=d["event_id"], delivery_id=d["delivery_id"], detail={"error": error})
             result = "dead_letter"
-        elif outcome == "permanent_http" or attempt_no >= self.config.retry.max_attempts:
+        elif outcome == "permanent_http" or attempt_no >= self._attempt_budget(d["delivery_id"]):
             self.store.update_delivery(d["delivery_id"], status="failed", last_error=error, next_attempt_at=None)
             self._audit("delivery_failed", event_id=d["event_id"], delivery_id=d["delivery_id"],
                         detail={"error": error, "attempts": attempt_no,
@@ -347,8 +354,80 @@ class DeliveryService:
             self._audit("retry_scheduled", event_id=d["event_id"], delivery_id=d["delivery_id"],
                         detail={"attempt": attempt_no, "delay_s": delay, "next_attempt_at": nxt})
             result = "retry_scheduled"
+        if result != "retry_scheduled":
+            self._close_redrive(d, result)
         self._settle(self.store.get_event(d["event_id"]))
         return result
+
+    # ------------------------------------------------------------- redrive
+
+    def _attempt_budget(self, delivery_id: str) -> int:
+        """Attempt cap: ``max_attempts``, or ``max_attempts`` more than at the last redrive."""
+        rs = self.store.redrives_for(delivery_id)
+        return (rs[-1]["prior_attempts"] if rs else 0) + self.config.retry.max_attempts
+
+    def redrive(self, delivery_id: str, *, reason: str, redrive_id: str | None = None, actor: str = "operator",
+                force_gone: bool = False) -> tuple[dict, bool]:
+        """Re-send a failed delivery with the same id and payload. Returns (view, duplicate)."""
+        if not reason or not reason.strip():
+            raise DeliveryError(422, "reason_required")
+        with self.store.lock:
+            d = self.store.get_delivery(delivery_id)
+            if d is None:
+                raise DeliveryError(404, "not_found", delivery_id=delivery_id)
+            rid = redrive_id or str(uuid.uuid5(DELIVERY_NS, f"redrive|{delivery_id}|{d['attempts']}"))
+            prior = self.store.get_redrive(rid)
+            if prior is not None:
+                if prior["delivery_id"] != delivery_id:
+                    raise DeliveryError(409, "redrive_id_conflict", redrive_id=rid,
+                                        delivery_id=prior["delivery_id"])
+                self._audit("delivery_redrive_duplicate", event_id=d["event_id"], delivery_id=delivery_id,
+                            detail={"redrive_id": rid, "actor": actor})
+                return self._redrive_view(delivery_id, rid), True
+            if d["status"] == "dead_letter" and not force_gone:
+                raise DeliveryError(409, "gone_requires_force", delivery_id=delivery_id,
+                                    hint="the endpoint answered 410 Gone; pass force_gone after fixing it")
+            if d["status"] not in ("failed", "dead_letter"):
+                raise DeliveryError(409, "not_redrivable", delivery_id=delivery_id, delivery_status=d["status"])
+            if d["payload"] is None or d["url"] is None:
+                raise DeliveryError(409, "not_redrivable", delivery_id=delivery_id, delivery_status=d["status"],
+                                    error="unroutable: no endpoint was configured at enqueue")
+            if sha256_hex(d["payload"].encode("utf-8")) != d["payload_sha256"]:
+                raise DeliveryError(409, "payload_integrity", delivery_id=delivery_id)
+            now = iso(self.clock.now())
+            self.store.insert_redrive(redrive_id=rid, delivery_id=delivery_id, requested_at=now, actor=actor,
+                                      reason=reason, prior_status=d["status"], prior_attempts=d["attempts"])
+            self._audit("delivery_redrive_requested", event_id=d["event_id"], delivery_id=delivery_id,
+                        detail={"redrive_id": rid, "actor": actor, "reason": reason, "prior_status": d["status"],
+                                "prior_attempts": d["attempts"], "force_gone": force_gone})
+            self.store.update_delivery(delivery_id, status="pending", next_attempt_at=now)
+            ev = self.store.get_event(d["event_id"])
+            self._audit("delivery_redrive_enqueued", event_id=d["event_id"], delivery_id=delivery_id,
+                        detail={"redrive_id": rid, "payload_sha256": d["payload_sha256"],
+                                "attempt_budget": d["attempts"] + self.config.retry.max_attempts,
+                                "event_state": ev.lifecycle.state.value})
+        for listener in list(self._enqueue_listeners):
+            try:
+                listener()
+            except Exception as exc:  # same isolation as enqueue
+                self.listener_errors += 1
+                self.last_listener_error = f"{type(exc).__name__}: {exc}"
+        return self._redrive_view(delivery_id, rid), False
+
+    def _redrive_view(self, delivery_id: str, redrive_id: str) -> dict:
+        d = {k: v for k, v in self.store.get_delivery(delivery_id).items() if k != "payload"}
+        return {"delivery": d, "redrive": self.store.get_redrive(redrive_id)}
+
+    def _close_redrive(self, d: dict, result: str) -> None:
+        rs = self.store.redrives_for(d["delivery_id"])
+        if not rs or rs[-1]["result"] is not None:
+            return
+        r = rs[-1]
+        self.store.update_redrive(r["redrive_id"], result=result, completed_at=iso(self.clock.now()))
+        ev = self.store.get_event(d["event_id"])
+        self._audit("delivery_redrive_completed", event_id=d["event_id"], delivery_id=d["delivery_id"],
+                    detail={"redrive_id": r["redrive_id"], "result": result,
+                            "event_state": ev.lifecycle.state.value})
 
     # ------------------------------------------------------ circuit breaker
 
@@ -503,13 +582,21 @@ class DeliveryService:
     # ------------------------------------------------------------- views
 
     def delivery_report(self, event_id: str) -> dict:
-        self._require(event_id)
+        ev = self._require(event_id)
         out = []
         for d in self.store.deliveries_for(event_id):
             d = {k: v for k, v in d.items() if k != "payload"}
             d["attempt_log"] = self.store.attempts_for(d["delivery_id"])
+            d["redrives"] = self.store.redrives_for(d["delivery_id"])
             out.append(d)
-        return {"event_id": event_id, "deliveries": out, "acknowledgments": self.store.acks_for(event_id)}
+        statuses = {d["status"] for d in out}
+        effective = (None if not out else "delivered" if statuses == {"delivered"}
+                     else "pending" if statuses & {"pending", "in_flight"} else "failed")
+        # Derived, delivery/report layer only: a redriven delivery can succeed while the
+        # Event Object stays in its terminal ``failed`` state (it is never reopened).
+        return {"event_id": event_id, "event_state": ev.lifecycle.state.value,
+                "effective_delivery_status": effective, "deliveries": out,
+                "acknowledgments": self.store.acks_for(event_id)}
 
     def run_until_idle(self, *, max_wait_s: float = 30.0, sleep=time.sleep) -> list[dict]:
         """Real-time helper for demos: dispatch, sleep until next due time, repeat."""
