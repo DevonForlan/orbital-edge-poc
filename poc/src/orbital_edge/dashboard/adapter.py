@@ -5,7 +5,9 @@ Nothing here computes a metric. Values are taken from generated artefacts as the
   reuse ``experiments.report.ROWS`` and ``_fmt``, so the dashboard table cannot diverge from the
   committed ``comparison.md``;
 - the Phase 5 sweep ``reports/phase5/{sweep_manifest,paired_comparisons}.json``
-  (``phase5-results/1.0``). Paired labels and deltas are shown as generated.
+  (``phase5-results/1.0``). Paired labels and deltas are shown as generated;
+- an ``e2e-timeline/1.0`` file (``bridge.timeline``), checked with ``validate_timeline``. Its values
+  are shown as given; the dashboard adds no duration and never combines the two time bases.
 Every artefact is identified by its path relative to the repository and its sha256.
 """
 
@@ -16,6 +18,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from orbital_edge.bridge.timeline import Timeline, TimelineError, validate_timeline
 from orbital_edge.experiments.report import ROWS, _fmt
 
 PHASE5_SCHEMA = "phase5-results/1.0"
@@ -52,15 +55,33 @@ class SweepView:
     sources: list[Source] = field(default_factory=list)
 
 
+@dataclass
+class TimelineView:
+    timeline: Timeline
+    events: list  # TimelineEvent, in queue order (see ``queue_order``)
+    sources: list[Source] = field(default_factory=list)
+
+
 def _source(path: Path, root: Path) -> Source:
     return Source(path.resolve().relative_to(root.resolve()).as_posix(),
                   hashlib.sha256(path.read_bytes()).hexdigest())
 
 
+def _source_or_name(path: Path, root: Path | None) -> Source:
+    """Like ``_source`` but never exposes a local absolute path: outside ``root`` only the file name is shown."""
+    try:
+        return _source(path, root) if root is not None else Source(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+    except ValueError:
+        return Source(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+
+
 def _json(path: Path) -> dict:
     if not path.is_file():
         raise EvidenceError(f"missing generated artefact: {path.name}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise EvidenceError(f"{path.name}: not valid JSON ({exc.msg})") from exc
 
 
 def load_run(run_dir: Path, root: Path) -> RunView:
@@ -100,3 +121,19 @@ def latest_runs(runs_dir: Path) -> list[Path]:
         if runs:
             out.append(max(runs, key=lambda r: (len(_json(r / "manifest.json")["policies"]), r.name)))
     return out
+
+
+def queue_order(event) -> tuple:
+    """Deterministic Event Queue order: priority level (1 = most urgent), then the simulated SLA
+    deadline as given (ISO UTC strings of one basis sort chronologically), then event id. Ordering only."""
+    return event.priority_level, event.space.sla_deadline, event.event_id
+
+
+def load_timeline(path: Path, root: Path | None = None) -> TimelineView:
+    """Read one ``e2e-timeline/1.0`` JSON file and validate it (``EvidenceError`` if missing or invalid)."""
+    doc = _json(path)
+    try:
+        t = validate_timeline(doc)
+    except TimelineError as exc:
+        raise EvidenceError(f"{path.name}: not a valid e2e-timeline/1.0 document: {exc}") from exc
+    return TimelineView(t, sorted(t.events, key=queue_order), [_source_or_name(path, root)])
