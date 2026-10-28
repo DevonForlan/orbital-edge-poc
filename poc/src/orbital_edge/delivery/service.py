@@ -19,6 +19,13 @@ Delivery semantics (design/09_DELIVERY_SERVICE.md):
   A due delivery to an open endpoint is *deferred* - ``next_attempt_at`` moves to the next
   probe time - with no attempt row, no attempt count and no Event Object change; half-open
   allows exactly one probe. Other endpoints are dispatched normally (no head-of-line block).
+* Simulator bridge (Issue #4, slice 4.2; design/11 section 2): ``enqueue_event`` accepts an
+  Event Object whose simulated space hop ``queued -> transmitting -> delivered`` (basis
+  ``simulated``) was projected by ``bridge.project_space_hop``. The ground hop runs here on
+  the wall clock: ``delivered -> workflow_entered`` (or ``-> failed``) once the routed
+  recipients settle; ``delivery.channel`` stays ``simulated_link`` and only
+  ``webhook_attempts`` changes. The two bases are only checked for ordering
+  (``check_ground_start_order``); no duration across them is computed (owner decision D5 = A).
 """
 
 from __future__ import annotations
@@ -32,6 +39,7 @@ from datetime import timedelta
 import httpx
 
 from orbital_edge import __version__
+from orbital_edge.bridge.space_hop import BridgeOrderingError, check_ground_start_order
 from orbital_edge.delivery import breaker as brk
 from orbital_edge.delivery import signing
 from orbital_edge.delivery.clock import Clock, SystemClock, iso, parse_iso
@@ -39,7 +47,7 @@ from orbital_edge.delivery.config import DeliveryConfig
 from orbital_edge.delivery.store import DeliveryStore, DuplicateEvent
 from orbital_edge.events.canonical import canonical_bytes, sha256_hex, unit_interval
 from orbital_edge.events.cloudevents import to_cloudevent
-from orbital_edge.events.factory import IngestResult, build_event, finalize_event
+from orbital_edge.events.factory import IngestResult, build_event, finalize_event, verify_integrity
 from orbital_edge.events.lifecycle import can_transition
 from orbital_edge.events.model import (
     DetectionInput,
@@ -54,6 +62,7 @@ from orbital_edge.policies.priority_rules import PriorityPolicy
 ACTOR = f"orbital_edge.delivery@{__version__}"
 DELIVERY_NS = uuid.UUID("0c3f1d6e-5b8a-4b9e-9d7c-6f72626974ed")
 RETRYABLE_STATUS = frozenset({408, 425, 429}) | frozenset(range(500, 600))
+SPACE_HOP = (S.QUEUED, S.TRANSMITTING, S.DELIVERED)
 
 
 class DeliveryError(Exception):
@@ -160,6 +169,65 @@ class DeliveryService:
                     self.last_listener_error = f"{type(exc).__name__}: {exc}"
 
         return ev
+
+    # ------------------------------------------------------------- bridge
+
+    def enqueue_event(self, ev: EventObject, *, origin: dict | None = None) -> tuple[EventObject, bool]:
+        """Hand a simulated-downlinked Event Object to the ground hop. Returns (event, duplicate).
+
+        Accepted only with the simulated space hop of ``project_space_hop``. Enqueueing the
+        same event again (same ``integrity.core_sha256``) is an idempotent no-op that returns the
+        stored event; a different core under the same id is a ``bridge_conflict``.
+        """
+        reason = self._bridge_shape_error(ev)
+        if reason is not None:
+            self._audit("bridge_refused", event_id=ev.event_id, detail={"reason": reason})
+            raise DeliveryError(422, "bridge_invalid", event_id=ev.event_id, error=reason)
+        stored = self.store.get_event(ev.event_id)
+        if stored is not None:
+            if stored.integrity.core_sha256 != ev.integrity.core_sha256:
+                self._audit("bridge_conflict", event_id=ev.event_id,
+                            detail={"stored_core_sha256": stored.integrity.core_sha256,
+                                    "offered_core_sha256": ev.integrity.core_sha256})
+                raise DeliveryError(409, "bridge_conflict", event_id=ev.event_id)
+            self._audit("bridge_duplicate", event_id=ev.event_id, detail={"state": stored.lifecycle.state.value})
+            return stored, True
+        try:
+            check_ground_start_order(ev, self._ts())
+        except BridgeOrderingError as exc:
+            self._audit("bridge_refused", event_id=ev.event_id, detail={"reason": "ordering", "error": str(exc)})
+            raise DeliveryError(409, "bridge_ordering", event_id=ev.event_id, error=str(exc)) from exc
+        try:
+            self.store.insert_event(ev)
+        except DuplicateEvent:  # raced with another enqueue of the same event
+            return self.enqueue_event(ev, origin=origin)
+        t = ev.timestamps
+        self._audit("event_bridged", event_id=ev.event_id,
+                    detail={"origin": origin or {}, "priority": ev.derived.priority.level,
+                            "recipients": ev.derived.routing.recipients, "core_sha256": ev.integrity.core_sha256,
+                            "space_hop": {name: {"at": getattr(t, name).at.isoformat(), "basis": "simulated"}
+                                          for name in ("queue_entry_time", "scheduled_time",
+                                                       "delivery_completion_time")},
+                            "space_attempts": ev.delivery.attempts})
+        return self.enqueue(ev), False
+
+    @staticmethod
+    def _bridge_shape_error(ev: EventObject) -> str | None:
+        if not verify_integrity(ev):
+            return "integrity_mismatch"
+        if ev.lifecycle.state is not S.DELIVERED:
+            return f"state_not_delivered:{ev.lifecycle.state.value}"
+        tail = ev.lifecycle.history[-3:]
+        if tuple(h.state for h in tail) != SPACE_HOP or any(h.at.basis is not TimeBasis.SIMULATED for h in tail):
+            return "no_simulated_space_hop"
+        done = ev.timestamps.delivery_completion_time
+        if done is None or done.basis is not TimeBasis.SIMULATED:
+            return "delivery_completion_not_simulated"
+        if ev.delivery.channel != "simulated_link":
+            return "channel_not_simulated_link"
+        if not ev.derived.routing.recipients:
+            return "no_routed_recipient"
+        return None
 
     def add_enqueue_listener(self, fn) -> None:
         self._enqueue_listeners.append(fn)
@@ -332,6 +400,8 @@ class DeliveryService:
     def _settle(self, ev: EventObject) -> EventObject:
         """Advance the event lifecycle from the state of its deliveries."""
         ds = self.store.deliveries_for(ev.event_id)
+        if ds and ev.lifecycle.state is S.DELIVERED and ev.delivery.channel == "simulated_link":
+            return self._settle_bridged(ev, ds)
         if not ds or ev.lifecycle.state not in (S.QUEUED, S.TRANSMITTING):
             return ev
         statuses = {d["status"] for d in ds}
@@ -351,6 +421,28 @@ class DeliveryService:
         if ev.lifecycle.state is S.QUEUED:
             ev = self._transition(ev, [S.TRANSMITTING], "no deliverable endpoint", scheduled_time=None)
         return self._transition(self._with_attempts(ev, attempts), [S.FAILED], "undeliverable: " + ", ".join(bad))
+
+    def _settle_bridged(self, ev: EventObject, ds: list[dict]) -> EventObject:
+        """Ground hop of a bridged event (wall clock): delivered -> workflow_entered | failed.
+        The simulated space-hop times and ``delivery.attempts`` are never touched."""
+        statuses = {d["status"] for d in ds}
+        ev = self._with_webhook_attempts(ev, sum(d["attempts"] for d in ds))
+        if statuses & {"pending", "in_flight"}:
+            return ev
+        if statuses == {"delivered"}:
+            at = Timestamp(at=max(parse_iso(d["delivered_at"]) for d in ds), basis=TimeBasis.WALL_CLOCK)
+            return self._transition(ev, [S.WORKFLOW_ENTERED], "all routed recipients accepted (ground hop)",
+                                    workflow_entry_time=at)
+        bad = sorted(f"{d['recipient']}:{d['status']}" for d in ds if d["status"] != "delivered")
+        return self._transition(ev, [S.FAILED], "ground hop undeliverable: " + ", ".join(bad))
+
+    def _with_webhook_attempts(self, ev: EventObject, attempts: int) -> EventObject:
+        if ev.delivery.webhook_attempts == attempts:
+            return ev
+        dm = ev.delivery.model_copy(update={"webhook_attempts": attempts})
+        new = finalize_event(EventObject.model_validate({**ev.model_dump(mode="python"), "delivery": dm.model_dump()}))
+        self.store.update_event(new)
+        return new
 
     def _with_attempts(self, ev: EventObject, attempts: int) -> EventObject:
         if ev.delivery.channel == "webhook" and ev.delivery.webhook_attempts == attempts:

@@ -86,6 +86,7 @@ Only events whose space hop ends `delivered` are bridged. Simulator `failed`, `e
 ```python
 DeliveryService.enqueue_event(ev: EventObject, *, origin: dict) -> EventObject   # new
 ```
+*As implemented (slice 4.2):* the method returns `(event, duplicate)` like `acknowledge`, so callers can count idempotent re-runs. Refusals: 422 `bridge_invalid` (integrity, state, basis, channel, routing; audited `bridge_refused`), 409 `bridge_ordering` (audited `bridge_refused`), 409 `bridge_conflict` (audited). Success is audited `event_bridged`; a duplicate `bridge_duplicate`. See `09_DELIVERY_SERVICE.md` §10.
 - Accepts an Event Object whose state is `delivered`, whose space-hop entries are `simulated`, and whose routing is present.
 - Rejects other states with a clear error.
 - Stores the event and creates the deliveries rows.
