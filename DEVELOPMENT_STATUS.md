@@ -4,7 +4,7 @@
 
 ## Current state (2026-10-28, release-candidate closeout)
 
-**RC status: not yet a release candidate.** The project may be called **LOCAL POC COMPLETE** only when every criterion in [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) is met with a recorded result from the release-candidate commit. "Local PoC complete" is a statement about a local proof of concept under controlled assumptions, not a flight, mission, partner or operational statement. `main` is at `f3d755e`.
+**RC status: not yet a release candidate.** The project may be called **LOCAL POC COMPLETE** only when every criterion in [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) is met with a recorded result from the release-candidate commit. "Local PoC complete" is a statement about a local proof of concept under controlled assumptions, not a flight, mission, partner or operational statement. `main` is at `a7caac2` (#52 merged); PR #53 (slices 4.3 / 4.4b) is in review.
 
 ### Capabilities
 
@@ -17,11 +17,11 @@
 | Background dispatcher, per-level delivery metrics | `delivery/dispatcher.py`, `design/09` §9 | merged — PR #10 (`d0dfc76`); wait-budget test robustness PR #32 (`f3d755e`) | `test_dispatcher.py` |
 | Store reads under the shared lock | `delivery/store.py` | merged — PR #42 (`d30824d`) | `test_store_concurrency.py` |
 | Circuit breaker: state machine and `endpoint_health` store; dispatch integration, `GET /v0/delivery/endpoints`, `cli delivery-endpoints` | `delivery/breaker.py`, `delivery/service.py` | merged — PR #35 (`934bfc5`), PR #43 (`734efe5`) | `test_breaker.py`, `test_breaker_dispatch.py` |
-| Redrive (delivery-level, idempotent `redrive_id`, Event Object never reopened) | `design/09` §11, `cli delivery-redrive`, `POST /v0/deliveries/{delivery_id}/redrive` | **in review** — PR #52 (branch `feat/3-redrive`, slice 3.3) | `test_redrive.py`; failure / recovery e2e run below |
+| Redrive (delivery-level, idempotent `redrive_id`, Event Object never reopened) | `design/09` §11, `cli delivery-redrive`, `POST /v0/deliveries/{delivery_id}/redrive` | merged — PR #52 (`a7caac2`, slice 3.3) | `test_redrive.py`; failure / recovery e2e run below |
 | Space-hop projection and ground-start ordering check | `bridge/space_hop.py` | merged — PR #36 (`30f6cdd`) | `test_bridge_space_hop.py` |
 | `e2e-timeline/1.0` contract, builder, validator, CSV | `bridge/timeline.py`, `design/12` | merged — PR #44 (`c7ef33f`) | `test_e2e_timeline.py`, `poc/schemas/` |
 | Bridge enqueue (`enqueue_event`): simulated space hop → loopback ground hop | `delivery/service.py`, `design/09` §10 | merged — PR #48 (`d716105`) | `test_bridge_enqueue.py` |
-| `e2e-replay` CLI, run manifest and timeline export | `bridge/replay.py`, `design/12` §11 | **pending PR** — branch `feat/4-e2e-replay` (slices 4.3 / 4.4b), opened after #52 | `reports/e2e/S01`, `reports/e2e/S10`, `reports/e2e/failure_recovery/S02` (manifest + summary); `test_e2e_replay.py` |
+| `e2e-replay` CLI, run manifest and timeline export | `bridge/replay.py`, `design/12` §11 | **in review** — PR #53 (slices 4.3 / 4.4b) | `reports/e2e/S01`, `reports/e2e/S10`, `reports/e2e/failure_recovery/S02` (manifest + summary); `test_e2e_replay.py` |
 | Dashboard: Mission Replay, Baseline Comparison, adverse findings | `poc/src/orbital_edge/dashboard/`, `design/13` | merged — PR #46 (`b927bdf`) | `test_dashboard.py` |
 | Dashboard: Event Queue and Event Detail from `e2e-timeline/1.0` (`--timeline`) | `design/13` §3.1 | merged — PR #49 (`49feefb`) | `test_dashboard_timeline.py`; renders `reports/e2e/S01/timeline.json` (test on `feat/4-e2e-replay`) |
 | Validation registers (claims, limitations, partner inputs, failure / recovery matrix) | `validation/` | merged — PR #45 (`f2fe6aa`) | documents |
@@ -44,14 +44,14 @@ Reproduction commands: `poc/README.md` §6.
 
 | Item | Branch | State |
 |---|---|---|
-| Issue #3 slice 3.3 redrive | `feat/3-redrive` | PR #52, in review; needs the owner's merge decision |
-| Issue #4 slices 4.3 / 4.4b `e2e-replay` | `feat/4-e2e-replay` (contains `main` + 3.3) | PR to be opened after #52 is merged |
-| Issue #6 release-candidate closeout docs | `docs/6-rc-closeout` (stacked on `feat/4-e2e-replay`) | in progress; final values in `validation/`, `demo/`, `FINAL_PROJECT_STATE.md`, `RELEASE_NOTES_RC.md` come from the final run |
+| Issue #3 slice 3.3 redrive | `feat/3-redrive` | merged (PR #52, `a7caac2`) |
+| Issue #4 slices 4.3 / 4.4b `e2e-replay` | `feat/4-e2e-replay` | PR #53, in review; needs the owner's merge decision |
+| Issue #6 release-candidate closeout docs | `docs/6-rc-closeout` (stacked on `feat/4-e2e-replay`) | filled from the RC regression; PR opens after #53 is merged |
 
 ### What remains
 
-1. **Owner merges** (squash, explicit authorisation per PR): PR #52, then the `e2e-replay` PR, then the closeout docs PR.
-2. **Release-candidate regression done on the stack** (2026-10-28, code `121f2ba`): full pytest 348 passed, schema drift / Event Object v0.1.0 / golden unchanged, Phase 5 sweep re-run byte-identical, CLI and API smoke, PowerShell suite 61 / 61, demo modes A / B / C all PASS; 18 / 23 RC criteria met (`validation/RC_CHECKLIST.md`). Still open: CI, reproducibility manifest and fresh-clone rehearsal on the **merged** commit (after 1.), and the owner review on Issue #6.
+1. **Owner merges** (squash, explicit authorisation per PR): PR #53 (`e2e-replay`), then the closeout docs PR. (#52 merged as `a7caac2`.)
+2. **Release-candidate regression done on the stack** (2026-10-28, code `7d1389e`): full pytest 348 passed, schema drift / Event Object v0.1.0 / golden unchanged, Phase 5 sweep re-run byte-identical, CLI and API smoke, PowerShell suite 61 / 61, demo modes A / B / C all PASS; 18 / 23 RC criteria met (`validation/RC_CHECKLIST.md`). Still open: CI, reproducibility manifest and fresh-clone rehearsal on the **merged** commit (after 1.), and the owner review on Issue #6.
 3. **External inputs T-01 … T-12** (`validation/TAS_INPUT_REQUIREMENTS.md`): contact plan, event-channel capacity, message size, current delivery policy, operational SLA expectations, detection output contract, availability distribution, onboard constraints, protocol expectations, ground workflow endpoints, a Level-3 mission profile and a partner technical review. None has been obtained; all stay TAS_INPUT_REQUIRED. Without them no representative (mission-level) validation is possible.
 
 ## 1. Completed phases
@@ -136,7 +136,7 @@ Owner decision on #12 (2026-10-27): D1 = C, D2 = A, D3 = A, D4 = A, D5 = A; Spri
 
 Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 13 new tests (real loopback HTTP, incl. 2 review follow-ups: single backoff after a failed round, isolated enqueue-listener exceptions); full suite 167 passed on the PR branch. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
-## Phase 7 — Sprint 2: Issue #4 slices 4.3 / 4.4b `e2e-replay` and timeline export (2026-10-28, branch `feat/4-e2e-replay`, PR pending after #52)
+## Phase 7 — Sprint 2: Issue #4 slices 4.3 / 4.4b `e2e-replay` and timeline export (2026-10-28, PR #53, in review)
 
 `cli e2e-replay` (`bridge/replay.py`): scenario → unchanged simulator → `project_space_hop` → `enqueue_event` → signed webhooks over loopback to a per-run mock receiver → `workflow_entered` → ack → `e2e-timeline/1.0` JSON + CSV (validated before writing) + `e2e-run-manifest/1.0` (repo-relative input hashes, configuration, counts, audit check, output hashes, reproducible `space_section_sha256`) + `summary.md`. Failure injection per recipient, opt-in breaker, `--recover` (outage window, endpoint restore, redrive). `export-schemas` writes both report schemas (and now LF on Windows). Committed evidence in `reports/e2e/`:
 

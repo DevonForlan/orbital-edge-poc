@@ -6,7 +6,7 @@
 
 | Item | Value |
 |---|---|
-| Commit | release-candidate stack: code `121f2ba` = main `f3d755e` + #52 (slice 3.3) + `feat/4-e2e-replay` (slices 4.3 / 4.4b); merged commit after the owner merges |
+| Commit | release-candidate stack: code `7d1389e` = main `a7caac2` (incl. #52) + PR #53 (slices 4.3 / 4.4b); merged commit after the owner merges |
 | Suggested tag | `v0.1.0-rc1` (not created) |
 | Date | 2026-10-28 |
 
@@ -15,14 +15,15 @@ Merged on `main` (see [`CHANGELOG.md`](CHANGELOG.md)):
 - Phases 1–6: research, specification, design, foundation, Phase 5 sweep, Event Delivery Service.
 - Phase 7: #1 scheduler v0.2 evaluation (no candidate adopted), #2 background dispatcher, #3 slices 3.1–3.2 (circuit breaker), #37 store locking, #4 slices 4.1 and 4.4a (space-hop projection, timeline contract), #5 dashboard Screens 1 and 4, #6 registers.
 - Merged in the closeout round: #48 (#4 slice 4.2 `enqueue_event`), #49 (#5 Event Queue / Event Detail), #50 (#6 validation / demo / RC package), #47 (#31 gh timeout), #32 (#30 test budgets).
-- Implemented and verified, awaiting owner merge: #52 (#3 slice 3.3 redrive + 3.4 docs); `feat/4-e2e-replay` (#4 slices 4.3 / 4.4b `e2e-replay`, timeline export, run manifest, 4.5 docs; PR opens after #52); this closeout docs branch.
+- Merged after the closeout round started: #52 (#3 slice 3.3 redrive + 3.4 docs, `a7caac2`).
+- Implemented and verified, awaiting owner merge: PR #53 (#4 slices 4.3 / 4.4b `e2e-replay`, timeline export, run manifest, 4.5 docs); this closeout docs branch.
 - No product implementation backlog remains.
 
 ## TESTED
 | Area | Evidence | Result |
 |---|---|---|
-| Full suite | `pytest` on `121f2ba` | 348 passed, 0 failed, 0 skipped, 1 warning |
-| CI | smoke 3.11, full 3.13, PowerShell tooling | green on every merged PR and on PR #52; PowerShell local 61 passed, 0 failed; on the merged RC commit: deferred until the merges |
+| Full suite | `pytest` on `7d1389e` | 348 passed, 0 failed, 0 skipped, 1 warning |
+| CI | smoke 3.11, full 3.13, PowerShell tooling | green on every merged PR incl. #52 and on PR #53; PowerShell local 61 passed, 0 failed; on the merged RC commit: deferred until the merges |
 | Per-requirement mapping | [`validation/VALIDATION_MATRIX.md`](validation/VALIDATION_MATRIX.md) | every test-backed row met; owner review pending |
 | Failure injection | [`validation/TECHNICAL_VALIDATION_REPORT.md`](validation/TECHNICAL_VALIDATION_REPORT.md) §6 | F-01 … F-12 pass |
 

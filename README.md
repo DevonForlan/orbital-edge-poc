@@ -23,9 +23,9 @@ A detection is only useful once it reaches someone who acts on it. Between detec
 | Scenarios S01–S10, Phase 5 sensitivity sweep and ablations, scheduler v0.2 evaluation (no candidate adopted; v0.1 stays the reference) | `poc/scenarios/`, `reports/` |
 | Event Delivery Service: signed (Standard-Webhooks-style) CloudEvents to **loopback** endpoints, retry with backoff, idempotency (`webhook-id`), hash-chained audit, workflow acknowledgment, opt-in background dispatcher | `poc/src/orbital_edge/delivery/`, `design/09_DELIVERY_SERVICE.md` |
 | Per-endpoint circuit breaker (opt-in, persisted in SQLite) | `delivery/breaker.py`, `design/09` |
-| Operator redrive of failed deliveries (same `delivery_id`, idempotent `redrive_id`; the Event Object is never reopened) | `design/09` §11 — PR #52, in review |
+| Operator redrive of failed deliveries (same `delivery_id`, idempotent `redrive_id`; the Event Object is never reopened) | `design/09` §11 (#52) |
 | Simulator → ground bridge (`enqueue_event`) and the `e2e-timeline/1.0` contract: simulated space hop and wall-clock ground hop on separate clocks, no cross-basis duration | `poc/src/orbital_edge/bridge/`, `design/12_E2E_TIMELINE_CONTRACT.md` |
-| `e2e-replay`: scenario → simulator → space hop → loopback webhooks → workflow → ack → timeline, manifest and summary; failure injection, breaker and recovery | `design/12` §11, `reports/e2e/` — slices 4.3 / 4.4b, PR pending |
+| `e2e-replay`: scenario → simulator → space hop → loopback webhooks → workflow → ack → timeline, manifest and summary; failure injection, breaker and recovery | `design/12` §11, `reports/e2e/` — slices 4.3 / 4.4b, PR #53 in review |
 | Offline, read-only dashboard: Mission Replay, Baseline Comparison with adverse findings, Event Queue, Event Detail | `poc/src/orbital_edge/dashboard/`, `design/13_DASHBOARD.md` |
 | Validation package: claims, limitations, partner-input requirements, failure / recovery matrix, technical validation report, reproducibility manifest, RC checklist, demo runbook | `validation/`, `demo/` |
 

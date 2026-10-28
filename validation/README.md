@@ -1,6 +1,6 @@
 # Validation package — Orbital Edge PoC (Issue #6)
 
-> **Status (2026-10-28):** validation package filled at closeout from the release-candidate regression on the stack code commit `121f2ba` = main `f3d755e` + PR #52 (slice 3.3) + branch `feat/4-e2e-replay` (slices 4.3 / 4.4b; PR opens after #52). It describes features that become `main` with #52 and the slice 4.3 / 4.4b PR; items that need the merged commit (CI, RC-commit manifest) and the owner review are marked deferred / pending in `RC_CHECKLIST.md`. AI-assisted; requires human review. **Owner review before any external sharing.**
+> **Status (2026-10-28):** validation package filled at closeout from the release-candidate regression on the stack code commit `7d1389e` = main `a7caac2` (incl. #52, slice 3.3) + PR #53 (slices 4.3 / 4.4b). It describes features that become `main` with PR #53 (slices 4.3 / 4.4b); items that need the merged commit (CI, RC-commit manifest) and the owner review are marked deferred / pending in `RC_CHECKLIST.md`. AI-assisted; requires human review. **Owner review before any external sharing.**
 
 **Goal:** show that, under stated controlled assumptions, the architecture, correctness, reproducibility and integration of this PoC can be checked by a third-party technical team.
 

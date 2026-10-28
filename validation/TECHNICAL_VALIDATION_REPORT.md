@@ -1,6 +1,6 @@
 # Technical validation report — Orbital Edge PoC
 
-> **Status:** filled at closeout (2026-10-28, Issue #6) from the release-candidate regression on code commit `121f2ba` = main `f3d755e` + PR #52 (slice 3.3) + branch `feat/4-e2e-replay` (slices 4.3 / 4.4b; PR opens after #52). Results describe that stack; they become the `main` state when #52 and the slice 4.3 / 4.4b PR are merged, and CI on the merged commit is then recorded in `RC_CHECKLIST.md`. Values that cannot be measured before those merges are marked *deferred* with the reason. Numbers already committed in `reports/` are cited with their file; no number was entered from memory. AI-assisted; requires human review. **Owner review is required before any external use.**
+> **Status:** filled at closeout (2026-10-28, Issue #6) from the release-candidate regression on code commit `7d1389e` = main `a7caac2` (incl. #52, slice 3.3) + PR #53 (slices 4.3 / 4.4b). Results describe that stack; they become the `main` state when #52 and the slice 4.3 / 4.4b PR are merged, and CI on the merged commit is then recorded in `RC_CHECKLIST.md`. Values that cannot be measured before those merges are marked *deferred* with the reason. Numbers already committed in `reports/` are cited with their file; no number was entered from memory. AI-assisted; requires human review. **Owner review is required before any external use.**
 >
 > **Evidence statement.** Simulation parameters are CONTROLLED_ASSUMPTIONs. Simulator outputs are MEASURED_SIMULATION_RESULTs of a controlled simulation. Delivery timings are LOCAL_MEASUREMENTs over loopback HTTP on one machine. NASA FIRMS records are PUBLIC_DATA_REPLAY input. Nothing in this report is a mission, flight, onboard or TAS measurement, and no mission performance is stated.
 
@@ -11,8 +11,8 @@
 | Purpose | Let a third-party technical team check the architecture, correctness, reproducibility and integration of the PoC under stated controlled assumptions |
 | Non-purpose | Showing flight, onboard, mission or partner readiness of any kind (see §10) |
 | Product position | Post-detection orchestration layer: Detection Result → Event Object → Priority / SLA → Delivery Orchestration → API / Dashboard → Operational Action. Detection AI, onboard software, ground stations and protocols are out of scope |
-| Repository state under test | code commit `121f2ba` = main `f3d755e` + PR #52 (slice 3.3) + branch `feat/4-e2e-replay` (slices 4.3 / 4.4b; PR opens after #52) (suggested tag `v0.1.0-rc1`, see `RELEASE_NOTES_RC.md`; not created) |
-| Reproducibility manifest | pre-merge record for `121f2ba`: sha256 `ee852644527fb17c8d4e55b12f93d6afcd125dacd9dc4d13e50c5ffe6bfcb618` (published on Issue #6; not committed, per `REPRODUCIBILITY_MANIFEST.md`). The manifest of the merged RC commit is deferred until the merges |
+| Repository state under test | code commit `7d1389e` = main `a7caac2` (incl. #52, slice 3.3) + PR #53 (slices 4.3 / 4.4b) (suggested tag `v0.1.0-rc1`, see `RELEASE_NOTES_RC.md`; not created) |
+| Reproducibility manifest | pre-merge record for `7d1389e`: sha256 `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3` (published on Issue #6; not committed, per `REPRODUCIBILITY_MANIFEST.md`). The manifest of the merged RC commit is deferred until the merges |
 | Date of the final run | 2026-10-28 |
 | Related registers | [`CLAIMS_REGISTER.md`](CLAIMS_REGISTER.md), [`LIMITATIONS_REGISTER.md`](LIMITATIONS_REGISTER.md), [`TAS_INPUT_REQUIREMENTS.md`](TAS_INPUT_REQUIREMENTS.md), [`FAILURE_RECOVERY_MATRIX.md`](FAILURE_RECOVERY_MATRIX.md), [`VALIDATION_MATRIX.md`](VALIDATION_MATRIX.md), [`RC_CHECKLIST.md`](RC_CHECKLIST.md) |
 
@@ -95,7 +95,7 @@ Regeneration commands: [`demo/DEMO_RUNBOOK.md`](../demo/DEMO_RUNBOOK.md) §2 and
 | Trade-off, level 3 worse (adverse) | 1 cell | MEASURED_SIMULATION_RESULT | same |
 | Worse overall (adverse) | `O_sla_tight` | MEASURED_SIMULATION_RESULT | same |
 | Mixed / inconclusive | 1 cell | MEASURED_SIMULATION_RESULT | same |
-| Sweep re-run on the RC commit reproduces `results_long.csv` / `paired_comparisons.csv` byte-identically | identical (`results_long.csv`, `paired_comparisons.csv` byte-identical to `reports/phase5/`) | LOCAL_MEASUREMENT | `cli sweep --out <tmp>` on `121f2ba`, `cmp` against `reports/phase5/`; `test_phase5.py::test_mini_sweep_is_reproducible_and_credible` pass |
+| Sweep re-run on the RC commit reproduces `results_long.csv` / `paired_comparisons.csv` byte-identically | identical (`results_long.csv`, `paired_comparisons.csv` byte-identical to `reports/phase5/`) | LOCAL_MEASUREMENT | `cli sweep --out <tmp>` on `7d1389e`, `cmp` against `reports/phase5/`; `test_phase5.py::test_mini_sweep_is_reproducible_and_credible` pass |
 
 ### 5.3 Event Delivery Service (ground hop, loopback)
 
@@ -180,12 +180,12 @@ Behaviour design and test mapping: [`FAILURE_RECOVERY_MATRIX.md`](FAILURE_RECOVE
 
 | Run | Command | Result |
 |---|---|---|
-| Full suite, local | `cd poc && python -m pytest -q` | 348 passed, 0 failed, 0 skipped, 1 warning (Starlette TestClient deprecation, Q-10); Windows 11 Pro (local workstation), Python 3.13.16, venv from `poc/requirements-lock.txt`; `121f2ba` |
-| CI smoke, Python 3.11 | `.github/workflows/ci.yml` job `smoke` | pass on PR #52 (3.3 head `38619e3`) and on every merged PR of the stack; on the merged RC commit: deferred until the merges. Python 3.11 is not installed on the local machine |
-| CI full, Python 3.13 | `.github/workflows/ci.yml` job `full` | pass on PR #52 and on every merged PR; on the merged RC commit: deferred until the merges |
-| PowerShell tooling tests | `.github/workflows/agent-workflow.yml`; local `tools/tests/Test-AgentWorker.ps1` | local on `121f2ba`: 61 passed, 0 failed; CI on #47 (last worker change): 3/3 green |
+| Full suite, local | `cd poc && python -m pytest -q` | 348 passed, 0 failed, 0 skipped, 1 warning (Starlette TestClient deprecation, Q-10); Windows 11 Pro (local workstation), Python 3.13.16, venv from `poc/requirements-lock.txt`; `7d1389e` |
+| CI smoke, Python 3.11 | `.github/workflows/ci.yml` job `smoke` | pass on PR #52 (merged as `a7caac2`), on PR #53 and on every merged PR of the stack; on the merged RC commit: deferred until the merges. Python 3.11 is not installed on the local machine |
+| CI full, Python 3.13 | `.github/workflows/ci.yml` job `full` | pass on PR #52, PR #53 and every merged PR; on the merged RC commit: deferred until the merges |
+| PowerShell tooling tests | `.github/workflows/agent-workflow.yml`; local `tools/tests/Test-AgentWorker.ps1` | local on `7d1389e`: 61 passed, 0 failed; CI on #47 (last worker change): 3/3 green |
 | Schema drift | `test_schemas_and_api.py::test_committed_schema_matches_code`, `test_e2e_timeline.py::test_committed_json_schema_matches_code` | pass (6 tests, RC run) |
-| Reproducibility manifest | `python tools/build_repro_manifest.py --out <file>`; `poc/tests/test_repro_manifest.py` | generator tests pass; record for `121f2ba` valid against the schema, `dirty: false`, sha256 `ee852644527fb17c8d4e55b12f93d6afcd125dacd9dc4d13e50c5ffe6bfcb618` |
+| Reproducibility manifest | `python tools/build_repro_manifest.py --out <file>`; `poc/tests/test_repro_manifest.py` | generator tests pass; record for `7d1389e` valid against the schema, `dirty: false`, sha256 `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3` |
 
 ## 8. Adverse findings
 
@@ -222,7 +222,7 @@ NASA FIRMS data is public-data replay input, not spacecraft output. Delivery is 
 
 ## 11. Conclusion
 
-Under the stated controlled assumptions, on the release-candidate stack (code commit `121f2ba` = main `f3d755e` + PR #52 (slice 3.3) + branch `feat/4-e2e-replay` (slices 4.3 / 4.4b; PR opens after #52)), every test-backed requirement in [`VALIDATION_MATRIX.md`](VALIDATION_MATRIX.md) passed (348 / 348 tests), the twelve failure-injection cases of §6 behaved as designed, the end-to-end replays S01, S10 and S02 failure / recovery completed with valid audit chains and reproducible simulated sections, and the demo modes A, B and C were rehearsed without deviation. This shows that the orchestration layer is specified, implemented and verifiable as a local PoC. It shows nothing about mission performance, flight, partner systems or real networks (§10). The local PoC is **not yet declared complete**: the remaining items in [`RC_CHECKLIST.md`](RC_CHECKLIST.md) are the owner merges, CI and the reproducibility manifest on the merged commit, and the owner review.
+Under the stated controlled assumptions, on the release-candidate stack (code commit `7d1389e` = main `a7caac2` (incl. #52, slice 3.3) + PR #53 (slices 4.3 / 4.4b)), every test-backed requirement in [`VALIDATION_MATRIX.md`](VALIDATION_MATRIX.md) passed (348 / 348 tests), the twelve failure-injection cases of §6 behaved as designed, the end-to-end replays S01, S10 and S02 failure / recovery completed with valid audit chains and reproducible simulated sections, and the demo modes A, B and C were rehearsed without deviation. This shows that the orchestration layer is specified, implemented and verifiable as a local PoC. It shows nothing about mission performance, flight, partner systems or real networks (§10). The local PoC is **not yet declared complete**: the remaining items in [`RC_CHECKLIST.md`](RC_CHECKLIST.md) are the owner merges, CI and the reproducibility manifest on the merged commit, and the owner review.
 
 ## 12. Review record
 

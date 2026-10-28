@@ -57,7 +57,7 @@ Every file entry is `{path, sha256, bytes}`. Lists are sorted by path.
 ## 7. Release-candidate manifest
 | Item | Value |
 |---|---|
-| Commit | pre-merge record: `121f2ba` (stack, see `TECHNICAL_VALIDATION_REPORT.md` §1); merged RC commit: deferred until the merges |
+| Commit | pre-merge record: `7d1389e` (stack, see `TECHNICAL_VALIDATION_REPORT.md` §1); merged RC commit: deferred until the merges |
 | `generated_at` | 2026-10-28 (pre-merge record) |
-| Manifest sha256 | `ee852644527fb17c8d4e55b12f93d6afcd125dacd9dc4d13e50c5ffe6bfcb618` (pre-merge record) |
+| Manifest sha256 | `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3` (pre-merge record) |
 | Where published | Issue #6 comment (pre-merge record); the RC-commit manifest goes to Issue #6 or a release asset (owner decision) |

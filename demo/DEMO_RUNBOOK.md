@@ -1,6 +1,6 @@
 # Demo runbook — Orbital Edge PoC
 
-> **Status:** final (Issue #6). Every command exists on the release-candidate stack (main + #52 slice 3.3 + the slice 4.3 / 4.4b PR). Rehearsal record: §7. AI-assisted; requires human review. **Owner review before any external use.**
+> **Status:** final (Issue #6). Every command exists on the release-candidate stack (main incl. #52 + PR #53). Rehearsal record: §7. AI-assisted; requires human review. **Owner review before any external use.**
 >
 > **Evidence statement (say it at the start of every demo).** This is a local proof of concept. Simulation parameters are CONTROLLED_ASSUMPTIONs and simulator outputs are MEASURED_SIMULATION_RESULTs of a controlled simulation. Webhook delivery runs over loopback on this machine only (LOCAL_MEASUREMENT). NASA FIRMS records are public-data replay input. Nothing shown is a satellite, mission, onboard or partner measurement.
 
@@ -105,7 +105,7 @@ cd ..; git status --short     # expected: no changes
 ## 7. Final rehearsal record
 | Item | Value |
 |---|---|
-| Commit | `121f2ba` (release-candidate stack worktree, clean tree; not yet a fresh clone of the merged commit) |
+| Commit | `7d1389e` (release-candidate stack worktree, clean tree; not yet a fresh clone of the merged commit) |
 | Date / machine class (no host or user name) | 2026-10-28; Windows 11 Pro workstation, Python 3.13.16, Git Bash equivalents of the PowerShell commands |
 | Mode A result | A1–A8 PASS. A2: comparison table identical to the committed S02 run. A4: 150 / 150 acknowledged, audit valid, space-section hash equals `reports/e2e/S01`. A8: 150 events in the queue |
 | Mode B result | B1–B9 PASS (B1 6 tests, B2 2, B3 8, B4 3, B5 1). B6 live receiver: 20 / 20 delivered, 2 scripted 503 retried, audit valid. B7: no secret in the output. B8: 982 / 982 delivered after recovery, 209 redrives, audit valid; CLI redrive returns `pending`. B9: re-run on the same store sends 0 requests, 0 new acks, identical ground counts |

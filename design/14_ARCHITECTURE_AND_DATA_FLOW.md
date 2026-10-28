@@ -1,6 +1,6 @@
 # 14 — Architecture and data flow (validation view)
 
-> **Status:** 2026-10-28, Issue #6. Consolidated view of the components on `main` (#48, #49) and the release-candidate stack (#52 slice 3.3, the slice 4.3 / 4.4b PR), for the validation package. It restates decisions recorded elsewhere (`design/09`, `design/11`, `design/12`, owner decision D5 = A on #12) and adds none. AI-assisted; requires human review.
+> **Status:** 2026-10-28, Issue #6. Consolidated view of the components on `main` (#48, #49) and `main` (#52 slice 3.3) and PR #53 (slices 4.3 / 4.4b), for the validation package. It restates decisions recorded elsewhere (`design/09`, `design/11`, `design/12`, owner decision D5 = A on #12) and adds none. AI-assisted; requires human review.
 >
 > **Evidence:** the simulated plane produces MEASURED_SIMULATION_RESULTs under CONTROLLED_ASSUMPTIONs; the ground plane produces LOCAL_MEASUREMENTs over loopback. Neither is a mission, flight, onboard or partner measurement.
 

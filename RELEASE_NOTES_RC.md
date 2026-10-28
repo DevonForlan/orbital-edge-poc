@@ -5,10 +5,10 @@
 | Item | Value |
 |---|---|
 | Suggested tag | `v0.1.0-rc1` (not created) |
-| Commit | release-candidate stack code `121f2ba`; the tag goes on the merged commit after #52, the slice 4.3 / 4.4b PR and the closeout PR |
+| Commit | release-candidate stack code `7d1389e`; the tag goes on the merged commit after PR #53 and the closeout PR |
 | Date | 2026-10-28 |
 | Release-candidate criteria | [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) — 18 / 23 met; RC-02, RC-03, RC-19, RC-20 after the merges; RC-23 owner review |
-| Reproducibility manifest sha256 | pre-merge record `ee852644527fb17c8d4e55b12f93d6afcd125dacd9dc4d13e50c5ffe6bfcb618`; RC-commit manifest after the merges |
+| Reproducibility manifest sha256 | pre-merge record `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3`; RC-commit manifest after the merges |
 | Full change list | [`CHANGELOG.md`](CHANGELOG.md) |
 
 ## What this is
@@ -25,13 +25,14 @@ A local, ground-based proof of concept of a post-detection orchestration layer: 
 
 ## Completed for the RC
 - Merged: #4 slice 4.2 `enqueue_event` (#48); #5 Event Queue / Event Detail (#49); #6 validation / demo / RC package (#50); #31 gh timeout (#47); #30 test budgets (#32).
-- Awaiting owner merge: #3 slice 3.3 operator redrive (`delivery-redrive`, `POST /v0/deliveries/{id}/redrive`) and 3.4 docs (#52); #4 slices 4.3 / 4.4b `e2e-replay`, timeline JSON / CSV export, `e2e-run-manifest/1.0`, 4.5 docs (PR after #52); closeout docs.
+- Merged: #3 slice 3.3 operator redrive (`delivery-redrive`, `POST /v0/deliveries/{id}/redrive`) and 3.4 docs (#52, `a7caac2`).
+- Awaiting owner merge: #4 slices 4.3 / 4.4b `e2e-replay`, timeline JSON / CSV export, `e2e-run-manifest/1.0`, 4.5 docs (PR #53); closeout docs.
 
 ## Verification
 | Check | Result |
 |---|---|
-| Full `pytest` (local) | 348 passed, 0 failed, 0 skipped, 1 warning on `121f2ba` |
-| CI smoke (Python 3.11) / full (Python 3.13) | green on every merged PR and on #52; on the merged RC commit after the merges |
+| Full `pytest` (local) | 348 passed, 0 failed, 0 skipped, 1 warning on `7d1389e` |
+| CI smoke (Python 3.11) / full (Python 3.13) | green on every merged PR incl. #52 and on PR #53; on the merged RC commit after the merges |
 | PowerShell tooling tests | local 61 passed, 0 failed; CI 3/3 on #47 |
 | Golden S01 / S02, schema drift | unchanged; drift tests pass; Phase 5 sweep re-run byte-identical |
 | Demo modes A / B / C | all steps PASS (rehearsal 2026-10-28, `demo/DEMO_RUNBOOK.md` §7) |

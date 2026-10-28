@@ -3,11 +3,11 @@
 > **Status:** final (Issue #6). Tick each item during the final rehearsal on a clean checkout of the release-candidate commit; record results in [`DEMO_RUNBOOK.md`](DEMO_RUNBOOK.md) §7. Rehearsal of 2026-10-28 recorded below (stack worktree; the fresh-clone run of the merged commit is RC-20). AI-assisted; requires human review.
 
 ## 1. Pre-flight (clean checkout)
-- [x] Clean tree at `121f2ba` (stack worktree); `git status --short` empty after the run. Fresh clone of the merged commit: deferred (RC-20).
+- [x] Clean tree at `7d1389e` (stack worktree); `git status --short` empty after the run. Fresh clone of the merged commit: deferred (RC-20).
 - [ ] venv created with `poc/requirements-lock.txt`; `python -m orbital_edge.cli --help` lists the expected commands. Result: pass (CLI smoke of the RC regression)
 - [x] Full `pytest` green. Counts: 348 passed, 0 failed, 0 skipped, 1 warning (Starlette TestClient deprecation, Q-10)
 - [x] `export-schemas` leaves `poc/schemas/` unchanged.
-- [ ] Reproducibility manifest generated (`tools/build_repro_manifest.py`); sha256 `ee852644527fb17c8d4e55b12f93d6afcd125dacd9dc4d13e50c5ffe6bfcb618` (pre-merge record)
+- [ ] Reproducibility manifest generated (`tools/build_repro_manifest.py`); sha256 `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3` (pre-merge record)
 - [ ] No `OE_WHSEC_*` value in any file, shell history export or screenshot; secrets only in the session environment.
 - [ ] Network: no endpoint other than 127.0.0.1 configured (the loopback guard refuses others).
 - [ ] Browser opens the dashboard HTML from disk; no network access needed.
