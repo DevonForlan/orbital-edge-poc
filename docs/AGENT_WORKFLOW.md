@@ -58,6 +58,11 @@ PR:     agent:review ──► agent:merge-ready ──► owner:decision ──
 Any:    agent:working ──► agent:blocked [+ owner:decision]        (stop condition, failed verification, crash)
 ```
 
+Label hygiene (Issue #29): when a fix run claims a PR it removes `agent:changes-requested` **and** any stale
+`agent:review` from the previous round in the same idempotent label edit, so a PR in `agent:working` never also shows
+`agent:review`. Every label transition - claim, final `agent:review` / `agent:blocked`, housekeeping and the
+pending-finalisation replay - goes through one helper that uses the bounded transient retry (section 7a).
+
 Rules:
 * Only **one** item may be `agent:working` at a time. If an `agent:working` label exists without an active
   worker run, the worker starts nothing and asks the owner to inspect. It never "takes over".
@@ -250,11 +255,17 @@ It does **not**:
 - post comments;
 - touch git (no fetch, switch, commit or push).
 
-It writes only the local log and holds the lock for the duration of the cycle.
+It writes only the local log (and applies the local log retention, §9) and holds the lock for the duration of the cycle.
 
 ## 9. Logging
 
 * Each execution writes `.agent/logs/worker-<UTC timestamp>-<pid>.log` as JSON lines.
+* **Retention:** after taking the lock, each cycle deletes `worker-*.log` files directly in `log_directory` whose last
+  write is older than `log_retention_days` (tracked config, default 14, integer 1..3650; a missing key means 14, an
+  invalid value fails closed with exit 2). It never recurses, never deletes the current run's log and never touches
+  other files or `.agent/runs/`. Deletion errors are logged as `WARN log_retention_failed` and do not stop the cycle;
+  a `log_retention` event with the count is written only when something was deleted. This also runs in dry-run:
+  it is local housekeeping, not a GitHub, git or Claude action. The key is not locally overridable.
 * The final `cycle_summary` record contains:
   - issue, action, branch, PR;
   - Claude return code;

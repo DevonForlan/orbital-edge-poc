@@ -14,6 +14,11 @@ Delivery semantics (design/09_DELIVERY_SERVICE.md):
   accepted) -> acknowledged (first acknowledgment from a routed recipient). If any routed
   recipient ends failed / dead-lettered / unconfigured once nothing is pending, the event
   ends ``failed``. Per-attempt detail lives in deliveries, attempts and the audit log.
+* Circuit breaker (Issue #3, opt-in via ``DeliveryConfig.breaker``; off by default, and then
+  this code path is skipped entirely): per endpoint URL, state persisted in ``endpoint_health``.
+  A due delivery to an open endpoint is *deferred* - ``next_attempt_at`` moves to the next
+  probe time - with no attempt row, no attempt count and no Event Object change; half-open
+  allows exactly one probe. Other endpoints are dispatched normally (no head-of-line block).
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ from datetime import timedelta
 import httpx
 
 from orbital_edge import __version__
+from orbital_edge.delivery import breaker as brk
 from orbital_edge.delivery import signing
 from orbital_edge.delivery.clock import Clock, SystemClock, iso, parse_iso
 from orbital_edge.delivery.config import DeliveryConfig
@@ -186,10 +192,16 @@ class DeliveryService:
         """Attempt every due delivery once (priority order). Safe to call repeatedly.
         ``should_stop`` is checked between deliveries (never during an attempt)."""
         summary = {"attempted": 0, "delivered": 0, "retry_scheduled": 0, "failed": 0, "dead_letter": 0}
+        breaker_on = self.config.breaker.enabled
+        if breaker_on:
+            summary["breaker_deferred"] = 0
         with self.dispatch_lock:
             for d in self.store.due_deliveries(iso(self.clock.now()), limit):
                 if should_stop is not None and should_stop():
                     break
+                if breaker_on and not self._breaker_admit(d):
+                    summary["breaker_deferred"] += 1
+                    continue
                 outcome = self._attempt(d)
                 summary["attempted"] += 1
                 summary[outcome] += 1
@@ -241,6 +253,8 @@ class DeliveryService:
                                   duration_ms=duration_ms)
         self._audit("attempt", event_id=d["event_id"], delivery_id=d["delivery_id"],
                     detail={"attempt": attempt_no, "outcome": outcome, "http_status": status_code, "error": error})
+        if self.config.breaker.enabled:
+            self._breaker_record(d, outcome, error)
 
         if outcome == "success":
             self.store.update_delivery(d["delivery_id"], status="delivered", delivered_at=iso(finished),
@@ -267,6 +281,53 @@ class DeliveryService:
             result = "retry_scheduled"
         self._settle(self.store.get_event(d["event_id"]))
         return result
+
+    # ------------------------------------------------------ circuit breaker
+
+    def endpoint_health(self, url: str) -> brk.EndpointHealth:
+        row = self.store.get_endpoint_health(url)
+        return brk.EndpointHealth.from_row(row) if row else brk.EndpointHealth(url)
+
+    def endpoint_states(self) -> list[dict]:
+        """Breaker view of every configured endpoint (no secrets; closed when never failed)."""
+        out = []
+        for ep in self.config.endpoints:
+            h = self.endpoint_health(ep.url)
+            out.append({"recipient": ep.recipient, "url": ep.url, "enabled": ep.enabled, "state": h.state,
+                        "consecutive_failures": h.consecutive_failures,
+                        "opened_at": iso(h.opened_at) if h.opened_at else None,
+                        "next_probe_at": iso(h.next_probe_at) if h.next_probe_at else None,
+                        "open_seconds": h.open_seconds, "last_error": h.last_error})
+        return out
+
+    def _breaker_admit(self, d: dict) -> bool:
+        """Ask the breaker before an attempt. A refusal defers the row without an attempt."""
+        h = self.endpoint_health(d["url"])
+        dec = brk.allow(h, self.config.breaker, self.clock.now())
+        if dec.allowed:
+            if dec.probe:
+                self.store.put_endpoint_health(**dec.health.to_row(self.clock.now()))
+                self._audit("breaker_half_open", event_id=d["event_id"], delivery_id=d["delivery_id"],
+                            detail={"endpoint": d["url"], "probe_lease_until": iso(dec.health.next_probe_at)})
+            return True
+        nxt = iso(dec.defer_until)
+        self.store.update_delivery(d["delivery_id"], next_attempt_at=nxt)
+        self._audit("breaker_deferred", event_id=d["event_id"], delivery_id=d["delivery_id"],
+                    detail={"endpoint": d["url"], "state": h.state, "defer_until": nxt})
+        return False
+
+    def _breaker_record(self, d: dict, outcome: str, error: str | None) -> None:
+        h = self.endpoint_health(d["url"])
+        new = brk.record(h, self.config.breaker, outcome, self.clock.now(), error)
+        if new == h:
+            return
+        self.store.put_endpoint_health(**new.to_row(self.clock.now()))
+        if new.state != h.state and new.state in (brk.OPEN, brk.CLOSED):
+            action = "breaker_opened" if new.state == brk.OPEN else "breaker_closed"
+            self._audit(action, event_id=d["event_id"], delivery_id=d["delivery_id"],
+                        detail={"endpoint": d["url"], "from": h.state, "outcome": outcome,
+                                "consecutive_failures": new.consecutive_failures,
+                                "next_probe_at": iso(new.next_probe_at) if new.next_probe_at else None})
 
     def _settle(self, ev: EventObject) -> EventObject:
         """Advance the event lifecycle from the state of its deliveries."""
