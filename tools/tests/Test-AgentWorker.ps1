@@ -762,6 +762,50 @@ Case 'reliability: transient failure of gh auth status is retried; a real auth f
     Check ($r.Code -eq 3) "real auth failure: exit 3, got $($r.Code)"; Check ((CallCount $E '^auth status') -eq 4) 'not retried when not transient'
 }
 
+# ----------------------------------------------------------------- fix-run label hygiene (Issue #29)
+
+function New-FixEnv([string]$Name) {
+    $E = New-Env $Name; $s = New-State
+    $s.issues = @(New-Issue 3 @('agent:review')); $s.prs = @(New-PR 14 @('agent:changes-requested', 'agent:review'))
+    $s.events = @{ '14' = (Labeled 14 'agent:changes-requested') }
+    Save-State $E $s; Write-Config $E -Real
+    return $E
+}
+
+Case 'label hygiene: fix-run claim removes a stale agent:review in the same edit' {
+    $E = New-FixEnv 'hyg-claim'
+    $r = Invoke-Worker $E -Mode 'fix_ok'
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    $claim = @(Calls $E | Where-Object { $_ -match '^pr edit 14 .*--add-label agent:working' })
+    Check ($claim.Count -eq 1) "one claim edit, got $($claim.Count)"
+    Check (($claim[0] -match '--remove-label agent:changes-requested') -and ($claim[0] -match '--remove-label agent:review')) "claim removes both: $($claim[0])"
+    $lab = Labels $E 'prs' 14
+    Check ((@($lab | Where-Object { $_ -eq 'agent:review' }).Count -eq 1) -and ($lab -notcontains 'agent:working') -and ($lab -notcontains 'agent:changes-requested')) "final PR labels: $($lab -join ',')"
+}
+
+Case 'label hygiene: fix-run final label step survives one transient gh failure' {
+    $E = New-FixEnv 'hyg-retry'
+    $r = Invoke-Worker $E -Mode 'fix_ok' -GhFail @(@{ match = '^pr edit 14 .*--add-label agent:review'; times = 1; apply = $false; msg = $NET })
+    Check ($r.Code -eq 0) "exit 0, got $($r.Code): $($r.Out)"
+    Check ((CallCount $E '^pr edit 14 .*--add-label agent:review') -eq 2) 'one failure + one success'
+    Check ($r.Out -match 'gh_retry') 'retry logged'
+    $lab = Labels $E 'prs' 14; Check (($lab -contains 'agent:review') -and ($lab -notcontains 'agent:working')) "labels: $($lab -join ',')"
+    Check (-not (Test-Path (Pending $E))) 'no pending finalisation left'
+}
+
+Case 'label hygiene: non-transient failure in the final label step is not retried; pending kept and replayed' {
+    $E = New-FixEnv 'hyg-422'
+    $r = Invoke-Worker $E -Mode 'fix_ok' -GhFail @(@{ match = '^pr edit 14 .*--add-label agent:review'; times = 1; apply = $false; msg = 'HTTP 422: Validation Failed' })
+    Check ($r.Code -eq 5) "exit 5, got $($r.Code): $($r.Out)"
+    Check ((CallCount $E '^pr edit 14 .*--add-label agent:review') -eq 1) 'not retried'
+    Check (Test-Path (Pending $E)) 'pending finalisation kept'
+    Check ((Labels $E 'prs' 14) -contains 'agent:working') 'still working after the failed run'
+    $r2 = Invoke-Worker $E -Mode 'no_result'
+    Check ($r2.Code -eq 0) "run 2 exit 0, got $($r2.Code): $($r2.Out)"; Check ($r2.Out -match 'finalized') 'run 2 replayed the pending finalisation'
+    $lab = Labels $E 'prs' 14; Check (($lab -contains 'agent:review') -and ($lab -notcontains 'agent:working')) "labels after replay: $($lab -join ',')"
+    Check (-not (Test-Path (Pending $E))) 'pending removed'
+}
+
 # ===================================================================== summary
 Remove-Item Env:AGENT_TEST_STATE, Env:AGENT_TEST_CALLS, Env:AGENT_TEST_MARKER, Env:AGENT_TEST_CLAUDE_MODE, Env:AGENT_TEST_REQUESTED_BRANCH, Env:AGENT_TEST_GH_FAIL -ErrorAction SilentlyContinue
 $pass = @($Results | Where-Object { $_.Result -eq 'PASS' }).Count
