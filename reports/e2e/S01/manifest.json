@@ -1,0 +1,99 @@
+{
+ "schema_version": "e2e-run-manifest/1.0",
+ "run_id": "e2e-ca1f1de27b38-20261028T021225Z",
+ "generated_at": "2026-10-28T02:12:25.644346Z",
+ "package_version": "0.1.0",
+ "event_schema_version": "0.1.0",
+ "timeline_schema_version": "e2e-timeline/1.0",
+ "scenario_id": "S01_normal_workload",
+ "seed": 20261014,
+ "policy": "orbital_edge",
+ "run_fingerprint": "29afda35caad0aa61813d37ee6e9fcc570edfa9118a0a86f8c3b97f28b19b2f5",
+ "epoch": "2026-01-01T00:00:00.000000Z",
+ "inputs": [
+  {
+   "path": "poc/scenarios/S01_normal_workload.json",
+   "sha256": "a7c17e0ca58eeaceb48146f71a070e609bbc75e6ed78e53031458a98b6f3b531"
+  },
+  {
+   "path": "poc/policies/wildfire_priority_v0.1.0.json",
+   "sha256": "897cc81b93c6ea424fabe40f5e245ce3e724e3732e79a6f236ec1e50f77030ab"
+  },
+  {
+   "path": "poc/schemas/event_object.v0.1.0.schema.json",
+   "sha256": "bdbcf2f83f0426825c6c1ca911e5bc00b136b665cd393633842020f5ef5e293a"
+  },
+  {
+   "path": "poc/schemas/e2e_timeline.v1.0.schema.json",
+   "sha256": "a2145effc97e6ba65fb2cd5430d76080b8c30b7c1ea50e03681538da048c1629"
+  }
+ ],
+ "receiver": {
+  "mode": "built_in_mock_receiver",
+  "bind": "127.0.0.1",
+  "endpoints": 3,
+  "accepted": 157,
+  "duplicates": 0,
+  "requests": 157,
+  "workflow_items": 157
+ },
+ "retry": {
+  "max_attempts": 5,
+  "base_backoff_s": 0.05,
+  "factor": 2.0,
+  "max_backoff_s": 1.0,
+  "jitter_ratio": 0.1
+ },
+ "breaker": {
+  "enabled": false,
+  "failure_threshold": 5,
+  "open_seconds": 60.0,
+  "factor": 2.0,
+  "max_open_seconds": 900.0
+ },
+ "failure_injection": {},
+ "recover": false,
+ "outage_window_s": null,
+ "ack": "all",
+ "max_events": null,
+ "counts": {
+  "records": 150,
+  "events_by_outcome": {
+   "acknowledged": 150
+  },
+  "space": {
+   "downlinked": 150,
+   "not_downlinked": 0
+  },
+  "ground": {
+   "deliveries": 157,
+   "by_status": {
+    "delivered": 157
+   },
+   "attempts": 157,
+   "breaker_deferrals": 0,
+   "redrives": 0
+  },
+  "acknowledgments": 150
+ },
+ "audit": {
+  "valid": true,
+  "entries": 1071
+ },
+ "outputs": {
+  "timeline.json": "6f7979d6002b632047a8c8f6b74aec74ec37061be5c5938e5688c77f62d18f19",
+  "timeline.csv": "380879b182d23b1a08f16aec768daf15044bb269b2bb4a9ea9b8eda00d6f0f08"
+ },
+ "space_section_sha256": "ca1f1de27b38c83fcece73f86df11d0ce8196891563792d81a82e0dddfde15b6",
+ "evidence_labels": {
+  "space": "MEASURED_SIMULATION_RESULT",
+  "ground": "LOCAL_MEASUREMENT",
+  "parameters": "CONTROLLED_ASSUMPTION"
+ },
+ "limitations": [
+  "Space hop: deterministic simulation under CONTROLLED_ASSUMPTION parameters; not a mission measurement.",
+  "Ground hop: local loopback HTTP to a mock receiver on this machine; not a real endpoint or network.",
+  "No duration across the simulated and wall-clock bases is computed; only their ordering is checked.",
+  "A redriven delivery can succeed while its Event Object stays 'failed' (never reopened)."
+ ]
+}

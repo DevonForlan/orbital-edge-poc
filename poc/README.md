@@ -47,6 +47,19 @@ If the path with non-ASCII characters causes trouble in a tool, the commands abo
 .\.venv\Scripts\python -m orbital_edge.cli dispatch --config delivery\endpoints.example.json --store $env:TEMP\oe.sqlite
 ```
 
+### Phase 7 — breaker, redrive, simulator bridge (Issues #3, #4)
+
+```powershell
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S01                  # simulator -> space hop -> loopback webhook -> ack -> ..\reports\e2e\S01
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S10 --out $env:TEMP\oe-e2e   # public FIRMS replay (7,585 records, ~2 min)
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S02 --out $env:TEMP\oe-e2e --behavior workflow:duty-officer-alerts=always:503 --breaker --recover
+.\.venv\Scripts\python -m orbital_edge.cli delivery-endpoints --config delivery\endpoints.example.json --store $env:TEMP\oe.sqlite
+.\.venv\Scripts\python -m orbital_edge.cli delivery-redrive --config delivery\endpoints.example.json --store $env:TEMP\oe.sqlite --delivery-id <id> --reason "endpoint fixed"
+.\.venv\Scripts\python -m orbital_edge.dashboard --timeline ..\reports\e2e\S01\timeline.json
+```
+
+`e2e-replay` writes `timeline.json` / `timeline.csv` (`e2e-timeline/1.0`), `manifest.json` (`e2e-run-manifest/1.0`) and `summary.md`. The space hop is a controlled simulation result (basis `simulated`); the ground hop is a local loopback measurement (basis `wall_clock`); no duration across the two is computed. Design: `..\design\12_E2E_TIMELINE_CONTRACT.md` §11, `..\design\09_DELIVERY_SERVICE.md` §10–11.
+
 `delivery/endpoints.example.json` holds endpoint URLs and the *names* of environment variables with the `whsec_` secrets (`OE_WHSEC_DUTY_OFFICER`, `OE_WHSEC_DASHBOARD`, `OE_WHSEC_ARCHIVE`). Any non-loopback URL is rejected. The API enables delivery when `OE_DELIVERY_CONFIG` points to such a file and persists events when `OE_STORE_PATH` is set. Design: `..\design\09_DELIVERY_SERVICE.md`.
 
 Policies available: `fifo`, `priority_only`, `edf`, `priority_edf`, `orbital_edge`, and ablations `oe_no_aging`, `oe_no_sla_order`, `oe_no_feasibility`.
