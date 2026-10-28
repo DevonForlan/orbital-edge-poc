@@ -1,0 +1,102 @@
+"""Read-only adapters from generated evidence to dashboard view models (Issue #5).
+
+Nothing here computes a metric. Values are taken from generated artefacts as they are:
+- run outputs ``reports/runs/<scenario>/<run_id>/{manifest,metrics}.json``. The comparison rows
+  reuse ``experiments.report.ROWS`` and ``_fmt``, so the dashboard table cannot diverge from the
+  committed ``comparison.md``;
+- the Phase 5 sweep ``reports/phase5/{sweep_manifest,paired_comparisons}.json``
+  (``phase5-results/1.0``). Paired labels and deltas are shown as generated.
+Every artefact is identified by its path relative to the repository and its sha256.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from orbital_edge.experiments.report import ROWS, _fmt
+
+PHASE5_SCHEMA = "phase5-results/1.0"
+# Paired comparisons shown in the Baseline Comparison view (subject is always orbital_edge).
+COMPARATORS = ("priority_only", "fifo")
+SWEEP_METRICS = ("sla_overall", "sla_macro_by_level", "sla_L1", "sla_L2", "sla_L3", "sla_L4",
+                 "crit_wait_p95_censored_lb_s", "lowest_never_transmitted", "wasted_bytes")
+
+
+class EvidenceError(ValueError):
+    """A generated artefact is missing or does not have the expected contract."""
+
+
+@dataclass(frozen=True)
+class Source:
+    path: str  # relative to the repository root, forward slashes
+    sha256: str
+
+
+@dataclass
+class RunView:
+    manifest: dict
+    policies: list[str]
+    rows: list[tuple[str, dict[str, str]]]  # (row label, {policy: formatted value})
+    sources: list[Source] = field(default_factory=list)
+
+
+@dataclass
+class SweepView:
+    manifest: dict
+    cells: list[str]
+    labels: dict[tuple[str, str, str], dict]  # (cell, metric, comparator) -> paired row as generated
+    adverse: list[dict]                       # rows labelled "worse" for orbital_edge vs COMPARATORS
+    sources: list[Source] = field(default_factory=list)
+
+
+def _source(path: Path, root: Path) -> Source:
+    return Source(path.resolve().relative_to(root.resolve()).as_posix(),
+                  hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+def _json(path: Path) -> dict:
+    if not path.is_file():
+        raise EvidenceError(f"missing generated artefact: {path.name}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_run(run_dir: Path, root: Path) -> RunView:
+    man_p, met_p = run_dir / "manifest.json", run_dir / "metrics.json"
+    manifest, results = _json(man_p), _json(met_p)
+    for key in ("run_id", "scenario_id", "disclaimer", "policies"):
+        if key not in manifest:
+            raise EvidenceError(f"{man_p.name}: missing '{key}'")
+    policies = [p for p in manifest["policies"] if p in results]
+    rows = [(label, {p: _fmt(fn(results[p]["metrics"])) for p in policies}) for label, fn in ROWS]
+    return RunView(manifest, policies, rows, [_source(man_p, root), _source(met_p, root)])
+
+
+def load_sweep(phase5_dir: Path, root: Path) -> SweepView:
+    man_p, pc_p = phase5_dir / "sweep_manifest.json", phase5_dir / "paired_comparisons.json"
+    manifest, paired = _json(man_p), _json(pc_p)
+    if paired.get("schema_version") != PHASE5_SCHEMA:
+        raise EvidenceError(f"{pc_p.name}: expected {PHASE5_SCHEMA}, got {paired.get('schema_version')}")
+    labels, cells = {}, []
+    for r in paired["rows"]:
+        if r["subject"] != "orbital_edge" or r["comparator"] not in COMPARATORS:
+            continue
+        if r["cell_id"] not in cells:
+            cells.append(r["cell_id"])
+        labels[(r["cell_id"], r["metric"], r["comparator"])] = r
+    adverse = [r for r in paired["rows"]
+               if r["subject"] == "orbital_edge" and r["comparator"] in COMPARATORS and r["label"] == "worse"]
+    return SweepView(manifest, sorted(cells), labels, adverse, [_source(man_p, root), _source(pc_p, root)])
+
+
+def latest_runs(runs_dir: Path) -> list[Path]:
+    """One run directory per scenario: the committed run whose manifest lists the most policies
+    (ties: lexicographically last run id). Selection only; no data is changed."""
+    out = []
+    for scen in sorted(p for p in runs_dir.iterdir() if p.is_dir()):
+        runs = [r for r in sorted(scen.iterdir()) if (r / "manifest.json").is_file() and (r / "metrics.json").is_file()]
+        if runs:
+            out.append(max(runs, key=lambda r: (len(_json(r / "manifest.json")["policies"]), r.name)))
+    return out
