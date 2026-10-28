@@ -25,6 +25,11 @@ def _pct(values: list[float], p: float) -> float | None:
 
 def delivery_metrics(store: DeliveryStore) -> dict:
     rows = store.list_deliveries()
+    # Circuit-breaker deferrals (Issue #3) are not attempts; counted from the audit log.
+    deferred: dict[str, int] = {}
+    for e in store.audit_entries():
+        if e["action"] == "breaker_deferred":
+            deferred[e["delivery_id"]] = deferred.get(e["delivery_id"], 0) + 1
     levels: dict[int, list[dict]] = {}
     for r in rows:
         levels.setdefault(r["priority_level"], []).append(r)
@@ -40,6 +45,7 @@ def delivery_metrics(store: DeliveryStore) -> dict:
             "status": {s: sum(1 for r in rs if r["status"] == s) for s in STATUSES},
             "attempts": attempts,
             "retries": sum(max(0, r["attempts"] - 1) for r in rs),
+            "breaker_deferrals": sum(deferred.get(r["delivery_id"], 0) for r in rs),
             "success_rate": (len(delivered) / len(attempted)) if attempted else None,
             "first_attempt_success_rate": (first_ok / len(attempted)) if attempted else None,
             "enqueue_to_delivered_s": {"n": len(lat), "p50": _pct(lat, 50), "p95": _pct(lat, 95),

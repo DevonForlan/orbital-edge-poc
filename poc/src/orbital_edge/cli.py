@@ -77,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
     bd.add_argument("--config", required=True)
     bd.add_argument("--store", required=True)
     bd.add_argument("--seconds", type=float, default=60.0)
+    de = sub.add_parser("delivery-endpoints", help="circuit-breaker state per configured endpoint (JSON)")
+    de.add_argument("--config", required=True)
+    de.add_argument("--store", required=True)
     dm = sub.add_parser("delivery-metrics", help="per-priority-level delivery metrics of a store (JSON)")
     dm.add_argument("--store", required=True)
     dm.add_argument("--out", default=None)
@@ -174,6 +177,17 @@ def main(argv: list[str] | None = None) -> int:
         svc = DeliveryService(DeliveryStore(a.store), cfg,
                               load_priority_policy(POC_ROOT / "policies" / "wildfire_priority_v0.1.0.json"))
         print(json.dumps(run_for(svc, a.seconds, cfg.dispatcher), indent=1))
+        return 0
+    if a.cmd == "delivery-endpoints":
+        from orbital_edge.delivery.config import load_delivery_config
+        from orbital_edge.delivery.service import DeliveryService
+        from orbital_edge.delivery.store import DeliveryStore
+        from orbital_edge.policies.priority_rules import load_priority_policy
+
+        cfg = load_delivery_config(a.config)
+        svc = DeliveryService(DeliveryStore(a.store), cfg,
+                              load_priority_policy(POC_ROOT / "policies" / "wildfire_priority_v0.1.0.json"))
+        print(json.dumps({"breaker_enabled": cfg.breaker.enabled, "items": svc.endpoint_states()}, indent=1))
         return 0
     if a.cmd == "delivery-metrics":
         from orbital_edge.delivery.metrics import delivery_metrics

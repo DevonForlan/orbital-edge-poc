@@ -9,7 +9,7 @@
 
   One cycle:
     1. load + validate config          5. housekeeping (merged + agent:merge-ready -> agent:done)
-    2. take the lock (stale recovery)  6. pick ONE task: agent:changes-requested PR, else agent:ready Issue
+    2. take the lock, prune old logs   6. pick ONE task: agent:changes-requested PR, else agent:ready Issue
     3. gh available + authenticated    7. collect Issue / PR / diff / CI / trusted comments, render prompt
     4. repository identity checks      8. run Claude Code (headless), verify, update labels, comment, log
   The worker never merges, never closes, never pushes to the default branch.
@@ -93,6 +93,21 @@ function Open-Log([string]$Dir) {
     $script:LogFile = Join-Path $Dir ("worker-$RunId.log")
     foreach ($l in $script:LogBuffer) { [IO.File]::AppendAllText($script:LogFile, $l + "`n", $Utf8) }
     $script:LogBuffer.Clear()
+}
+
+function Remove-OldLogs([string]$Dir, [int]$Days) {
+    # Local housekeeping, also in dry-run: only worker-*.log directly in the log directory, older than
+    # log_retention_days. Never recursive, never this run's log; failures are warnings, not fatal.
+    $cutoff = (Get-Date).ToUniversalTime().AddDays(-$Days)
+    $n = 0
+    try { $files = @(Get-ChildItem -LiteralPath $Dir -File -ErrorAction Stop) }
+    catch { Write-Log 'WARN' 'log_retention_failed' $_.Exception.Message; return }
+    foreach ($f in $files) {
+        if ($f.Name -notmatch '^worker-.*\.log$' -or $f.FullName -eq $script:LogFile -or $f.LastWriteTimeUtc -ge $cutoff) { continue }
+        try { Remove-Item -LiteralPath $f.FullName -ErrorAction Stop; $n++ }
+        catch { Write-Log 'WARN' 'log_retention_failed' "$($f.Name): $($_.Exception.Message)" }
+    }
+    if ($n -gt 0) { Write-Log 'INFO' 'log_retention' ([ordered]@{ deleted = $n; retention_days = $Days }) }
 }
 
 function Stop-Worker([int]$Code, [string]$Message) {
@@ -219,6 +234,10 @@ function Read-WorkerConfig([string]$Path, [string]$LocalPath) {
         if ($att -lt 1 -or $att -gt 6) { Stop-Worker $EXIT_CONFIG 'gh_retry.attempts must be 1..6' }
         foreach ($b in @(Get-Prop $gr 'backoff_seconds')) { if ([int]$b -lt 0 -or [int]$b -gt 120) { Stop-Worker $EXIT_CONFIG 'gh_retry.backoff_seconds values must be 0..120' } }
     }
+    # Optional for backward compatibility (older configs lack it): default 14 days.
+    $lr = Get-Prop $cfg 'log_retention_days'
+    if ($null -eq $lr) { $cfg | Add-Member -NotePropertyName 'log_retention_days' -NotePropertyValue 14 -Force }
+    elseif (-not (($lr -is [int]) -or ($lr -is [long])) -or $lr -lt 1 -or $lr -gt 3650) { Stop-Worker $EXIT_CONFIG 'log_retention_days must be an integer 1..3650' }
     return $cfg
 }
 
@@ -886,6 +905,7 @@ function Invoke-Cycle {
 
     $lock = Enter-Lock (Resolve-From $script:Root $script:Cfg.lock_file) ([int]$script:Cfg.lock_stale_minutes)
     if (-not $lock.acquired) { $Run.result = 'lock_held'; return $EXIT_OK }
+    Remove-OldLogs (Split-Path -Parent $script:LogFile) ([int]$script:Cfg.log_retention_days)
 
     # prerequisites
     $script:Gh = [string]$script:Cfg.gh_command; $script:Git = [string]$script:Cfg.git_command
@@ -971,7 +991,7 @@ function Invoke-Cycle {
     if ($script:IsDry) {
         $kindLabel = $(if ($task.kind -eq 'fix') { "PR #$($task.pr)" } else { "Issue #$($task.issue)" })
         $plan = @(
-            "1. label $kindLabel : -$($(if ($task.kind -eq 'fix') { $L.changes_requested } else { $L.ready })) +$($L.working)",
+            "1. label $kindLabel : -$($(if ($task.kind -eq 'fix') { "$($L.changes_requested) -$($L.review)" } else { $L.ready })) +$($L.working)",
             "2. write context ($($context.Length) chars) + prompt ($($prompt.Length) chars) to $($script:RunDir)",
             "3. run Claude Code headless (timeout $($script:Cfg.claude.timeout_minutes) min, permission mode $($script:Cfg.claude.permission_mode); Claude commits locally and cannot push or publish)",
             "4. verify: default branch unchanged on origin, clean tree, tests passed$(if ($task.kind -eq 'implement') { ', PR title/body with #issue and Next-step Proposal' } else { ', reply.md' })",
@@ -1004,7 +1024,9 @@ function Invoke-Cycle {
     $fromLabel = $(if ($task.kind -eq 'fix') { $L.changes_requested } else { $L.ready })
     Update-LockTask $task
     $script:Active = @{ kind = $itemKind; number = $task.number; from = $fromLabel; phase = 'starting' }
-    Set-Labels $itemKind $task.number @($L.working) @($fromLabel)
+    # A fix run also drops a stale agent:review left from the previous round (one idempotent edit).
+    $claimRemove = @($fromLabel); if ($task.kind -eq 'fix') { $claimRemove += $L.review }
+    Set-Labels $itemKind $task.number @($L.working) $claimRemove
     Add-Comment $itemKind $task.number "**Agent worker:** started run ``$RunId`` ($($task.kind)). Labels are managed by the worker until it finishes."
 
     $script:Active.phase = 'claude'

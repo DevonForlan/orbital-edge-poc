@@ -243,6 +243,14 @@ def test_delivery_metrics_per_level(receiver):
     assert m["by_level"]["1"]["enqueue_to_delivered_s"]["p50"] in (10.0, 20.0)
 
 
+def event_state(client, eid: str) -> str:
+    """Lifecycle state via the API; a non-200 answer fails with its status and body (#37),
+    instead of surfacing as a KeyError on the error document."""
+    r = client.get(f"/v0/events/{eid}")
+    assert r.status_code == 200, f"GET /v0/events/{eid} -> {r.status_code}: {r.text[:300]}"
+    return r.json()["lifecycle"]["state"]
+
+
 def test_api_lifespan_runs_dispatcher_and_exposes_metrics(receiver):
     eps, _ = endpoints(receiver, {DASH: "ok"})
     cfg = DeliveryConfig(endpoints=eps, dispatcher=DispatcherConfig(enabled=True, poll_interval_s=0.05))
@@ -250,7 +258,7 @@ def test_api_lifespan_runs_dispatcher_and_exposes_metrics(receiver):
     with TestClient(app) as client:
         assert client.get("/health").json()["dispatcher"]["running"] is True
         eid = client.post("/v0/events", json=standard("api-bg").model_dump(mode="json")).json()["event_id"]
-        assert wait_until(lambda: client.get(f"/v0/events/{eid}").json()["lifecycle"]["state"] == "workflow_entered")
+        assert wait_until(lambda: event_state(client, eid) == "workflow_entered")
         m = client.get("/v0/delivery/metrics").json()
         assert m["schema_version"] == "delivery-metrics/1.0" and m["overall"]["status"]["delivered"] == 1
     assert app.state.dispatcher.is_running is False and app.state.dispatcher.snapshot()["stopped_cleanly"] is True

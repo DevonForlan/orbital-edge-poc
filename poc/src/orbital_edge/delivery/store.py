@@ -1,9 +1,13 @@
 """SQLite persistence for the delivery service (standard library only).
 
-Tables: events, deliveries (outbox), delivery_attempts, acknowledgments, audit_log.
+Tables: events, deliveries (outbox), delivery_attempts, acknowledgments, audit_log,
+endpoint_health (circuit breaker state, Issue #3; additive).
 The audit log is append-only and hash-chained: each entry stores the hash of the
 previous entry, so any later edit or deletion is detected by ``verify_audit()``.
 Use path ":memory:" for tests and the default API; a file path for persistence.
+Threading: one connection is shared by the API threads and the background dispatcher, so
+every statement - reads included - runs under ``self.lock`` (Issue #37: unlocked reads
+interleaving with writes on the same connection returned wrong rows or raised).
 """
 
 from __future__ import annotations
@@ -73,6 +77,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
     prev_hash TEXT NOT NULL,
     entry_hash TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS endpoint_health (
+    endpoint_key TEXT PRIMARY KEY,
+    state TEXT NOT NULL CHECK (state IN ('closed', 'open', 'half_open')),
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    opened_at TEXT,
+    next_probe_at TEXT,
+    open_seconds REAL,
+    last_error TEXT,
+    updated_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS ix_deliveries_due ON deliveries(status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS ix_audit_event ON audit_log(event_id);
 """
@@ -90,6 +104,16 @@ class DeliveryStore:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.executescript(SCHEMA)
+
+    def _one(self, sql: str, args: Any = ()) -> sqlite3.Row | None:
+        """Run one read statement and fetch its first row while holding the lock."""
+        with self.lock:
+            return self.conn.execute(sql, args).fetchone()
+
+    def _all(self, sql: str, args: Any = ()) -> list[sqlite3.Row]:
+        """Run one read statement and fetch all rows while holding the lock."""
+        with self.lock:
+            return self.conn.execute(sql, args).fetchall()
 
     # ---------------------------------------------------------------- events
 
@@ -111,7 +135,7 @@ class DeliveryStore:
                 ev.lifecycle.state.value, json.dumps(ev.model_dump(mode="json"), ensure_ascii=False))
 
     def get_event(self, event_id: str) -> EventObject | None:
-        row = self.conn.execute("SELECT body FROM events WHERE event_id=?", (event_id,)).fetchone()
+        row = self._one("SELECT body FROM events WHERE event_id=?", (event_id,))
         return None if row is None else EventObject.model_validate(json.loads(row["body"]))
 
     def list_events(self, priority_level: int | None, state: str | None, limit: int) -> tuple[int, list[EventObject]]:
@@ -123,9 +147,10 @@ class DeliveryStore:
             where.append("state=?")
             args.append(state)
         clause = (" WHERE " + " AND ".join(where)) if where else ""
-        n = self.conn.execute(f"SELECT COUNT(*) FROM events{clause}", args).fetchone()[0]
-        rows = self.conn.execute(f"SELECT body FROM events{clause} ORDER BY priority_level, deadline, event_id LIMIT ?",
-                                 [*args, limit]).fetchall()
+        with self.lock:  # count and page from the same state
+            n = self._one(f"SELECT COUNT(*) FROM events{clause}", args)[0]
+            rows = self._all(f"SELECT body FROM events{clause} ORDER BY priority_level, deadline, event_id LIMIT ?",
+                             [*args, limit])
         return n, [EventObject.model_validate(json.loads(r["body"])) for r in rows]
 
     # ------------------------------------------------------------ deliveries
@@ -144,26 +169,25 @@ class DeliveryStore:
             self.conn.execute(f"UPDATE deliveries SET {sets} WHERE delivery_id=?", [*fields.values(), delivery_id])
 
     def get_delivery(self, delivery_id: str) -> dict | None:
-        row = self.conn.execute("SELECT * FROM deliveries WHERE delivery_id=?", (delivery_id,)).fetchone()
+        row = self._one("SELECT * FROM deliveries WHERE delivery_id=?", (delivery_id,))
         return None if row is None else dict(row)
 
     def deliveries_for(self, event_id: str) -> list[dict]:
-        return [dict(r) for r in self.conn.execute(
-            "SELECT * FROM deliveries WHERE event_id=? ORDER BY recipient", (event_id,)).fetchall()]
+        return [dict(r) for r in self._all("SELECT * FROM deliveries WHERE event_id=? ORDER BY recipient",
+                                           (event_id,))]
 
     def list_deliveries(self, status: str | None = None) -> list[dict]:
         if status:
-            rows = self.conn.execute("SELECT * FROM deliveries WHERE status=? ORDER BY created_at, delivery_id",
-                                     (status,))
+            rows = self._all("SELECT * FROM deliveries WHERE status=? ORDER BY created_at, delivery_id", (status,))
         else:
-            rows = self.conn.execute("SELECT * FROM deliveries ORDER BY created_at, delivery_id")
-        return [dict(r) for r in rows.fetchall()]
+            rows = self._all("SELECT * FROM deliveries ORDER BY created_at, delivery_id")
+        return [dict(r) for r in rows]
 
     def due_deliveries(self, now_iso: str, limit: int) -> list[dict]:
         """Due pending deliveries in priority order: level, SLA deadline, creation, id."""
-        return [dict(r) for r in self.conn.execute(
+        return [dict(r) for r in self._all(
             "SELECT * FROM deliveries WHERE status='pending' AND next_attempt_at <= ? "
-            "ORDER BY priority_level, deadline, created_at, delivery_id LIMIT ?", (now_iso, limit)).fetchall()]
+            "ORDER BY priority_level, deadline, created_at, delivery_id LIMIT ?", (now_iso, limit))]
 
     def recover_in_flight(self, now_iso: str) -> list[str]:
         """Return deliveries left 'in_flight' (e.g. by a crash mid-attempt) to 'pending', due now.
@@ -178,7 +202,7 @@ class DeliveryStore:
             return ids
 
     def next_due_at(self) -> str | None:
-        row = self.conn.execute("SELECT MIN(next_attempt_at) FROM deliveries WHERE status='pending'").fetchone()
+        row = self._one("SELECT MIN(next_attempt_at) FROM deliveries WHERE status='pending'")
         return row[0]
 
     def insert_attempt(self, **row: Any) -> None:
@@ -188,8 +212,20 @@ class DeliveryStore:
                               list(row.values()))
 
     def attempts_for(self, delivery_id: str) -> list[dict]:
-        return [dict(r) for r in self.conn.execute(
-            "SELECT * FROM delivery_attempts WHERE delivery_id=? ORDER BY attempt_no", (delivery_id,)).fetchall()]
+        return [dict(r) for r in self._all(
+            "SELECT * FROM delivery_attempts WHERE delivery_id=? ORDER BY attempt_no", (delivery_id,))]
+
+    # ------------------------------------------------------- endpoint health
+
+    def get_endpoint_health(self, endpoint_key: str) -> dict | None:
+        row = self._one("SELECT * FROM endpoint_health WHERE endpoint_key=?", (endpoint_key,))
+        return dict(row) if row else None
+
+    def put_endpoint_health(self, **row: Any) -> None:
+        cols = ", ".join(row)
+        with self.lock:
+            self.conn.execute(f"INSERT OR REPLACE INTO endpoint_health ({cols}) VALUES ({', '.join('?' for _ in row)})",
+                              list(row.values()))
 
     # ------------------------------------------------------- acknowledgments
 
@@ -203,8 +239,8 @@ class DeliveryStore:
             return None
 
     def acks_for(self, event_id: str) -> list[dict]:
-        return [dict(r) for r in self.conn.execute(
-            "SELECT * FROM acknowledgments WHERE event_id=? ORDER BY acknowledged_at, ack_id", (event_id,)).fetchall()]
+        return [dict(r) for r in self._all(
+            "SELECT * FROM acknowledgments WHERE event_id=? ORDER BY acknowledged_at, ack_id", (event_id,))]
 
     # ------------------------------------------------------------- audit log
 
@@ -224,7 +260,7 @@ class DeliveryStore:
 
     def audit_entries(self, event_id: str | None = None) -> list[dict]:
         q = "SELECT * FROM audit_log" + (" WHERE event_id=?" if event_id else "") + " ORDER BY seq"
-        rows = self.conn.execute(q, (event_id,) if event_id else ()).fetchall()
+        rows = self._all(q, (event_id,) if event_id else ())
         out = []
         for r in rows:
             d = dict(r)
