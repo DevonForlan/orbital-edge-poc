@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import time
+from collections import Counter
 from datetime import datetime, timezone
 
 import pytest
@@ -57,7 +58,13 @@ def standard(key):
     return make_detection(key=key, conf="high", frp=5.0)  # level 3 -> dashboard only
 
 
-def wait_until(cond, timeout=15.0, step=0.02) -> bool:
+# Budget for "eventually completes" waits. wait_until returns as soon as the condition holds,
+# so a generous budget costs nothing on a healthy run but survives a loaded machine. Timing
+# properties (wake-up latency, bounded shutdown, single backoff) are asserted separately.
+EVENTUAL_S = 60.0
+
+
+def wait_until(cond, timeout=EVENTUAL_S, step=0.02) -> bool:
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         if cond():
@@ -69,6 +76,10 @@ def wait_until(cond, timeout=15.0, step=0.02) -> bool:
 def all_delivered(svc) -> bool:
     ds = svc.store.list_deliveries()
     return bool(ds) and all(d["status"] == "delivered" for d in ds)
+
+
+def status_counts(svc) -> dict:
+    return dict(Counter(d["status"] for d in svc.store.list_deliveries()))
 
 
 # ---------------------------------------------------------------- configuration
@@ -117,7 +128,7 @@ def test_background_delivery_without_manual_dispatch(receiver):
     try:
         for i in range(10):
             svc.ingest(standard(f"bg-{i}"))
-        assert wait_until(lambda: all_delivered(svc))
+        assert wait_until(lambda: all_delivered(svc)), status_counts(svc)
     finally:
         assert d.stop() is True
     assert d.snapshot()["stopped_cleanly"] is True and not d.is_running
@@ -146,7 +157,7 @@ def test_retries_progress_in_background(receiver):
     d.start()
     try:
         svc.ingest(standard("retry-bg"))
-        assert wait_until(lambda: all_delivered(svc), timeout=10.0)
+        assert wait_until(lambda: all_delivered(svc)), status_counts(svc)
     finally:
         d.stop()
     assert svc.store.list_deliveries()[0]["attempts"] == 3
@@ -161,7 +172,7 @@ def test_stop_and_restart_loses_nothing_and_duplicates_nothing(receiver, tmp_pat
         svc1.ingest(standard(f"restart-{i}"))
     d1 = BackgroundDispatcher(svc1)
     d1.start()
-    wait_until(lambda: sum(x["status"] == "delivered" for x in svc1.store.list_deliveries()) >= 3, timeout=10)
+    wait_until(lambda: sum(x["status"] == "delivered" for x in svc1.store.list_deliveries()) >= 3)
     assert d1.stop() is True
     partial = sum(x["status"] == "delivered" for x in svc1.store.list_deliveries())
     assert partial >= 3
@@ -172,7 +183,7 @@ def test_stop_and_restart_loses_nothing_and_duplicates_nothing(receiver, tmp_pat
     d2 = BackgroundDispatcher(svc2)
     d2.start()
     try:
-        assert wait_until(lambda: all_delivered(svc2), timeout=15.0)
+        assert wait_until(lambda: all_delivered(svc2)), status_counts(svc2)
     finally:
         d2.stop()
     ids = [x["webhook_id"] for x in rx.inbox[names[DASH]]]
@@ -191,7 +202,7 @@ def test_in_flight_rows_are_recovered_on_start(receiver, tmp_path):
     d = BackgroundDispatcher(svc)
     d.start()
     try:
-        assert wait_until(lambda: all_delivered(svc), timeout=10.0)
+        assert wait_until(lambda: all_delivered(svc)), status_counts(svc)
     finally:
         d.stop()
     assert d.snapshot()["recovered_in_flight"] == 1
@@ -205,7 +216,7 @@ def test_shutdown_waits_for_in_flight_attempt_and_is_bounded(receiver):
     svc.ingest(standard("slow-stop"))
     d = BackgroundDispatcher(svc)
     d.start()
-    assert wait_until(lambda: svc.store.list_deliveries()[0]["status"] == "in_flight", timeout=5.0)
+    assert wait_until(lambda: svc.store.list_deliveries()[0]["status"] == "in_flight")
     t0 = time.monotonic()
     assert d.stop(timeout_s=5.0) is True
     assert time.monotonic() - t0 < 5.0
@@ -247,7 +258,7 @@ def test_api_lifespan_runs_dispatcher_and_exposes_metrics(receiver):
     with TestClient(app) as client:
         assert client.get("/health").json()["dispatcher"]["running"] is True
         eid = client.post("/v0/events", json=standard("api-bg").model_dump(mode="json")).json()["event_id"]
-        assert wait_until(lambda: event_state(client, eid) == "workflow_entered", timeout=10.0)
+        assert wait_until(lambda: event_state(client, eid) == "workflow_entered")
         m = client.get("/v0/delivery/metrics").json()
         assert m["schema_version"] == "delivery-metrics/1.0" and m["overall"]["status"]["delivered"] == 1
     assert app.state.dispatcher.is_running is False and app.state.dispatcher.snapshot()["stopped_cleanly"] is True
@@ -283,7 +294,7 @@ def test_round_error_backs_off_once_then_retries(receiver):
     svc.ingest(standard("flaky"))
     d.start()
     try:
-        assert wait_until(lambda: all_delivered(svc), timeout=5.0)
+        assert wait_until(lambda: all_delivered(svc)), status_counts(svc)
         delivered_after = time.monotonic() - failures[0]
     finally:
         d.stop()
