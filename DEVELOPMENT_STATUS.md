@@ -148,7 +148,7 @@ Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), st
 
 9 new tests (schema-valid JSON / CSV / manifest, no machine paths or secrets, reproducible space hash, failure injection + breaker + recover, persistent outage without recover, S10 subset, CLI, manifest schema drift). Space values: MEASURED_SIMULATION_RESULT; ground values: LOCAL_MEASUREMENT (loopback); S10 input: PUBLIC_DATA_REPLAY. No cross-basis duration.
 
-## Phase 7 — Sprint 2: Issue #3 slice 3.3 delivery redrive (2026-10-28, PR #52, in review)
+## Phase 7 — Sprint 2: Issue #3 slice 3.3 delivery redrive (2026-10-28, PR #52, merged)
 
 Owner decision D3 = A: delivery-level redrive with the same `delivery_id` and frozen payload, idempotent `redrive_id`, and a failed Event Object that is never reopened (no `failed → queued`). `DeliveryService.redrive()`, additive table `delivery_redrives` (persists across restart), `POST /v0/deliveries/{delivery_id}/redrive`, `cli delivery-redrive`, audit `delivery_redrive_requested` / `_enqueued` / `_completed` / `_duplicate`, derived `effective_delivery_status` in the delivery report, metrics `redrives`. Each redrive grants `max_attempts` further attempts; `dead_letter` needs `force_gone`; the breaker still defers a redriven row to an open endpoint. 11 new tests incl. a lost-response case: the receiver had applied the original, the redrive is de-duplicated by `webhook-id` and one workflow item results (receiver-side exactly-once application; not exactly-once transport). Details: `design/09_DELIVERY_SERVICE.md` §11. Local loopback measurements only.
 
