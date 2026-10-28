@@ -1,0 +1,569 @@
+{
+  "$defs": {
+    "Attempt": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_no": {
+          "minimum": 1,
+          "title": "Attempt No",
+          "type": "integer"
+        },
+        "finished_at": {
+          "title": "Finished At",
+          "type": "string"
+        },
+        "http_status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Http Status"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "started_at": {
+          "title": "Started At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt_no",
+        "started_at",
+        "finished_at",
+        "outcome",
+        "http_status"
+      ],
+      "title": "Attempt",
+      "type": "object"
+    },
+    "Ground": {
+      "additionalProperties": false,
+      "properties": {
+        "acknowledgment_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Acknowledgment Time"
+        },
+        "acknowledgments": {
+          "minimum": 0,
+          "title": "Acknowledgments",
+          "type": "integer"
+        },
+        "audit_seqs": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Audit Seqs",
+          "type": "array"
+        },
+        "basis": {
+          "const": "wall_clock",
+          "default": "wall_clock",
+          "title": "Basis",
+          "type": "string"
+        },
+        "deliveries": {
+          "items": {
+            "$ref": "#/$defs/GroundDelivery"
+          },
+          "title": "Deliveries",
+          "type": "array"
+        },
+        "enqueue_to_workflow_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "wall_clock - wall_clock only",
+          "title": "Enqueue To Workflow S"
+        },
+        "enqueued_at": {
+          "title": "Enqueued At",
+          "type": "string"
+        },
+        "evidence": {
+          "const": "LOCAL_MEASUREMENT",
+          "default": "LOCAL_MEASUREMENT",
+          "title": "Evidence",
+          "type": "string"
+        },
+        "workflow_entry_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Workflow Entry Time"
+        },
+        "workflow_to_ack_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "wall_clock - wall_clock only",
+          "title": "Workflow To Ack S"
+        }
+      },
+      "required": [
+        "enqueued_at",
+        "deliveries",
+        "workflow_entry_time",
+        "acknowledgment_time",
+        "acknowledgments",
+        "enqueue_to_workflow_s",
+        "workflow_to_ack_s",
+        "audit_seqs"
+      ],
+      "title": "Ground",
+      "type": "object"
+    },
+    "GroundDelivery": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "items": {
+            "$ref": "#/$defs/Attempt"
+          },
+          "title": "Attempts",
+          "type": "array"
+        },
+        "breaker_deferrals": {
+          "minimum": 0,
+          "title": "Breaker Deferrals",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "delivered_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delivered At"
+        },
+        "delivery_id": {
+          "title": "Delivery Id",
+          "type": "string"
+        },
+        "half_open_probes": {
+          "minimum": 0,
+          "title": "Half Open Probes",
+          "type": "integer"
+        },
+        "recipient": {
+          "title": "Recipient",
+          "type": "string"
+        },
+        "redrives": {
+          "items": {
+            "$ref": "#/$defs/Redrive"
+          },
+          "title": "Redrives",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "in_flight",
+            "delivered",
+            "failed",
+            "dead_letter"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "delivery_id",
+        "recipient",
+        "status",
+        "created_at",
+        "delivered_at",
+        "attempts",
+        "breaker_deferrals",
+        "half_open_probes",
+        "redrives"
+      ],
+      "title": "GroundDelivery",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "core_sha256": {
+          "title": "Core Sha256",
+          "type": "string"
+        },
+        "data_origin": {
+          "title": "Data Origin",
+          "type": "string"
+        },
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "event_schema_version": {
+          "title": "Event Schema Version",
+          "type": "string"
+        },
+        "priority_policy": {
+          "title": "Priority Policy",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "record_key": {
+          "title": "Record Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "data_origin",
+        "provider",
+        "dataset",
+        "record_key",
+        "priority_policy",
+        "event_schema_version",
+        "core_sha256"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Redrive": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "additionalProperties": true,
+          "title": "Detail",
+          "type": "object"
+        },
+        "redrive_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Redrive Id"
+        },
+        "requested_at": {
+          "title": "Requested At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "redrive_id",
+        "requested_at",
+        "detail"
+      ],
+      "title": "Redrive",
+      "type": "object"
+    },
+    "Run": {
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "title": "Epoch",
+          "type": "string"
+        },
+        "ground_run": {
+          "title": "Ground Run",
+          "type": "boolean"
+        },
+        "policy": {
+          "title": "Policy",
+          "type": "string"
+        },
+        "run_fingerprint": {
+          "title": "Run Fingerprint",
+          "type": "string"
+        },
+        "scenario_id": {
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "seed",
+        "policy",
+        "run_fingerprint",
+        "epoch",
+        "ground_run"
+      ],
+      "title": "Run",
+      "type": "object"
+    },
+    "Space": {
+      "additionalProperties": false,
+      "properties": {
+        "availability_time": {
+          "title": "Availability Time",
+          "type": "string"
+        },
+        "availability_to_delivery_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "simulated - simulated only",
+          "title": "Availability To Delivery S"
+        },
+        "basis": {
+          "const": "simulated",
+          "default": "simulated",
+          "title": "Basis",
+          "type": "string"
+        },
+        "delivery_completion_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delivery Completion Time"
+        },
+        "evidence": {
+          "const": "MEASURED_SIMULATION_RESULT",
+          "default": "MEASURED_SIMULATION_RESULT",
+          "title": "Evidence",
+          "type": "string"
+        },
+        "link_attempts": {
+          "minimum": 0,
+          "title": "Link Attempts",
+          "type": "integer"
+        },
+        "partial_interruptions": {
+          "minimum": 0,
+          "title": "Partial Interruptions",
+          "type": "integer"
+        },
+        "queue_entry_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Queue Entry Time"
+        },
+        "simulator_status": {
+          "enum": [
+            "delivered",
+            "failed",
+            "expired_dropped",
+            "undelivered_at_horizon"
+          ],
+          "title": "Simulator Status",
+          "type": "string"
+        },
+        "sla_deadline": {
+          "title": "Sla Deadline",
+          "type": "string"
+        },
+        "transmission_start_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Transmission Start Time"
+        },
+        "within_sla": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "simulated completion <= simulated deadline",
+          "title": "Within Sla"
+        }
+      },
+      "required": [
+        "simulator_status",
+        "availability_time",
+        "sla_deadline",
+        "queue_entry_time",
+        "transmission_start_time",
+        "delivery_completion_time",
+        "link_attempts",
+        "partial_interruptions",
+        "availability_to_delivery_s",
+        "within_sla"
+      ],
+      "title": "Space",
+      "type": "object"
+    },
+    "TimelineEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "ground": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ground"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "not_downlinked",
+            "downlinked",
+            "delivered_to_workflow",
+            "failed",
+            "dead_letter",
+            "acknowledged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "priority_label": {
+          "title": "Priority Label",
+          "type": "string"
+        },
+        "priority_level": {
+          "maximum": 9,
+          "minimum": 1,
+          "title": "Priority Level",
+          "type": "integer"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "sla_class": {
+          "title": "Sla Class",
+          "type": "string"
+        },
+        "sla_target_s": {
+          "exclusiveMinimum": 0,
+          "title": "Sla Target S",
+          "type": "integer"
+        },
+        "space": {
+          "$ref": "#/$defs/Space"
+        }
+      },
+      "required": [
+        "event_id",
+        "priority_level",
+        "priority_label",
+        "sla_class",
+        "sla_target_s",
+        "outcome",
+        "space",
+        "ground",
+        "provenance"
+      ],
+      "title": "TimelineEvent",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "disclaimer": {
+      "default": "Controlled simulation (space hop, CONTROLLED_ASSUMPTION parameters) joined with a local loopback webhook run (ground hop). Not a mission, flight or TAS measurement; no cross-basis latency exists.",
+      "title": "Disclaimer",
+      "type": "string"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/TimelineEvent"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "evidence_labels": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Evidence Labels",
+      "type": "object"
+    },
+    "run": {
+      "$ref": "#/$defs/Run"
+    },
+    "schema_version": {
+      "const": "e2e-timeline/1.0",
+      "default": "e2e-timeline/1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_labels",
+    "run",
+    "counts",
+    "events"
+  ],
+  "title": "Timeline",
+  "type": "object"
+}
