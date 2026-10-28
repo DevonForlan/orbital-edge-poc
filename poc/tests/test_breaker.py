@@ -146,7 +146,7 @@ def test_state_column_is_constrained(tmp_path):
 
 
 def test_existing_database_without_the_table_opens_unchanged(tmp_path):
-    """Additive migration: a Phase 6 database gains endpoint_health, nothing else changes."""
+    """Additive migration: a Phase 6 database gains endpoint_health (and delivery_redrives), nothing else changes."""
     from orbital_edge.delivery import store as store_mod
 
     path = str(tmp_path / "old.sqlite")
@@ -158,7 +158,7 @@ def test_existing_database_without_the_table_opens_unchanged(tmp_path):
     assert "endpoint_health" not in before_tables and "deliveries" in before_tables
     s = DeliveryStore(path)
     tables = {r[0] for r in s.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert tables == before_tables | {"endpoint_health"}
+    assert tables == before_tables | {"endpoint_health", "delivery_redrives"}  # + additive 3.3 table
     s.conn.close()
 
 

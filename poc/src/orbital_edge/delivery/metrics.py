@@ -30,6 +30,7 @@ def delivery_metrics(store: DeliveryStore) -> dict:
     for e in store.audit_entries():
         if e["action"] == "breaker_deferred":
             deferred[e["delivery_id"]] = deferred.get(e["delivery_id"], 0) + 1
+    redrives = store.redrive_counts()  # Issue #3 slice 3.3
     levels: dict[int, list[dict]] = {}
     for r in rows:
         levels.setdefault(r["priority_level"], []).append(r)
@@ -46,6 +47,7 @@ def delivery_metrics(store: DeliveryStore) -> dict:
             "attempts": attempts,
             "retries": sum(max(0, r["attempts"] - 1) for r in rs),
             "breaker_deferrals": sum(deferred.get(r["delivery_id"], 0) for r in rs),
+            "redrives": sum(redrives.get(r["delivery_id"], 0) for r in rs),
             "success_rate": (len(delivered) / len(attempted)) if attempted else None,
             "first_attempt_success_rate": (first_ok / len(attempted)) if attempted else None,
             "enqueue_to_delivered_s": {"n": len(lat), "p50": _pct(lat, 50), "p95": _pct(lat, 95),
