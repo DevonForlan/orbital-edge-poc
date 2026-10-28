@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from html import escape
 
-from orbital_edge.dashboard.adapter import COMPARATORS, SWEEP_METRICS, RunView, SweepView
+from orbital_edge.dashboard import timeline_view
+from orbital_edge.dashboard.adapter import COMPARATORS, SWEEP_METRICS, RunView, SweepView, TimelineView
 from orbital_edge.experiments.report import _fmt
 
 DISCLAIMER = ("Controlled simulation (CONTROLLED_ASSUMPTION parameters; MEASURED_SIMULATION_RESULT values) and "
@@ -120,9 +121,14 @@ def _sweep(s: SweepView) -> str:
     return "".join(out)
 
 
-def render(runs: list[RunView], sweep: SweepView | None, *, generated_from: str) -> str:
+def render(runs: list[RunView], sweep: SweepView | None, *, generated_from: str,
+           timeline: TimelineView | None = None) -> str:
+    """Without ``timeline`` the page is unchanged (Screens 1 and 4 plus a pending note); with a
+    validated ``e2e-timeline/1.0`` view, Screens 2 (Event Queue) and 3 (Event Detail) replace the note."""
+    events_nav = ('<a href="#queue">Event Queue</a><a href="#detail">Event Detail</a>' if timeline is not None
+                  else '<a href="#pending">Event Queue / Detail</a>')
     nav = '<nav><a href="#replay">Mission Replay</a><a href="#baseline">Baseline Comparison</a>' \
-          '<a href="#adverse">Adverse findings</a><a href="#pending">Event Queue / Detail</a></nav>'
+          f'<a href="#adverse">Adverse findings</a>{events_nav}</nav>'
     baseline = '<h2 id="baseline">Baseline Comparison</h2><p><span class=badge>simulated</span>' \
                '<span class=badge>not a mission result</span>Metric definitions: <code>spec/05_METRICS_DEFINITION.md' \
                '</code>. Scheduler v0.1 is the reference; the v0.2 evaluation found no candidate passing all ' \
@@ -131,10 +137,14 @@ def render(runs: list[RunView], sweep: SweepView | None, *, generated_from: str)
     pending = '<h2 id="pending">Event Queue and Event Detail / Workflow</h2><p class=muted>These views read the ' \
               '<code>e2e-timeline/1.0</code> export (Issue #4): simulated space hop and wall-clock ground hop shown ' \
               'in separate sections, never on one duration axis. Added after the #4 slices are merged.</p>'
+    css = CSS
+    if timeline is not None:
+        pending = timeline_view.event_queue(timeline) + timeline_view.event_detail(timeline)
+        css += timeline_view.CSS
     return ("<!doctype html><html lang=en><head><meta charset=utf-8>"
             "<meta name=viewport content=\"width=device-width,initial-scale=1\">"
             "<title>Orbital Edge PoC — Mission Replay Dashboard</title>"
-            f"<style>{CSS}</style></head><body><header><h1>Orbital Edge PoC — Mission Replay Dashboard</h1>"
+            f"<style>{css}</style></head><body><header><h1>Orbital Edge PoC — Mission Replay Dashboard</h1>"
             f'<div class=banner role=note data-src="disclaimer">{_e(DISCLAIMER)}</div>{nav}'
             f'<p class=muted>Read-only, offline. Generated from {_e(generated_from)}. No value on this page is '
             "computed by the dashboard.</p></header><main>"
