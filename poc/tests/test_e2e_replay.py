@@ -111,3 +111,25 @@ def test_cli_e2e_replay(tmp_path, capsys):
 def test_committed_manifest_schema_matches_code():
     assert load("e2e_run_manifest.v1.0.schema.json") == manifest_json_schema(), \
         "run: python -m orbital_edge.cli export-schemas"
+
+
+def test_dashboard_renders_the_committed_s01_replay_consistently():
+    """#5 x #4 integration: the dashboard shows the committed real replay output value for value."""
+    from orbital_edge.dashboard.adapter import load_timeline
+    from orbital_edge.dashboard.render import render
+    from test_dashboard_timeline import parse
+
+    path = POC_ROOT.parent / "reports" / "e2e" / "S01" / "timeline.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    man = json.loads(path.with_name("manifest.json").read_text(encoding="utf-8"))
+    import hashlib
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == man["outputs"]["timeline.json"]
+    html = render([], None, generated_from="test", timeline=load_timeline(path, POC_ROOT.parent))
+    p = parse(html)
+    assert "<script" not in html.lower() and "https://" not in html
+    for e in doc["events"]:
+        eid = e["event_id"]
+        c = {k.split(":", 2)[2]: v[0] for k, v in p.cells.items() if k.startswith(f"queue:{eid}:")}
+        assert c["outcome"] == e["outcome"] == "acknowledged"
+        assert c["acknowledgments"] == str(e["ground"]["acknowledgments"])
+        assert c["ground_attempts"] == str(sum(len(d["attempts"]) for d in e["ground"]["deliveries"]))

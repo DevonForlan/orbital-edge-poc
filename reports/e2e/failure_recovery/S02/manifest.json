@@ -1,7 +1,7 @@
 {
  "schema_version": "e2e-run-manifest/1.0",
- "run_id": "e2e-086b39f73380-20261028T021352Z",
- "generated_at": "2026-10-28T02:13:52.661867Z",
+ "run_id": "e2e-086b39f73380-20261028T023133Z",
+ "generated_at": "2026-10-28T02:31:33.289801Z",
  "package_version": "0.1.0",
  "event_schema_version": "0.1.0",
  "timeline_schema_version": "e2e-timeline/1.0",
@@ -34,7 +34,7 @@
   "endpoints": 3,
   "accepted": 982,
   "duplicates": 0,
-  "requests": 1194,
+  "requests": 1195,
   "workflow_items": 982
  },
  "retry": {
@@ -75,19 +75,19 @@
    "by_status": {
     "delivered": 982
    },
-   "attempts": 1194,
-   "breaker_deferrals": 98,
+   "attempts": 1195,
+   "breaker_deferrals": 199,
    "redrives": 209
   },
   "acknowledgments": 672
  },
  "audit": {
   "valid": true,
-  "entries": 7204
+  "entries": 7309
  },
  "outputs": {
-  "timeline.json": "683453040d1718b8598f6d2c917368d27cae67bf4b74d71fbf64f6f8ce13593c",
-  "timeline.csv": "49f92fa1e99b53ff6d4864cbd84c8c2f8a741bd8fc94a4b7b8e2169d6043eb6f"
+  "timeline.json": "8834c14f4eab2149fc630e76a673932275d3c09501f6c8132a96fdad77c3d6a2",
+  "timeline.csv": "230effda38a3521fa4dd28639b9fa3edd2d37da1b1ab97ed24cf8b22737a02aa"
  },
  "space_section_sha256": "086b39f73380cd4fb7d04f8953468a741308b1e0abea7381764ce8a4c1887296",
  "evidence_labels": {
