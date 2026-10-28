@@ -125,3 +125,21 @@ Background dispatcher is opt-in and single-threaded (§9.5); single process and 
 ### 9.5 Limitations
 
 Single thread, single process (no multi-worker leasing; two processes on one store could both send a due row — receiver de-duplication then prevents duplicate workflow items, but it is not prevented at the sender); no per-endpoint concurrency, circuit breaker or rate limit; wake-up only for enqueues in the same process; recovery resends rows the receiver may already have accepted (relies on receiver idempotency); metrics computed by full scan of the store (adequate for PoC volumes only).
+
+## 10. Simulator bridge entry point (Issue #4, slice 4.2)
+
+`DeliveryService.enqueue_event(ev, *, origin)` is the additive entry point for Event Objects that come out of the simulator via `bridge.project_space_hop` (design/11 §2). `ingest()` is unchanged.
+
+| Check (in order) | Result on failure | Audit |
+|---|---|---|
+| `integrity.core_sha256` verifies | 422 `bridge_invalid` / `integrity_mismatch` | `bridge_refused` |
+| `lifecycle.state == delivered`; last three entries `queued → transmitting → delivered`, all basis `simulated`; `delivery_completion_time` basis `simulated`; `delivery.channel == simulated_link`; at least one routed recipient | 422 `bridge_invalid` with the reason | `bridge_refused` |
+| event id already stored with the **same** core hash | idempotent: returns `(stored, True)`; no new rows; ground state never rolled back | `bridge_duplicate` |
+| event id already stored with a **different** core hash | 409 `bridge_conflict` | `bridge_conflict` |
+| `check_ground_start_order(ev, now)`: simulated completion not after the wall-clock ground start | 409 `bridge_ordering` | `bridge_refused` |
+
+On success the event is stored, one delivery per routed recipient is created exactly as for ingested events (same `delivery_id`, frozen payload, signing, retry, breaker), the dispatcher is woken, and `event_bridged` records the origin (scenario, seed, policy, fingerprint), the recipients, the core hash and the three simulated space-hop times with their basis.
+
+**Ground hop of a bridged event** (`_settle` branch, wall clock): while any delivery is pending the event stays `delivered`; when every routed recipient accepted, `delivered → workflow_entered` (`workflow_entry_time` = last 2xx, basis `wall_clock`); otherwise `delivered → failed`. Only `delivery.webhook_attempts` changes; `delivery.attempts` / `partial_interruptions` (space hop) and `channel = simulated_link` are kept. Acknowledgment uses the existing path.
+
+**No cross-basis duration.** The bridge only checks ordering between `simulated` and `wall_clock` times (owner decision D5 = A). No audit entry, field or metric subtracts one basis from the other. Space-hop values are controlled simulation results; ground-hop values are local loopback measurements.
