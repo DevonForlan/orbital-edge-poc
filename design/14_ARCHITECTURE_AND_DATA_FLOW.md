@@ -1,6 +1,6 @@
 # 14 — Architecture and data flow (validation view)
 
-> **Status:** 2026-10-28, Issue #6. Consolidated view of the components on `main` and the planned Sprint 2 slices, for the validation package. It restates decisions recorded elsewhere (`design/09`, `design/11`, `design/12`, owner decision D5 = A on #12) and adds none. Components marked *pending* are not merged. AI-assisted; requires human review.
+> **Status:** 2026-10-28, Issue #6. Consolidated view of the components on `main` (#48, #49) and the release-candidate stack (#52 slice 3.3, the slice 4.3 / 4.4b PR), for the validation package. It restates decisions recorded elsewhere (`design/09`, `design/11`, `design/12`, owner decision D5 = A on #12) and adds none. AI-assisted; requires human review.
 >
 > **Evidence:** the simulated plane produces MEASURED_SIMULATION_RESULTs under CONTROLLED_ASSUMPTIONs; the ground plane produces LOCAL_MEASUREMENTs over loopback. Neither is a mission, flight, onboard or partner measurement.
 
@@ -26,10 +26,10 @@ flowchart LR
   ORD{{"Ordering check only<br/>check_ground_start_order<br/>(no cross-basis duration)"}}
 
   subgraph GND["Loopback ground plane — basis: wall_clock (127.0.0.1 only)"]
-    ENQ["enqueue_event<br/>(pending, slice 4.2)"]
+    ENQ["enqueue_event<br/>(#48, slice 4.2)"]
     DS["Event Delivery Service<br/>outbox, retry, idempotency<br/>delivery/service.py"]
     BRK["Circuit breaker (opt-in)<br/>delivery/breaker.py"]
-    RED["Operator redrive<br/>(pending, slice 3.3)"]
+    RED["Operator redrive<br/>(#52, slice 3.3)"]
     DSP["Background dispatcher<br/>delivery/dispatcher.py"]
     STO[("SQLite store<br/>events, deliveries, attempts,<br/>endpoint_health, acknowledgments,<br/>hash-chained audit_log")]
     RCV["Local mock receiver<br/>signature check, de-dup"]
@@ -59,7 +59,7 @@ flowchart LR
   STO --> TL
   HOP --> TL
   RUNS --> DASH
-  TL -. "pending: --timeline" .-> DASH
+  TL -- "--timeline (#49)" --> DASH
   STO --> API
 ```
 
@@ -78,13 +78,13 @@ flowchart LR
 - Consequently there is no detection-to-workflow, space-to-ground or end-to-end latency anywhere (`design/12` §2; `validate_timeline` rejects such field names).
 
 ### 2.3 Loopback ground plane (basis `wall_clock`)
-1. **Enqueue** (pending, slice 4.2): one delivery row per routed recipient, `delivery_id = uuid5(event | recipient)`; re-enqueue is a no-op.
+1. **Enqueue** (`enqueue_event`, slice 4.2, #48): one delivery row per routed recipient, `delivery_id = uuid5(event | recipient)`; re-enqueue is a no-op.
 2. **Dispatch.** Due rows in priority order (level, SLA deadline, creation, id). The opt-in breaker may defer a row to `next_probe_at` without consuming an attempt.
 3. **Webhook.** Signed CloudEvent over HTTP to 127.0.0.1 only (non-loopback URLs are refused at configuration load). Classification: 2xx success; 410 dead letter; 408 / 425 / 429 / 5xx / timeout / connection error retry; other 4xx permanent.
 4. **Receiver.** The mock receiver verifies the signature and de-duplicates on `webhook-id`.
 5. **Workflow → Ack.** Event Object `delivered → workflow_entered → acknowledged` (or `failed`), timestamps at basis `wall_clock`. Acknowledgments are idempotent.
 6. **Audit.** Every transition is appended to the hash-chained `audit_log`; `verify_audit()` checks it.
-7. **Redrive** (pending, slice 3.3): an operator gives a `failed` / `dead_letter` delivery a new attempt budget with the same `delivery_id` and frozen payload; the Event Object is not reopened.
+7. **Redrive** (slice 3.3, #52): an operator gives a `failed` / `dead_letter` delivery a new attempt budget with the same `delivery_id` and frozen payload; the Event Object is not reopened.
 
 ### 2.4 Outputs
 | Output | Basis | Evidence class | Contract |

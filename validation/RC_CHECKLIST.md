@@ -2,30 +2,30 @@
 
 > **Status:** open (Issue #6). `FINAL_PROJECT_STATE.md` may say **LOCAL POC COMPLETE** only when every criterion below is checked with a recorded result from the release-candidate commit. "Local PoC complete" means the local proof of concept is complete under controlled assumptions; it is not a flight, mission, partner or operational statement. AI-assisted; requires human review.
 
-Release-candidate commit: `TBD_FROM_FINAL_RUN` · suggested tag `v0.1.0-rc1` (not created; see `RELEASE_NOTES_RC.md`).
+Release-candidate state checked: code commit `121f2ba` (main `f3d755e` + #52 + `feat/4-e2e-replay`), 2026-10-28. **Result: 18 / 23 met; RC-02, RC-03, RC-19, RC-20 need the merged commit and RC-23 needs the owner, so LOCAL POC COMPLETE is not declared yet.** Release-candidate commit · suggested tag `v0.1.0-rc1` (not created; see `RELEASE_NOTES_RC.md`).
 
 | # | Criterion | How verified | Result | Evidence |
 |---|---|---|---|---|
-| [ ] RC-01 | Full `pytest` green (local) | `cd poc && python -m pytest -q` | `TBD_FROM_FINAL_RUN` | passed / failed / skipped counts |
-| [ ] RC-02 | Python 3.11 smoke green | CI job `smoke` (`.github/workflows/ci.yml`) | `TBD_FROM_FINAL_RUN` | CI run id |
-| [ ] RC-03 | Python 3.13 full suite green | CI job `full` | `TBD_FROM_FINAL_RUN` | CI run id, JUnit counts |
-| [ ] RC-04 | No schema drift | `test_schemas_and_api.py::test_committed_schema_matches_code`, `test_e2e_timeline.py::test_committed_json_schema_matches_code`; `cli export-schemas` leaves `poc/schemas/` unchanged | `TBD_FROM_FINAL_RUN` | `git status` after export |
-| [ ] RC-05 | Event Object stays v0.1.0 | `poc/schemas/event_object.v0.1.0.schema.json` unchanged since the initial import or an approved contract change | `TBD_FROM_FINAL_RUN` | `git log` of the file |
-| [ ] RC-06 | Golden S01 / S02 unchanged and green | `test_phase5.py::test_golden_key_metrics`; `poc/tests/golden/` unchanged | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-07 | S10 public FIRMS replay: hash-verified, 0 adapter errors, complete provenance | `test_public_data.py`, `test_experiments.py::test_s10_uses_only_public_data_with_complete_provenance` | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-08 | Audit chain valid; tampering detected | `test_delivery.py::test_audit_chain_detects_tampering_and_deletion`; `verify_audit()` in breaker / bridge tests | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-09 | Store concurrency safe | `test_store_concurrency.py` | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-10 | Circuit breaker behaviour | `test_breaker.py`, `test_breaker_dispatch.py` | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-11 | Redrive (exactly one workflow item after a lost-response redrive) | PENDING (slice 3.3) | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-12 | Bridge: every simulated-delivered event enqueued exactly once; idempotent | `test_bridge_space_hop.py`; enqueue tests PENDING (slice 4.2) | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-13 | End-to-end replay CLI over loopback; re-run does not duplicate | `cli e2e-replay` PENDING (slice 4.3) | `TBD_FROM_FINAL_RUN` | command output (redacted) |
-| [ ] RC-14 | Timeline JSON and CSV valid; no cross-basis field | `test_e2e_timeline.py`; validation of the final export against `poc/schemas/e2e_timeline.v1.0.schema.json` | `TBD_FROM_FINAL_RUN` | export sha256 |
-| [ ] RC-15 | Dashboard builds from committed artefacts; values equal reports; labels on every view | `test_dashboard.py`; `python -m orbital_edge.dashboard`; timeline views PENDING (dashboard `--timeline`) | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-16 | CLI smoke: every subcommand's `--help` exits 0; `run S01_normal_workload --out <tmp>` and `delivery-demo --out <tmp>` succeed | `demo/DEMO_RUNBOOK.md` §1, A1, A5 | `TBD_FROM_FINAL_RUN` | command log (redacted) |
-| [ ] RC-17 | API smoke: `/health`, ingest → query → workflow → ack round trip, `/v0/audit/verify`, `/v0/delivery/endpoints` | `test_schemas_and_api.py`, `test_delivery.py::test_api_end_to_end_with_delivery`, `test_breaker_dispatch.py::test_endpoints_api_and_health_show_breaker_state_without_secrets` | `TBD_FROM_FINAL_RUN` | test result |
-| [ ] RC-18 | PowerShell maintenance tests green | `.github/workflows/agent-workflow.yml` (`tools/tests/Test-AgentWorker.ps1`, Windows PowerShell 5.1) | `TBD_FROM_FINAL_RUN` | CI run id |
-| [ ] RC-19 | Reproducibility manifest generated and valid | `tools/build_repro_manifest.py`; `poc/tests/test_repro_manifest.py` | `TBD_FROM_FINAL_RUN` | manifest sha256 |
-| [ ] RC-20 | Demo modes A / B / C rehearsed on a clean checkout | `demo/DEMO_CHECKLIST.md` | `TBD_FROM_FINAL_RUN` | rehearsal record |
-| [ ] RC-21 | Validation documents filled: no `TBD_FROM_FINAL_RUN` left except where explicitly deferred | `grep -rn TBD_FROM_FINAL_RUN validation demo design RELEASE_NOTES_RC.md FINAL_PROJECT_STATE.md` | `TBD_FROM_FINAL_RUN` | grep output |
-| [ ] RC-22 | Claims review: no forbidden wording; every number labelled | `demo/DEMO_CHECKLIST.md` §3 | `TBD_FROM_FINAL_RUN` | review note |
-| [ ] RC-23 | Owner review recorded on Issue #6 | Issue #6 comment | `TBD_FROM_FINAL_RUN` | comment link |
+| [x] RC-01 | Full `pytest` green (local) | `cd poc && python -m pytest -q` | 348 passed, 0 failed, 0 skipped, 1 warning on `121f2ba` (Windows 11, Python 3.13.16) | local JUnit; session handoff on #39 |
+| [ ] RC-02 | Python 3.11 smoke green | CI job `smoke` | pass on PR #52 and on every merged PR; **on the merged RC commit: deferred until the merges** (3.11 not installed locally) | PR #52 checks |
+| [ ] RC-03 | Python 3.13 full suite green | CI job `full` | local 3.13 full suite: 348 passed, 0 failed, 0 skipped, 1 warning; CI on PR #52 pass; **CI on the merged RC commit: deferred** | PR #52 checks |
+| [x] RC-04 | No schema drift | drift tests; `cli export-schemas` leaves `poc/schemas/` unchanged | pass (tests pass; `git status poc/schemas` empty after export) | RC regression log |
+| [x] RC-05 | Event Object stays v0.1.0 | `poc/schemas/event_object.v0.1.0.schema.json` and `events/model.py` unchanged | no diff since #48 (`d716105`); drift test pass | `git diff` in the RC regression |
+| [x] RC-06 | Golden S01 / S02 unchanged and green | `test_phase5.py::test_golden_key_metrics`; `poc/tests/golden/` | pass; no diff in `poc/tests/golden/` | test result, `git diff` |
+| [x] RC-07 | S10 public FIRMS replay: hash-verified, 0 adapter errors, complete provenance | `test_public_data.py`, `test_experiments.py::test_s10_uses_only_public_data_with_complete_provenance`; `e2e-replay S10` | pass; e2e S10: 7,585 records, 6,846 delivered, 739 not downlinked, audit valid | `reports/e2e/S10/manifest.json` |
+| [x] RC-08 | Audit chain valid; tampering detected | `test_delivery.py::test_audit_chain_detects_tampering_and_deletion`; `verify_audit()` in breaker / bridge / redrive / replay tests | pass | test result |
+| [x] RC-09 | Store concurrency safe | `test_store_concurrency.py` | pass | test result |
+| [x] RC-10 | Circuit breaker behaviour | `test_breaker.py`, `test_breaker_dispatch.py`; rehearsal B3, B8 | pass | test result |
+| [x] RC-11 | Redrive (exactly one workflow item after a lost-response redrive) | `test_redrive.py` (11) | pass | test result; rehearsal B8 |
+| [x] RC-12 | Bridge: every simulated-delivered event enqueued exactly once; idempotent | `test_bridge_space_hop.py`, `test_bridge_enqueue.py` | pass | test result |
+| [x] RC-13 | End-to-end replay CLI over loopback; re-run does not duplicate | `test_e2e_replay.py`; rehearsal A4, B9, C5 | pass; re-run on the same store: 0 requests, identical ground counts | `reports/e2e/` |
+| [x] RC-14 | Timeline JSON and CSV valid; no cross-basis field | `test_e2e_timeline.py`, `test_e2e_replay.py` (schema validation of the export) | pass | S01 export sha256 `b29d2876…` (JSON), `aac0f287…` (CSV) |
+| [x] RC-15 | Dashboard builds from committed artefacts; values equal reports; labels on every view | `test_dashboard.py`, `test_dashboard_timeline.py`, `test_e2e_replay.py::test_dashboard_renders_the_committed_s01_replay_consistently`; rehearsal A7, A8 | pass | test result |
+| [x] RC-16 | CLI smoke | `list-scenarios`, `validate-policy`, `run S01 --out <tmp>`, `delivery-demo --out <tmp>`, `e2e-replay`, `delivery-metrics`, `delivery-endpoints`, `delivery-redrive`, dashboard | all exit 0 (RC regression R05, rehearsal) | RC regression log |
+| [x] RC-17 | API smoke | uvicorn on 127.0.0.1: `/health`, `/v0/scenarios`, `/v0/events`, `/v0/audit/verify` 200; `POST /v0/deliveries/{id}/redrive` unknown id 404; API tests pass | pass | RC regression log |
+| [x] RC-18 | PowerShell maintenance tests green | `tools/tests/Test-AgentWorker.ps1` (Windows PowerShell 5.1) | local on `121f2ba`: 61 passed, 0 failed; CI 3/3 on #47 | local log; PR #47 checks |
+| [ ] RC-19 | Reproducibility manifest generated and valid | `tools/build_repro_manifest.py`; `test_repro_manifest.py` | pre-merge record for `121f2ba` valid, sha256 `ee852644527fb17c8d4e55b12f93d6afcd125dacd9dc4d13e50c5ffe6bfcb618` (Issue #6); **manifest of the merged RC commit: deferred** | Issue #6 comment |
+| [ ] RC-20 | Demo modes A / B / C rehearsed on a clean checkout | `demo/DEMO_CHECKLIST.md` | all steps PASS on the clean stack worktree `121f2ba`; **fresh clone of the merged commit: deferred** | `demo/DEMO_RUNBOOK.md` §7 |
+| [x] RC-21 | Validation documents filled: no `TBD_FROM_FINAL_RUN` left except where explicitly deferred | `grep -rn TBD_FROM_FINAL_RUN validation demo design RELEASE_NOTES_RC.md FINAL_PROJECT_STATE.md` | none left; deferred items are named in RC-02, RC-03, RC-19, RC-20, RC-23 | grep |
+| [x] RC-22 | Claims review: no forbidden wording; every number labelled | `demo/DEMO_CHECKLIST.md` §3; forbidden-wording, secret, private-path and endpoint scans | pass (forbidden terms appear only as negations; scan hits are test fixtures and redaction patterns) | RC regression log |
+| [ ] RC-23 | Owner review recorded on Issue #6 | Issue #6 comment | pending (owner action) | — |

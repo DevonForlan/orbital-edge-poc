@@ -1,6 +1,6 @@
 # Reproducibility manifest (`repro-manifest/1.0`)
 
-> **Status:** format, schema and generator ready (Issue #6). The manifest of the release-candidate commit is produced at closeout: `TBD_FROM_FINAL_RUN`. AI-assisted; requires human review.
+> **Status:** format, schema and generator ready (Issue #6). A pre-merge record for the release-candidate stack is published on Issue #6 (§7); the manifest of the merged RC commit is produced after the merges. AI-assisted; requires human review.
 
 ## 1. Purpose
 A third party can check that they run the same code, interpreter, dependencies, scenarios, policies, schemas, datasets and generated artefacts as the validation report. The manifest is a **file inventory**. It does not run anything and records no result.
@@ -27,7 +27,7 @@ The output file name and location are the operator's choice. Do not commit a man
 | Field | Meaning |
 |---|---|
 | `manifest_version` | `repro-manifest/1.0` |
-| `generated_at` | UTC wall-clock time of generation (or the fixed value given) |
+| `generated_at` | 2026-10-28 (pre-merge record) |
 | `disclaimer` | evidence statement: inventory only, no mission / flight / partner measurement |
 | `repository.sha`, `repository.dirty` | `git rev-parse HEAD`; whether tracked files were modified. `null` when git is unavailable |
 | `python.version`, `python.implementation` | interpreter that ran the generator |
@@ -57,7 +57,7 @@ Every file entry is `{path, sha256, bytes}`. Lists are sorted by path.
 ## 7. Release-candidate manifest
 | Item | Value |
 |---|---|
-| Commit | `TBD_FROM_FINAL_RUN` |
-| `generated_at` | `TBD_FROM_FINAL_RUN` |
-| Manifest sha256 | `TBD_FROM_FINAL_RUN` |
-| Where published | `TBD_FROM_FINAL_RUN` (Issue #6 comment or release asset; owner decision) |
+| Commit | pre-merge record: `121f2ba` (stack, see `TECHNICAL_VALIDATION_REPORT.md` §1); merged RC commit: deferred until the merges |
+| `generated_at` | 2026-10-28 (pre-merge record) |
+| Manifest sha256 | `ee852644527fb17c8d4e55b12f93d6afcd125dacd9dc4d13e50c5ffe6bfcb618` (pre-merge record) |
+| Where published | Issue #6 comment (pre-merge record); the RC-commit manifest goes to Issue #6 or a release asset (owner decision) |

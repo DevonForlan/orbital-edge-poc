@@ -1,6 +1,58 @@
 # Development Status — Orbital Edge PoC
 
-> GitHub collaboration setup section last updated 2026-10-19; later Phase 7 status is recorded in the dated Phase 7 sections below. Prepared with AI assistance; **requires human review before use or external sharing** (applicable AI usage policy). Status: concept / pre-validation; independent personal project of the project owner — no TAS collaboration, no organisational involvement or commitment, no customer validation, onboard implementation, TAS mission data or flight readiness is implied.
+> Current state: section "Current state (2026-10-28, release-candidate closeout)" directly below. GitHub collaboration setup section last updated 2026-10-19; later Phase 7 status is recorded in the dated Phase 7 sections below. Prepared with AI assistance; **requires human review before use or external sharing** (applicable AI usage policy). Status: concept / pre-validation; independent personal project of the project owner — no TAS collaboration, no organisational involvement or commitment, no customer validation, onboard implementation, TAS mission data or flight readiness is implied.
+
+## Current state (2026-10-28, release-candidate closeout)
+
+**RC status: not yet a release candidate.** The project may be called **LOCAL POC COMPLETE** only when every criterion in [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) is met with a recorded result from the release-candidate commit. "Local PoC complete" is a statement about a local proof of concept under controlled assumptions, not a flight, mission, partner or operational statement. `main` is at `f3d755e`.
+
+### Capabilities
+
+| Capability | Where | Status | Evidence |
+|---|---|---|---|
+| Deterministic simulator, scheduling policies and ablations, scenarios S01–S10, Event Object v0.1.0 | `poc/src/orbital_edge/{simulator,policies,experiments,events}/`, `spec/03`, `poc/schemas/` | merged (initial import `6ce79ff`) | `reports/runs/`, `reports/RESULTS_SUMMARY.md`; `test_simulator_engine.py`, `test_experiments.py`, `test_event_object.py`, golden S01 / S02 |
+| Phase 5 sensitivity sweep and ablations | `experiments/sweep.py`, `cli sweep` | merged (`6ce79ff`) | `reports/PHASE5_*.md`, `reports/phase5/`; `test_phase5.py` |
+| Scheduler v0.2 evaluation (no candidate adopted; v0.1 stays the reference) | `design/10` | merged — PR #11 (`0e3485b`); owner decision #24 recorded in PR #38 (`c1532af`) | `reports/PHASE7_SCHEDULER_V02.md`; `test_phase7_scheduler.py` |
+| Event Delivery Service: signed loopback webhooks, retry, idempotency, hash-chained audit, ack, mock receiver | `poc/src/orbital_edge/delivery/`, `design/09` | merged (`6ce79ff`) | `reports/phase6/delivery_demo.json`; `test_delivery.py` |
+| Background dispatcher, per-level delivery metrics | `delivery/dispatcher.py`, `design/09` §9 | merged — PR #10 (`d0dfc76`); wait-budget test robustness PR #32 (`f3d755e`) | `test_dispatcher.py` |
+| Store reads under the shared lock | `delivery/store.py` | merged — PR #42 (`d30824d`) | `test_store_concurrency.py` |
+| Circuit breaker: state machine and `endpoint_health` store; dispatch integration, `GET /v0/delivery/endpoints`, `cli delivery-endpoints` | `delivery/breaker.py`, `delivery/service.py` | merged — PR #35 (`934bfc5`), PR #43 (`734efe5`) | `test_breaker.py`, `test_breaker_dispatch.py` |
+| Redrive (delivery-level, idempotent `redrive_id`, Event Object never reopened) | `design/09` §11, `cli delivery-redrive`, `POST /v0/deliveries/{delivery_id}/redrive` | **in review** — PR #52 (branch `feat/3-redrive`, slice 3.3) | `test_redrive.py`; failure / recovery e2e run below |
+| Space-hop projection and ground-start ordering check | `bridge/space_hop.py` | merged — PR #36 (`30f6cdd`) | `test_bridge_space_hop.py` |
+| `e2e-timeline/1.0` contract, builder, validator, CSV | `bridge/timeline.py`, `design/12` | merged — PR #44 (`c7ef33f`) | `test_e2e_timeline.py`, `poc/schemas/` |
+| Bridge enqueue (`enqueue_event`): simulated space hop → loopback ground hop | `delivery/service.py`, `design/09` §10 | merged — PR #48 (`d716105`) | `test_bridge_enqueue.py` |
+| `e2e-replay` CLI, run manifest and timeline export | `bridge/replay.py`, `design/12` §11 | **pending PR** — branch `feat/4-e2e-replay` (slices 4.3 / 4.4b), opened after #52 | `reports/e2e/S01`, `reports/e2e/S10`, `reports/e2e/failure_recovery/S02` (manifest + summary); `test_e2e_replay.py` |
+| Dashboard: Mission Replay, Baseline Comparison, adverse findings | `poc/src/orbital_edge/dashboard/`, `design/13` | merged — PR #46 (`b927bdf`) | `test_dashboard.py` |
+| Dashboard: Event Queue and Event Detail from `e2e-timeline/1.0` (`--timeline`) | `design/13` §3.1 | merged — PR #49 (`49feefb`) | `test_dashboard_timeline.py`; renders `reports/e2e/S01/timeline.json` (test on `feat/4-e2e-replay`) |
+| Validation registers (claims, limitations, partner inputs, failure / recovery matrix) | `validation/` | merged — PR #45 (`f2fe6aa`) | documents |
+| Validation report, matrix, reproducibility manifest, demo package, RC checklist (skeletons) | `validation/`, `demo/`, `design/14`, `tools/build_repro_manifest.py` | merged as skeletons — PR #50 (`d9a178d`); final values filled at closeout | `test_repro_manifest.py` |
+| Agent worker tooling (bounded `gh` per-call timeout) | `tools/agent_worker.ps1` | merged — PR #47 (`30c120c`) | `tools/tests/Test-AgentWorker.ps1` |
+
+### Committed end-to-end evidence (`reports/e2e/`, from the manifests)
+
+Space hop: MEASURED_SIMULATION_RESULT (basis `simulated`, CONTROLLED_ASSUMPTION parameters). Ground hop: LOCAL_MEASUREMENT (basis `wall_clock`, loopback mock receiver). S10 input: PUBLIC_DATA_REPLAY. No cross-basis duration.
+
+| Run | Scenario (seed 20261014, policy `orbital_edge`) | Records | Downlinked / not (simulated) | Ground deliveries | Attempts | Breaker deferrals | Redrives | Acks | Audit valid | Space sha256 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Happy path | `S01_normal_workload` | 150 | 150 / 0 | 157 delivered | 157 | 0 | 0 | 150 | True | `ca1f1de27b38` |
+| Public FIRMS replay | `S10_public_dataset_replay` | 7585 | 6846 / 739 | 6846 delivered | 6846 | 0 | 0 | 6846 | True | `0ef35daec6fe` |
+| Failure / recovery (duty officer always 503, archive 410, breaker, recover) | `S02_congestion` | 1500 | 881 / 619 | 982 delivered | 1195 | 199 | 209 | 672 | True | `086b39f73380` |
+
+Reproduction commands: `poc/README.md` §6.
+
+### Open pull requests and branches
+
+| Item | Branch | State |
+|---|---|---|
+| Issue #3 slice 3.3 redrive | `feat/3-redrive` | PR #52, in review; needs the owner's merge decision |
+| Issue #4 slices 4.3 / 4.4b `e2e-replay` | `feat/4-e2e-replay` (contains `main` + 3.3) | PR to be opened after #52 is merged |
+| Issue #6 release-candidate closeout docs | `docs/6-rc-closeout` (stacked on `feat/4-e2e-replay`) | in progress; final values in `validation/`, `demo/`, `FINAL_PROJECT_STATE.md`, `RELEASE_NOTES_RC.md` come from the final run |
+
+### What remains
+
+1. **Owner merges** (squash, explicit authorisation per PR): PR #52, then the `e2e-replay` PR, then the closeout docs PR.
+2. **Release-candidate regression done on the stack** (2026-10-28, code `121f2ba`): full pytest 348 passed, schema drift / Event Object v0.1.0 / golden unchanged, Phase 5 sweep re-run byte-identical, CLI and API smoke, PowerShell suite 61 / 61, demo modes A / B / C all PASS; 18 / 23 RC criteria met (`validation/RC_CHECKLIST.md`). Still open: CI, reproducibility manifest and fresh-clone rehearsal on the **merged** commit (after 1.), and the owner review on Issue #6.
+3. **External inputs T-01 … T-12** (`validation/TAS_INPUT_REQUIREMENTS.md`): contact plan, event-channel capacity, message size, current delivery policy, operational SLA expectations, detection output contract, availability distribution, onboard constraints, protocol expectations, ground workflow endpoints, a Level-3 mission profile and a partner technical review. None has been obtained; all stay TAS_INPUT_REQUIRED. Without them no representative (mission-level) validation is possible.
 
 ## 1. Completed phases
 
@@ -67,7 +119,7 @@
 | Pilot Issue #15 / PR #16 (docs-only) | ✔ merged (`88a17ae`). Implement run and review fix-loop both completed by the worker |
 | Scheduled Task launch (Issue #20, PR #22) | ✔ merged (`0d54ae3`). Owner decision **B**: `conhost.exe --headless → powershell.exe`, measured on the owner's machine. The earlier wscript launcher was dropped because the company endpoint protection terminated it. Re-registered from the control checkout: `-Status` reports `MatchesRepository True` |
 | CI runner pin (PR #26) | ✔ merged (`b8411a0`). `ubuntu-24.04` (owner decision #23) |
-| Worker log retention (Issue #28) | In review (branch `chore/28-worker-log-retention`). Each cycle deletes `worker-*.log` older than `log_retention_days` (tracked config, default 14), also in dry-run; tooling only (`docs/AGENT_WORKFLOW.md` §9) |
+| Worker log retention (Issue #28) | ✔ merged 2026-10-28 (PR #33, `2fdb0c2`). Each cycle deletes `worker-*.log` older than `log_retention_days` (tracked config, default 14), also in dry-run; tooling only (`docs/AGENT_WORKFLOW.md` §9) |
 | Sprint 1 closeout docs (PR #13) | ✔ merged (`1e72641`) |
 | Sprint 2 design (PR #19) | ✔ merged (`12fa838`) as a design document: `design/11_SPRINT2_READINESS.md`, `reports/ENGINEERING_BASELINE_2026-10-23.md`. This does **not** approve implementation |
 | Product work | Not started. Sprint 2 (#3 / #4) waits for the owner's decision on #12 |
@@ -84,7 +136,7 @@ Owner decision on #12 (2026-10-27): D1 = C, D2 = A, D3 = A, D4 = A, D5 = A; Spri
 
 Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 13 new tests (real loopback HTTP, incl. 2 review follow-ups: single backoff after a failed round, isolated enqueue-listener exceptions); full suite 167 passed on the PR branch. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
-## Phase 7 — Sprint 2: Issue #4 slices 4.3 / 4.4b `e2e-replay` and timeline export (2026-10-28, in review)
+## Phase 7 — Sprint 2: Issue #4 slices 4.3 / 4.4b `e2e-replay` and timeline export (2026-10-28, branch `feat/4-e2e-replay`, PR pending after #52)
 
 `cli e2e-replay` (`bridge/replay.py`): scenario → unchanged simulator → `project_space_hop` → `enqueue_event` → signed webhooks over loopback to a per-run mock receiver → `workflow_entered` → ack → `e2e-timeline/1.0` JSON + CSV (validated before writing) + `e2e-run-manifest/1.0` (repo-relative input hashes, configuration, counts, audit check, output hashes, reproducible `space_section_sha256`) + `summary.md`. Failure injection per recipient, opt-in breaker, `--recover` (outage window, endpoint restore, redrive). `export-schemas` writes both report schemas (and now LF on Windows). Committed evidence in `reports/e2e/`:
 
@@ -245,16 +297,20 @@ Defects found and fixed this round: BUG-01 (aging demoted critical events), BUG-
 | — | Several research items UNVERIFIED (see `research/05` §3.2) |
 | — | Level 2 profiles cannot be run (required parameters not public) |
 
-## 7. Next phase (recommended, see `design/08`)
-1. Load-sweep / sensitivity runner (offered load, SLA targets, aging parameters, window duty cycle).
-2. Per-level time series + queue snapshots; S03 per-injection report already generated.
-3. Fit-check partial mode; SABR overhead rule as an option.
-4. Real webhook sender (CloudEvents structured + Standard Webhooks signatures) with a local receiver.
-5. Minimal dashboard (Mission Replay, Baseline Comparison).
-6. Second public source and duplicate/supersede logic.
-7. With TAS input: Level 3 profile → runnable scenario; TAS current delivery policy as a baseline.
+## 7. Next phase (Phase 4 recommendation, see `design/08`; status 2026-10-28)
+1. Load-sweep / sensitivity runner (offered load, SLA targets, aging parameters, window duty cycle). — **done** (Phase 5).
+2. Per-level time series + queue snapshots; S03 per-injection report already generated. — open.
+3. Fit-check partial mode; SABR overhead rule as an option. — open.
+4. Real webhook sender (CloudEvents structured + Standard Webhooks signatures) with a local receiver. — **done** (Phase 6, loopback only).
+5. Minimal dashboard (Mission Replay, Baseline Comparison). — **done** (PR #46; Event Queue / Event Detail PR #49).
+6. Second public source and duplicate/supersede logic. — open.
+7. With TAS input: Level 3 profile → runnable scenario; TAS current delivery policy as a baseline. — open; needs external inputs T-01 … T-12 (`validation/TAS_INPUT_REQUIREMENTS.md`).
+
+Current next steps: "What remains" in the "Current state" section at the top. New work only after an owner decision (`docs/COLLABORATION_WORKFLOW.md` §2a).
 
 ## 8. Known limitations
+Phase 4 list, kept for history; the UI, persistence and API items below were later addressed in part (dashboard, SQLite delivery store). Current full list: `validation/LIMITATIONS_REGISTER.md`.
+
 * All timing is simulated; availability = observation + a controlled constant (0 s in S10), not onboard availability.
 * Single link, constant-rate non-overlapping windows; no link physics; no protocol model.
 * Controlled SLA targets and priority thresholds; illustrative watch zones (Italy) — S10 (Australia) therefore has no level-1 events.
@@ -272,5 +328,9 @@ cd poc
 .\.venv\Scripts\python -m orbital_edge.cli run S02_congestion --policies fifo,priority_only,orbital_edge,edf
 .\.venv\Scripts\python -m orbital_edge.cli run S06_low_priority_starvation --policies fifo,priority_only,orbital_edge,edf
 .\.venv\Scripts\python tools\summarize_runs.py
+.\.venv\Scripts\python -m orbital_edge.cli delivery-demo --out $env:TEMP\delivery_demo.json
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S01 S10
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S02 --out ..\reports\e2e\failure_recovery --behavior workflow:duty-officer-alerts=always:503 --behavior workflow:batch-archive=gone --breaker --recover
+.\.venv\Scripts\python -m orbital_edge.dashboard --timeline ..\reports\e2e\S01\timeline.json
 ```
-Same code + same scenario → same `run_id` and byte-identical outputs.
+Same code + same scenario → same `run_id` and byte-identical outputs. For `e2e-replay`, only the simulated part is byte-reproducible (`space_section_sha256`); ground values are fresh local loopback measurements. Full guide: `poc/README.md`.
