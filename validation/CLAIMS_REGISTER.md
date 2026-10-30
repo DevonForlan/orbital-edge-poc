@@ -1,7 +1,7 @@
 # Claims register — Orbital Edge PoC
 
 > **Purpose:** every claim that may appear in a deck, demo, e-mail or report, with its evidence class, safe wording and forbidden wording. **Owner review is required before any external use.** AI-assisted; requires human review.
-> **Status:** 2026-10-28, final for the release candidate (Issue #6). C-15 and C-16 become usable on `main` when PR #53 is merged.
+> **Status:** 2026-10-28, final for the release candidate (Issue #6). C-15 (#52) and C-16 (#53) are on `main`.
 
 ## Evidence classes
 | Class | Meaning |

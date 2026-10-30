@@ -32,7 +32,7 @@ Release-candidate state checked: closeout HEAD `30872f7` (code identical to PR #
 
 ## Post-merge procedure (the only steps that need the merged commit)
 
-Run after the owner has merged PR #53 and the closeout PR. Every command is copy-paste (Windows PowerShell, repository-relative, output outside the repository). Nothing here changes product code.
+Run after PR #53 (merged, `4abee9e`) and the closeout PR are merged. Every command is copy-paste (Windows PowerShell, repository-relative, output outside the repository). Nothing here changes product code.
 
 **1. Merged commit and CI (RC-02, RC-03, RC-18).**
 ```powershell

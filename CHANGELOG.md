@@ -8,7 +8,7 @@ Not yet on `main`. Branch names are given until the squash SHA exists.
 
 ### Added
 - Delivery-level redrive: same `delivery_id` and frozen payload, idempotent `redrive_id`, additive table `delivery_redrives`, `POST /v0/deliveries/{delivery_id}/redrive`, `cli delivery-redrive`, redrive audit actions, derived `effective_delivery_status`, metrics `redrives`; a failed Event Object is never reopened (#3 slice 3.3, owner decision D3 = A) — PR #52, merged as `a7caac2` (branch `feat/3-redrive`).
-- `cli e2e-replay`: scenario → simulator → space hop → `enqueue_event` → signed loopback webhooks → workflow → ack, with `e2e-timeline/1.0` JSON + CSV, `e2e-run-manifest/1.0` and `summary.md`; failure injection, opt-in breaker and `--recover`; `export-schemas` also writes both report schemas; committed evidence in `reports/e2e/` (S01, S10, failure / recovery S02) (#4 slices 4.3 / 4.4b) — PR #53, in review (branch `feat/4-e2e-replay`).
+- `cli e2e-replay`: scenario → simulator → space hop → `enqueue_event` → signed loopback webhooks → workflow → ack, with `e2e-timeline/1.0` JSON + CSV, `e2e-run-manifest/1.0` and `summary.md`; failure injection, opt-in breaker and `--recover`; `export-schemas` also writes both report schemas; committed evidence in `reports/e2e/` (S01, S10, failure / recovery S02) (#4 slices 4.3 / 4.4b) — PR #53 merged as `4abee9e`.
 
 ### Changed
 - Release-candidate closeout documentation: `README.md` first screen, `poc/README.md` reproduction guide, current-state section in `DEVELOPMENT_STATUS.md`, this changelog (#6) — branch `docs/6-rc-closeout`.
