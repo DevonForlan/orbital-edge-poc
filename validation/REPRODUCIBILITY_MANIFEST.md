@@ -27,7 +27,7 @@ The output file name and location are the operator's choice. Do not commit a man
 | Field | Meaning |
 |---|---|
 | `manifest_version` | `repro-manifest/1.0` |
-| `generated_at` | 2026-10-28 (pre-merge record) |
+| `generated_at` | UTC wall-clock time of generation (or the fixed value given) |
 | `disclaimer` | evidence statement: inventory only, no mission / flight / partner measurement |
 | `repository.sha`, `repository.dirty` | `git rev-parse HEAD`; whether tracked files were modified. `null` when git is unavailable |
 | `python.version`, `python.implementation` | interpreter that ran the generator |
@@ -57,7 +57,7 @@ Every file entry is `{path, sha256, bytes}`. Lists are sorted by path.
 ## 7. Release-candidate manifest
 | Item | Value |
 |---|---|
-| Commit | pre-merge record: `7d1389e` (stack, see `TECHNICAL_VALIDATION_REPORT.md` §1); merged RC commit: deferred until the merges |
-| `generated_at` | 2026-10-28 (pre-merge record) |
-| Manifest sha256 | `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3` (pre-merge record) |
-| Where published | Issue #6 comment (pre-merge record); the RC-commit manifest goes to Issue #6 or a release asset (owner decision) |
+| Commit | `bbd4c67` (merged RC commit; pre-merge records for `121f2ba`, `7d1389e` and `30872f7` are on Issue #6) |
+| `generated_at` | 2026-10-30T04:00:00Z (`--generated-at`) |
+| Manifest sha256 | `cbde1e0846da85febfc412122df25c279fae4abe80d8cd77de99d4d88ae76e9f` |
+| Where published | Issue #6 comment: https://github.com/DevonForlan/orbital-edge-poc/issues/6#issuecomment-6514508239 |

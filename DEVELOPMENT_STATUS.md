@@ -4,7 +4,7 @@
 
 ## Current state (2026-10-28, release-candidate closeout)
 
-**RC status: not yet a release candidate.** The project may be called **LOCAL POC COMPLETE** only when every criterion in [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) is met with a recorded result from the release-candidate commit. "Local PoC complete" is a statement about a local proof of concept under controlled assumptions, not a flight, mission, partner or operational statement. `main` is at `4abee9e` (#52 and #53 merged).
+**RC status: release-candidate checklist 23 / 23 on the merged commit `bbd4c67` — LOCAL POC COMPLETE (2026-10-30).** This is a statement about a local proof of concept under controlled assumptions (simulated space hop, loopback ground hop, public-data replay input), not a flight, mission, partner (TAS) or operational statement; see [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) and [`FINAL_PROJECT_STATE.md`](FINAL_PROJECT_STATE.md). `main` is at `bbd4c67` (#52, #53, #54 merged). The tag `v0.1.0-rc1` is suggested only and has not been created.
 
 ### Capabilities
 
@@ -46,12 +46,12 @@ Reproduction commands: `poc/README.md` §6.
 |---|---|---|
 | Issue #3 slice 3.3 redrive | `feat/3-redrive` | merged (PR #52, `a7caac2`) |
 | Issue #4 slices 4.3 / 4.4b `e2e-replay` | `feat/4-e2e-replay` | merged (PR #53, `4abee9e`) |
-| Issue #6 release-candidate closeout docs | `docs/6-rc-closeout` (stacked on `feat/4-e2e-replay`) | filled from the RC regression; closeout PR (procedure for the post-merge evidence: `validation/RC_CHECKLIST.md` §Post-merge) |
+| Issue #6 release-candidate closeout docs | `docs/6-rc-closeout` | merged (PR #54, `bbd4c67`); merged-commit evidence recorded in the evidence-only PR |
 
 ### What remains
 
-1. **Owner merges** (squash, explicit authorisation per PR): the closeout docs PR (self-merge authorised by the owner in #51 for this PR and one evidence-only PR). #52 (`a7caac2`) and #53 (`4abee9e`) are merged.
-2. **Release-candidate regression done on the stack** (2026-10-28, code `7d1389e`): full pytest 348 passed, schema drift / Event Object v0.1.0 / golden unchanged, Phase 5 sweep re-run byte-identical, CLI and API smoke, PowerShell suite 61 / 61, demo modes A / B / C all PASS; 18 / 23 RC criteria met (`validation/RC_CHECKLIST.md`). Still open: CI, reproducibility manifest and fresh-clone rehearsal on the **merged** commit (after 1.), and the owner review on Issue #6.
+1. **Merges:** all done. The evidence-only PR records the merged-commit results.
+2. **Merged-commit evidence (2026-10-30, `bbd4c67`):** CI on merged `main` at `bbd4c67` (push run 40997698010): smoke 3.11 success, full 3.13 success; Windows PowerShell 5.1 workflow dispatched on `main` (run 40997932516) success; fresh GitHub clone of `bbd4c67`: install from `requirements-lock.txt` OK, pytest 348 passed, schema drift 0, S01 150 / 150 acknowledged, S10 6,846 delivered / 739 not downlinked, S02 failure / recovery 982 / 982 delivered after recovery with 209 redrives, audit valid in all three, space hashes equal the committed manifests, dashboard 150 events, CLI and API smoke pass, tree clean afterwards; manifest `cbde1e0846da85febfc412122df25c279fae4abe80d8cd77de99d4d88ae76e9f` (Issue #6). RC checklist 23 / 23.
 3. **External inputs T-01 … T-12** (`validation/TAS_INPUT_REQUIREMENTS.md`): contact plan, event-channel capacity, message size, current delivery policy, operational SLA expectations, detection output contract, availability distribution, onboard constraints, protocol expectations, ground workflow endpoints, a Level-3 mission profile and a partner technical review. None has been obtained; all stay TAS_INPUT_REQUIRED. Without them no representative (mission-level) validation is possible.
 
 ## 1. Completed phases

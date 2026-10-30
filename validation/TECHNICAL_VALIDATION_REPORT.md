@@ -1,6 +1,6 @@
 # Technical validation report — Orbital Edge PoC
 
-> **Status:** filled at closeout (2026-10-28, Issue #6) from the release-candidate regression on code commit `7d1389e` = main `a7caac2` (incl. #52, slice 3.3) + PR #53 (slices 4.3 / 4.4b). Results describe that stack; they become the `main` state when #52 and the slice 4.3 / 4.4b PR are merged, and CI on the merged commit is then recorded in `RC_CHECKLIST.md`. Values that cannot be measured before those merges are marked *deferred* with the reason. Numbers already committed in `reports/` are cited with their file; no number was entered from memory. AI-assisted; requires human review. **Owner review is required before any external use.**
+> **Status:** final (2026-10-30, Issue #6). Filled at closeout from the release-candidate regression and confirmed on the merged commit `bbd4c67` (`main`; code identical to PR #53 head `7d1389e`): CI on `main`, a fresh GitHub clone, the manifest, the MVP happy path and the failure / recovery path. Numbers already committed in `reports/` are cited with their file; no number was entered from memory. AI-assisted; requires human review. **Owner review is required before any external use.**
 >
 > **Evidence statement.** Simulation parameters are CONTROLLED_ASSUMPTIONs. Simulator outputs are MEASURED_SIMULATION_RESULTs of a controlled simulation. Delivery timings are LOCAL_MEASUREMENTs over loopback HTTP on one machine. NASA FIRMS records are PUBLIC_DATA_REPLAY input. Nothing in this report is a mission, flight, onboard or TAS measurement, and no mission performance is stated.
 
@@ -11,9 +11,9 @@
 | Purpose | Let a third-party technical team check the architecture, correctness, reproducibility and integration of the PoC under stated controlled assumptions |
 | Non-purpose | Showing flight, onboard, mission or partner readiness of any kind (see §10) |
 | Product position | Post-detection orchestration layer: Detection Result → Event Object → Priority / SLA → Delivery Orchestration → API / Dashboard → Operational Action. Detection AI, onboard software, ground stations and protocols are out of scope |
-| Repository state under test | code commit `7d1389e` = main `a7caac2` (incl. #52, slice 3.3) + PR #53 (slices 4.3 / 4.4b) (suggested tag `v0.1.0-rc1`, see `RELEASE_NOTES_RC.md`; not created) |
-| Reproducibility manifest | pre-merge record for `7d1389e`: sha256 `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3` (published on Issue #6; not committed, per `REPRODUCIBILITY_MANIFEST.md`). The manifest of the merged RC commit is deferred until the merges |
-| Date of the final run | 2026-10-28 |
+| Repository state under test | commit `bbd4c67` on `main` (#52 `a7caac2`, #53 `4abee9e`, #54 `bbd4c67` merged; suggested tag `v0.1.0-rc1`, see `RELEASE_NOTES_RC.md`; not created) |
+| Reproducibility manifest | merged commit `bbd4c67`: sha256 `cbde1e0846da85febfc412122df25c279fae4abe80d8cd77de99d4d88ae76e9f` (published on Issue #6; not committed, per `REPRODUCIBILITY_MANIFEST.md`) |
+| Date of the final run | 2026-10-30 (pre-merge runs 2026-10-28) |
 | Related registers | [`CLAIMS_REGISTER.md`](CLAIMS_REGISTER.md), [`LIMITATIONS_REGISTER.md`](LIMITATIONS_REGISTER.md), [`TAS_INPUT_REQUIREMENTS.md`](TAS_INPUT_REQUIREMENTS.md), [`FAILURE_RECOVERY_MATRIX.md`](FAILURE_RECOVERY_MATRIX.md), [`VALIDATION_MATRIX.md`](VALIDATION_MATRIX.md), [`RC_CHECKLIST.md`](RC_CHECKLIST.md) |
 
 ## 2. System under test
@@ -223,11 +223,11 @@ NASA FIRMS data is public-data replay input, not spacecraft output. Delivery is 
 
 ## 11. Conclusion
 
-Under the stated controlled assumptions, on the release-candidate stack (code commit `7d1389e` = main `a7caac2` (incl. #52, slice 3.3) + PR #53 (slices 4.3 / 4.4b)), every test-backed requirement in [`VALIDATION_MATRIX.md`](VALIDATION_MATRIX.md) passed (348 / 348 tests), the twelve failure-injection cases of §6 behaved as designed, the end-to-end replays S01, S10 and S02 failure / recovery completed with valid audit chains and reproducible simulated sections, and the demo modes A, B and C were rehearsed without deviation. This shows that the orchestration layer is specified, implemented and verifiable as a local PoC. It shows nothing about mission performance, flight, partner systems or real networks (§10). The local PoC is **not yet declared complete**: the remaining items in [`RC_CHECKLIST.md`](RC_CHECKLIST.md) are the owner merges, CI and the reproducibility manifest on the merged commit, and the owner review.
+Under the stated controlled assumptions, on the merged commit `bbd4c67` (and on the pre-merge stack with identical code), every test-backed requirement in [`VALIDATION_MATRIX.md`](VALIDATION_MATRIX.md) passed (348 / 348 tests), the twelve failure-injection cases of §6 behaved as designed, the end-to-end replays S01, S10 and S02 failure / recovery completed with valid audit chains and reproducible simulated sections, and the demo modes A, B and C were rehearsed without deviation. CI on the merged commit, a fresh GitHub clone (348 passed; S01, S10 and S02 failure / recovery reproduced with valid audit chains), the manifest `cbde1e0846da85febfc412122df25c279fae4abe80d8cd77de99d4d88ae76e9f` and the owner review are recorded; [`RC_CHECKLIST.md`](RC_CHECKLIST.md) is 23 / 23. This supports **LOCAL POC COMPLETE** as defined there (a local proof of concept under controlled assumptions). It shows nothing about mission performance, flight, partner systems or real networks (§10).
 
 ## 12. Review record
 
 | Review | By | Date | Result |
 |---|---|---|---|
-| Technical self-review | Claude Code (AI-assisted, not independent) | 2026-10-28 | completed; root causes fixed during closeout: CRLF output vs manifest hashes, a persistent outage behind an open breaker cannot drain (`--recover` outage window), stale docs |
-| Owner review (required before any external use) | project owner | pending | pending (Issue #6) |
+| Technical self-review | Claude Code (AI-assisted, not independent) | 2026-10-28 / 2026-10-30 | completed; root causes fixed during closeout: CRLF output vs manifest hashes, a persistent outage behind an open breaker cannot drain (`--recover` outage window), stale docs; merged-commit confirmation 2026-10-30 |
+| Owner review (required before any external use) | project owner (conditional approval in Issue #51) | 2026-10-30 | RC-23 recorded on Issue #6 under that approval, after RC-01 … RC-22 were satisfied on the merged commit. External sharing of the materials still needs the owner's review |
