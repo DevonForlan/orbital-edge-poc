@@ -4,8 +4,21 @@ All notable changes to the Orbital Edge PoC are recorded here. Format based on [
 
 ## [Unreleased]
 
-### Added — Phase 7 Sprint 2 / validation (Issues #3, #4, #5, #6)
-- Technical validation report, validation matrix, reproducibility manifest (schema and stdlib generator `tools/build_repro_manifest.py`), release-candidate checklist, demo runbook / script / checklist, architecture and data-flow view `design/14`, release-notes draft, this changelog and the final-state skeleton (#6; this PR).
+Not yet on `main`. Branch names are given until the squash SHA exists.
+
+### Added
+- Delivery-level redrive: same `delivery_id` and frozen payload, idempotent `redrive_id`, additive table `delivery_redrives`, `POST /v0/deliveries/{delivery_id}/redrive`, `cli delivery-redrive`, redrive audit actions, derived `effective_delivery_status`, metrics `redrives`; a failed Event Object is never reopened (#3 slice 3.3, owner decision D3 = A) — PR #52, merged as `a7caac2` (branch `feat/3-redrive`).
+- `cli e2e-replay`: scenario → simulator → space hop → `enqueue_event` → signed loopback webhooks → workflow → ack, with `e2e-timeline/1.0` JSON + CSV, `e2e-run-manifest/1.0` and `summary.md`; failure injection, opt-in breaker and `--recover`; `export-schemas` also writes both report schemas; committed evidence in `reports/e2e/` (S01, S10, failure / recovery S02) (#4 slices 4.3 / 4.4b) — PR #53 merged as `4abee9e`.
+
+### Changed
+- Release-candidate closeout documentation: `README.md` first screen, `poc/README.md` reproduction guide, current-state section in `DEVELOPMENT_STATUS.md`, this changelog (#6) — branch `docs/6-rc-closeout`.
+
+## Phase 7 Sprint 2 and validation — merged to `main` (2026-10-27 … 2026-10-28)
+
+### Added — Issues #3, #4, #5, #6
+- Dashboard Event Queue and Event Detail views from one validated `e2e-timeline/1.0` file (`--timeline`), separate simulated / wall-clock panels, no cross-basis duration (#5) — `49feefb` (PR #49).
+- `DeliveryService.enqueue_event` bridges the simulated space hop to the loopback ground hop: integrity and lifecycle checks, idempotent re-enqueue, conflict and ordering refusals, audited (#4 slice 4.2) — `d716105` (PR #48).
+- Technical validation report, validation matrix, reproducibility manifest (schema and stdlib generator `tools/build_repro_manifest.py`), release-candidate checklist, demo runbook / script / checklist, architecture and data-flow view `design/14`, release-notes draft, this changelog and the final-state skeleton, as skeletons with final values pending (#6) — `d9a178d` (PR #50).
 - Read-only offline dashboard: Mission Replay and Baseline Comparison views with adverse findings (#5) — `b927bdf` (PR #46).
 - `e2e-timeline/1.0` contract, builder, validator and CSV (#4 slice 4.4a) — `c7ef33f` (PR #44).
 - Validation registers: claims, limitations, partner inputs, failure / recovery matrix (#6) — `f2fe6aa` (PR #45).
@@ -15,8 +28,10 @@ All notable changes to the Orbital Edge PoC are recorded here. Format based on [
 
 ### Fixed
 - All `DeliveryStore` reads hold the existing lock (#37) — `d30824d` (PR #42).
+- Background-delivery tests use robust wait budgets instead of tight fixed waits (#30) — `f3d755e` (PR #32).
 
 ### Changed — process and tooling
+- Agent worker: bounded per-call timeout for `gh` (#31) — `30c120c` (PR #47).
 - Agent worker fix-run claim drops a stale `agent:review`; label retries covered (#29) — `8d95938` (PR #34).
 - Worker log retention (#28) — `2fdb0c2` (PR #33).
 - Durable session handoff to GitHub with secret / local-path scan (#40) — `c57f0c2` (PR #41).

@@ -2,7 +2,7 @@
 
 > **Status (2026-10-28):**
 > - Screens 1 (Mission Replay) and 4 (Baseline Comparison, including adverse findings) are implemented from committed evidence. Issue #5 allows Screen 4 to start after #1; Screen 1 uses the committed run outputs.
-> - Screens 2 (Event Queue) and 3 (Event Detail / Workflow) are implemented from one validated `e2e-timeline/1.0` file (`design/12`), added with `--timeline`. The `e2e-replay` export (#4, slices 4.3/4.4b) is not available yet, so the tests use a committed, contract-valid fixture (§6). Without `--timeline` the page is byte-identical to the Screens 1 and 4 page.
+> - Screens 2 (Event Queue) and 3 (Event Detail / Workflow) are implemented from one validated `e2e-timeline/1.0` file (`design/12`), added with `--timeline`. The tests use a committed, contract-valid fixture (§6); the real `e2e-replay` export (#4, slices 4.3/4.4b, `reports/e2e/S01/timeline.json`) is rendered by `--timeline ../reports/e2e/S01/timeline.json` and checked value for value in `test_e2e_replay.py`. Without `--timeline` the page is byte-identical to the Screens 1 and 4 page.
 >
 > AI-assisted; requires human review.
 
@@ -76,7 +76,7 @@ python -m orbital_edge.dashboard --timeline tests/fixtures/e2e_timeline_sample.j
 - The CLI output without `--timeline` keeps the pending note and has no basis panels; with `--timeline` it adds Screens 2–3.
 
 ## 7. Limitations
-- Screens 2–3 show one timeline file. Real data needs the `e2e-replay` export (#4, slices 4.3/4.4b), which does not exist yet; until then only the committed fixture is rendered in tests.
+- Screens 2–3 show one timeline file. Real data comes from the `e2e-replay` export (#4, slices 4.3/4.4b): `reports/e2e/S01/timeline.json` is rendered value for value in `test_e2e_replay.py::test_dashboard_renders_the_committed_s01_replay_consistently`; the contract-valid fixture remains the unit-test input.
 - The queue is a static per-event table, not a queue snapshot at a chosen simulated time (wireframe Screen 2, replay mode) and not the live API view. Filters, effective level and "unmeetable" flags are not shown because the timeline does not carry them.
 - The wireframe actions (mark workflow entry, acknowledge) are not provided: the dashboard is read-only.
 - Contract gaps (items marked "not in timeline"): detection payload, priority reasons and effective level, breaker state, audit entry contents and chain hashes. Adding them would need a contract change (a new timeline version) under an approved issue.
