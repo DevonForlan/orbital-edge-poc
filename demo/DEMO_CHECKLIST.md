@@ -32,4 +32,4 @@
 - [ ] No end-to-end / cross-basis latency is stated.
 - [ ] No novelty claim for prioritised event delivery.
 - [ ] Third-party material (decks, programme material) excluded.
-- [ ] Owner review recorded on Issue #6 before any external use: pending (owner action)
+- [x] Owner review recorded on Issue #6 (RC-23, conditional owner approval in #51). Any **external** use or sharing of the materials still needs the owner's review.

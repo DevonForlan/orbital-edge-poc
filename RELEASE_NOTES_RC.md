@@ -5,10 +5,10 @@
 | Item | Value |
 |---|---|
 | Suggested tag | `v0.1.0-rc1` (not created) |
-| Commit | release-candidate stack code `7d1389e`; the tag (not created; owner authorisation required) goes on the merged commit after the closeout PR |
-| Date | 2026-10-28 |
-| Release-candidate criteria | [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) — 18 / 23 met; RC-02, RC-03, RC-19, RC-20 after the merges; RC-23 owner review |
-| Reproducibility manifest sha256 | pre-merge record `f3b7f81ad1c99298ba310faf2d0eecd4a065a905ab2708a2c63482da88003ce3`; RC-commit manifest after the merges |
+| Commit | `bbd4c67` (`main`; the tag is not created and needs separate owner authorisation) |
+| Date | 2026-10-30 |
+| Release-candidate criteria | [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) — **23 / 23 met** on the merged commit |
+| Reproducibility manifest sha256 | `cbde1e0846da85febfc412122df25c279fae4abe80d8cd77de99d4d88ae76e9f` (merged commit `bbd4c67`; published on Issue #6) |
 | Full change list | [`CHANGELOG.md`](CHANGELOG.md) |
 
 ## What this is
@@ -27,7 +27,7 @@ A local, ground-based proof of concept of a post-detection orchestration layer: 
 - Merged: #4 slice 4.2 `enqueue_event` (#48); #5 Event Queue / Event Detail (#49); #6 validation / demo / RC package (#50); #31 gh timeout (#47); #30 test budgets (#32).
 - Merged: #3 slice 3.3 operator redrive (`delivery-redrive`, `POST /v0/deliveries/{id}/redrive`) and 3.4 docs (#52, `a7caac2`).
 - Merged: #4 slices 4.3 / 4.4b `e2e-replay`, timeline JSON / CSV export, `e2e-run-manifest/1.0`, 4.5 docs (PR #53, `4abee9e`).
-- This closeout PR: validation package, demo, README / status documents.
+- Merged: #6 closeout (validation package, demo, README / status documents; PR #54, `bbd4c67`).
 
 ## Verification
 | Check | Result |

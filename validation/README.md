@@ -1,6 +1,6 @@
 # Validation package — Orbital Edge PoC (Issue #6)
 
-> **Status (2026-10-28):** validation package filled at closeout from the release-candidate regression on the stack code commit `7d1389e` = main `a7caac2` (incl. #52, slice 3.3) + PR #53 (slices 4.3 / 4.4b). It describes features that become `main` with PR #53 (slices 4.3 / 4.4b); items that need the merged commit (CI, RC-commit manifest) and the owner review are marked deferred / pending in `RC_CHECKLIST.md`. AI-assisted; requires human review. **Owner review before any external sharing.**
+> **Status (2026-10-30):** validation package complete. It was filled from the release-candidate regression and confirmed on the merged commit `bbd4c67` (CI, fresh clone, manifest, MVP and failure / recovery demo; RC checklist 23 / 23). AI-assisted; requires human review. **Owner review before any external sharing.**
 
 **Goal:** show that, under stated controlled assumptions, the architecture, correctness, reproducibility and integration of this PoC can be checked by a third-party technical team.
 
@@ -15,7 +15,7 @@
 | [`TECHNICAL_VALIDATION_REPORT.md`](TECHNICAL_VALIDATION_REPORT.md) | scope, system under test, method, results per capability, failure-injection results, adverse findings, limits, what is not claimed | filled (RC run 2026-10-28) |
 | [`VALIDATION_MATRIX.md`](VALIDATION_MATRIX.md) | requirement → test → PR → CI → evidence class → evidence file → status | filled (RC run 2026-10-28) |
 | [`REPRODUCIBILITY_MANIFEST.md`](REPRODUCIBILITY_MANIFEST.md), [`reproducibility_manifest.schema.json`](reproducibility_manifest.schema.json) | manifest format: repository SHA, Python and dependency versions, scenario / policy / schema / dataset / artefact sha256 (repo-relative paths, no user names); generator `tools/build_repro_manifest.py` | format and generator ready; RC manifest at closeout |
-| [`RC_CHECKLIST.md`](RC_CHECKLIST.md) | criteria for LOCAL POC COMPLETE | open |
+| [`RC_CHECKLIST.md`](RC_CHECKLIST.md) | criteria for LOCAL POC COMPLETE | complete (23 / 23 on the merged commit) |
 | [`../demo/`](../demo/) ([runbook](../demo/DEMO_RUNBOOK.md), [script](../demo/DEMO_SCRIPT.md), [checklist](../demo/DEMO_CHECKLIST.md)) | Happy Path, Failure / Recovery, Public FIRMS Replay | final; rehearsed 2026-10-28 (runbook §7) |
 | [`../design/14_ARCHITECTURE_AND_DATA_FLOW.md`](../design/14_ARCHITECTURE_AND_DATA_FLOW.md) | architecture diagram; simulated plane vs loopback ground plane; ordering-only rule | ready for review |
 | Repository root: `RELEASE_NOTES_RC.md`, `CHANGELOG.md`, `FINAL_PROJECT_STATE.md` | suggested `v0.1.0-rc1` notes (tag not created), change history, final-state filled at closeout (2026-10-28) | drafts |
