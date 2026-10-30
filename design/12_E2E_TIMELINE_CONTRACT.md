@@ -90,3 +90,34 @@ The dashboard (#5) and the validation package (#6) read this artefact. They neve
 ## 10. Determinism
 - For fixed inputs (scenario, seed, policy, code), the space section and every field derived from the simulator are byte-identical across runs (tested).
 - Ground fields are wall-clock measurements of a local run and differ between runs by nature. Their structure and ordering rules still hold.
+
+## 11. Producer: `cli e2e-replay` (slices 4.3 / 4.4b)
+
+```powershell
+cd poc
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S01 S10                     # -> ..\reports\e2e\<id>\
+.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S02 --out ..\reports\e2e\failure_recovery `
+    --behavior workflow:duty-officer-alerts=always:503 --behavior workflow:batch-archive=gone --breaker --recover
+```
+
+`bridge/replay.py` runs the unchanged simulator for one policy, projects every record (`project_space_hop`), hands the downlinked events to a real `DeliveryService` via `enqueue_event`, and delivers them over loopback HTTP to a mock receiver started for the run on 127.0.0.1 (per-run in-memory secrets, never written), or to the loopback endpoints of `--config`. Options:
+- `--behavior recipient=behaviour`: failure injection (`fail:N:STATUS`, `always:STATUS`, `gone`, `slow:S`, `retry_after:N:S`);
+- `--breaker`: enables the breaker with replay settings (threshold 3, open 1 s, max 5 s; CONTROLLED_ASSUMPTION);
+- `--recover`: after an outage window (`--outage-seconds`, default 5), restores every endpoint and redrives the failed / dead-lettered deliveries; pending ones (retrying, or deferred by an open breaker) continue;
+- `--ack all|none`, `--max-events N`, `--store FILE`, `--seed N`, `--policy P`.
+
+Retry for replay runs: 5 attempts, backoff 0.05 s × 2ⁿ ≤ 1 s (CONTROLLED_ASSUMPTION, so a loopback run finishes in seconds). Without `--recover`, a persistent outage behind an open breaker cannot drain and the run stops with a clear `TimeoutError`.
+
+Outputs per scenario: `timeline.json` (validated by `validate_timeline` before writing), `timeline.csv`, `manifest.json` (`e2e-run-manifest/1.0`, schema `poc/schemas/e2e_run_manifest.v1.0.schema.json`: repo-relative inputs with sha256, receiver mode, retry / breaker config, failure injection, counts, audit verification, output hashes, `space_section_sha256`, evidence labels, limitations; no machine paths, no secrets) and `summary.md`. `export-schemas` now also writes both report schemas (LF line endings on every OS).
+
+**Reproducibility.** `space_section_sha256` covers only the simulated part and is identical across runs (tested); the ground part is a fresh local wall-clock measurement of each run.
+
+**Committed evidence runs** (`reports/e2e/`; the S10 and S02 timelines are 16 MB / 1.5 MB and stay local, their hashes are in the manifests):
+
+| Run | Scenario | Records | Downlinked / not (simulated) | Ground deliveries | Attempts | Breaker deferrals | Redrives | Acks | Audit valid | Space sha256 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Happy path | `S01_normal_workload` seed 20261014 | 150 | 150 / 0 | 157 {'delivered': 157} | 157 | 0 | 0 | 150 | True | `ca1f1de27b38` |
+| Public FIRMS replay | `S10_public_dataset_replay` seed 20261014 | 7585 | 6846 / 739 | 6846 {'delivered': 6846} | 6846 | 0 | 0 | 6846 | True | `0ef35daec6fe` |
+| Failure / recovery (duty 503 always, archive 410, breaker, recover) | `S02_congestion` seed 20261014 | 1500 | 881 / 619 | 982 {'delivered': 982} | 1195 | 199 | 209 | 672 | True | `086b39f73380` |
+
+In the failure / recovery run, every delivery ends `delivered` after recovery (its ground attempt and breaker-deferral counts are wall-clock dependent and vary between runs; the space part and the delivery, redrive and ack counts are stable); events whose delivery had failed before the redrive keep the Event Object outcome `failed` (never reopened, owner decision D3 = A) while their deliveries show the redrive. The dashboard renders `reports/e2e/S01/timeline.json` with `python -m orbital_edge.dashboard --timeline ..\reports\e2e\S01\timeline.json` (#5).

@@ -89,3 +89,9 @@ reports/phase7/stage*/paired_comparisons.json
 .agent/
 # Agent worker machine-specific override (docs/AGENT_WORKFLOW.md section 10)
 tools/agent_worker_config.local.json
+
+# e2e-replay (Issue #4): large timelines stay local; manifests and summaries are committed
+reports/e2e/**/timeline.json
+reports/e2e/**/timeline.csv
+!reports/e2e/S01/timeline.json
+!reports/e2e/S01/timeline.csv

@@ -84,7 +84,19 @@ Owner decision on #12 (2026-10-27): D1 = C, D2 = A, D3 = A, D4 = A, D5 = A; Spri
 
 Opt-in background dispatcher (`delivery/dispatcher.py`, disabled by default), startup recovery of `in_flight` deliveries, enqueue wake-up, bounded graceful shutdown, per-priority-level delivery metrics (`delivery-metrics/1.0`, `GET /v0/delivery/metrics`, `cli delivery-metrics`), `cli dispatcher`, dispatcher state in `/health`. Additive only: Phase 6 behaviour unchanged when disabled. 13 new tests (real loopback HTTP, incl. 2 review follow-ups: single backoff after a failed round, isolated enqueue-listener exceptions); full suite 167 passed on the PR branch. Details and limitations: `design/09_DELIVERY_SERVICE.md` §9. Simulator and Phase 5 outputs untouched.
 
-## Phase 7 — Sprint 2: Issue #3 slice 3.3 delivery redrive (2026-10-28, in review)
+## Phase 7 — Sprint 2: Issue #4 slices 4.3 / 4.4b `e2e-replay` and timeline export (2026-10-28, in review)
+
+`cli e2e-replay` (`bridge/replay.py`): scenario → unchanged simulator → `project_space_hop` → `enqueue_event` → signed webhooks over loopback to a per-run mock receiver → `workflow_entered` → ack → `e2e-timeline/1.0` JSON + CSV (validated before writing) + `e2e-run-manifest/1.0` (repo-relative input hashes, configuration, counts, audit check, output hashes, reproducible `space_section_sha256`) + `summary.md`. Failure injection per recipient, opt-in breaker, `--recover` (outage window, endpoint restore, redrive). `export-schemas` writes both report schemas (and now LF on Windows). Committed evidence in `reports/e2e/`:
+
+| Run | Scenario | Records | Downlinked / not (simulated) | Ground deliveries | Attempts | Breaker deferrals | Redrives | Acks | Audit valid | Space sha256 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Happy path | `S01_normal_workload` seed 20261014 | 150 | 150 / 0 | 157 {'delivered': 157} | 157 | 0 | 0 | 150 | True | `ca1f1de27b38` |
+| Public FIRMS replay | `S10_public_dataset_replay` seed 20261014 | 7585 | 6846 / 739 | 6846 {'delivered': 6846} | 6846 | 0 | 0 | 6846 | True | `0ef35daec6fe` |
+| Failure / recovery (duty 503 always, archive 410, breaker, recover) | `S02_congestion` seed 20261014 | 1500 | 881 / 619 | 982 {'delivered': 982} | 1195 | 199 | 209 | 672 | True | `086b39f73380` |
+
+9 new tests (schema-valid JSON / CSV / manifest, no machine paths or secrets, reproducible space hash, failure injection + breaker + recover, persistent outage without recover, S10 subset, CLI, manifest schema drift). Space values: MEASURED_SIMULATION_RESULT; ground values: LOCAL_MEASUREMENT (loopback); S10 input: PUBLIC_DATA_REPLAY. No cross-basis duration.
+
+## Phase 7 — Sprint 2: Issue #3 slice 3.3 delivery redrive (2026-10-28, PR #52, merged)
 
 Owner decision D3 = A: delivery-level redrive with the same `delivery_id` and frozen payload, idempotent `redrive_id`, and a failed Event Object that is never reopened (no `failed → queued`). `DeliveryService.redrive()`, additive table `delivery_redrives` (persists across restart), `POST /v0/deliveries/{delivery_id}/redrive`, `cli delivery-redrive`, audit `delivery_redrive_requested` / `_enqueued` / `_completed` / `_duplicate`, derived `effective_delivery_status` in the delivery report, metrics `redrives`. Each redrive grants `max_attempts` further attempts; `dead_letter` needs `force_gone`; the breaker still defers a redriven row to an open endpoint. 11 new tests incl. a lost-response case: the receiver had applied the original, the redrive is de-duplicated by `webhook-id` and one workflow item results (receiver-side exactly-once application; not exactly-once transport). Details: `design/09_DELIVERY_SERVICE.md` §11. Local loopback measurements only.
 

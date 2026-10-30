@@ -20,6 +20,14 @@ from orbital_edge.experiments.scenario import load_scenario
 REPORTS = POC_ROOT.parent / "reports" / "runs"
 
 
+def report_schemas() -> dict[str, dict]:
+    """Schemas of generated reports (Issue #4); written as plain pydantic JSON Schema."""
+    from orbital_edge.bridge.replay import manifest_json_schema
+    from orbital_edge.bridge.timeline import json_schema
+
+    return {"e2e_timeline.v1.0": json_schema(), "e2e_run_manifest.v1.0": manifest_json_schema()}
+
+
 def schemas() -> dict[str, dict]:
     from orbital_edge.events.model import DetectionInput, EventObject
     from orbital_edge.experiments.mission_profile import MissionProfile
@@ -88,6 +96,25 @@ def main(argv: list[str] | None = None) -> int:
     rd.add_argument("--redrive-id", default=None)
     rd.add_argument("--actor", default="operator")
     rd.add_argument("--force-gone", action="store_true", help="also redrive a dead-lettered (410) delivery")
+    er = sub.add_parser("e2e-replay", help="simulator -> space hop -> loopback webhook -> e2e-timeline/1.0")
+    er.add_argument("scenarios", nargs="+", help="scenario ids or prefixes, e.g. S01 S02 S10")
+    er.add_argument("--policy", default="orbital_edge")
+    er.add_argument("--seed", type=int, default=None, help="override the scenario seed")
+    er.add_argument("--out", default=str(POC_ROOT.parent / "reports" / "e2e"),
+                    help="output root; one sub-directory per scenario")
+    er.add_argument("--behavior", action="append", default=[],
+                    help="failure injection, recipient=behavior, e.g. workflow:duty-officer-alerts=fail:2:503")
+    er.add_argument("--breaker", action="store_true",
+                    help="enable the circuit breaker (replay setting: threshold 3, open 1 s, max 5 s)")
+    er.add_argument("--recover", action="store_true",
+                    help="after the first pass, restore every endpoint and redrive failed deliveries")
+    er.add_argument("--outage-seconds", type=float, default=5.0,
+                    help="with --recover: how long the injected failures last before the endpoints are restored")
+    er.add_argument("--ack", choices=("all", "none"), default="all")
+    er.add_argument("--max-events", type=int, default=None)
+    er.add_argument("--store", default=":memory:", help="SQLite file for the run (default in memory)")
+    er.add_argument("--config", default=None,
+                    help="delivery config with loopback endpoints (default: built-in mock receiver)")
     dm = sub.add_parser("delivery-metrics", help="per-priority-level delivery metrics of a store (JSON)")
     dm.add_argument("--store", required=True)
     dm.add_argument("--out", default=None)
@@ -120,9 +147,27 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "export-schemas":
         d = POC_ROOT / "schemas"
         d.mkdir(exist_ok=True)
-        for name, sch in schemas().items():
-            (d / f"{name}.schema.json").write_text(json.dumps(sch, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        for name, sch in {**schemas(), **report_schemas()}.items():
+            (d / f"{name}.schema.json").write_text(json.dumps(sch, indent=2, sort_keys=True) + "\n", encoding="utf-8",
+                                                   newline="\n")  # LF on every OS: no drift on Windows
             print(f"wrote schemas/{name}.schema.json")
+        return 0
+    if a.cmd == "e2e-replay":
+        from orbital_edge.bridge.replay import run_e2e_replay
+        from orbital_edge.delivery.config import BreakerConfig, load_delivery_config
+
+        behaviors = dict(b.split("=", 1) for b in a.behavior)
+        breaker = BreakerConfig(enabled=True, failure_threshold=3, open_seconds=1.0, max_open_seconds=5.0) \
+            if a.breaker else None
+        config = load_delivery_config(a.config) if a.config else None
+        for sid in a.scenarios:
+            res = run_e2e_replay(sid, Path(a.out) / sid, policy=a.policy, seed=a.seed, behaviors=behaviors,
+                                 breaker=breaker, recover=a.recover, outage_s=a.outage_seconds, ack=a.ack, max_events=a.max_events,
+                                 store_path=a.store, config=config)
+            m = res.manifest
+            print(json.dumps({"scenario_id": m.scenario_id, "run_id": m.run_id, "counts": m.counts,
+                              "audit_valid": m.audit.get("valid"), "space_section_sha256": m.space_section_sha256,
+                              "out": f"{Path(a.out).name}/{sid}"}, indent=1))
         return 0
     if a.cmd == "sweep":
         from orbital_edge.experiments.sweep import run_sweep

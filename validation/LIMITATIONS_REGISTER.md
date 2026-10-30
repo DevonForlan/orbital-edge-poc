@@ -35,6 +35,8 @@
 | L-34 | Delivery is at-least-once; the receiver de-duplicates on `webhook-id` | No exactly-once transport claim |
 | L-35 | Circuit breaker keyed by the configured URL string; opt-in; state per database | No cross-instance coordination |
 | L-36 | Starlette TestClient deprecation warning in tests (Q-10) | No functional effect |
+| L-37 | Redrive is operator-initiated and delivery-level; a redriven delivery can succeed while its Event Object stays `failed` (never reopened, D3 = A) | Consumers must read `effective_delivery_status` / the timeline deliveries, not only the Event Object state |
+| L-38 | `e2e-replay` uses replay-only retry and breaker settings (short backoff and cool-down) and an in-process mock receiver | Ground timings show the mechanism, not a production schedule |
 
 ## D. Time bases
 | ID | Limitation | Effect |
