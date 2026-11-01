@@ -4,7 +4,10 @@ All notable changes to the Orbital Edge PoC are recorded here. Format based on [
 
 ## [Unreleased]
 
-Not yet on `main`. Branch names are given until the squash SHA exists.
+### Added
+- One-click Windows demo launcher `start-demo.ps1` (and the thin wrapper `start-demo.bat`): checks Python 3.11+, uses or prepares `poc\.venv`, replays S01 end to end into a temporary workspace outside the repository, builds and verifies the dashboard from the fresh timeline, opens it, prints `LOG=<path>`; flags `-NoOpen`, `-SkipReplay`, `-Reset`. Usability only; no product behaviour, schema, claim or evidence changed — branch `chore/51-demo-launcher` (instruction on Issue #51).
+
+## Merged on 2026-10-28 … 2026-10-30 (kept from the closeout)
 
 ### Added
 - Delivery-level redrive: same `delivery_id` and frozen payload, idempotent `redrive_id`, additive table `delivery_redrives`, `POST /v0/deliveries/{delivery_id}/redrive`, `cli delivery-redrive`, redrive audit actions, derived `effective_delivery_status`, metrics `redrives`; a failed Event Object is never reopened (#3 slice 3.3, owner decision D3 = A) — PR #52, merged as `a7caac2` (branch `feat/3-redrive`).
