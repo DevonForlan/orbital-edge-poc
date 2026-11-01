@@ -31,7 +31,21 @@ A detection is only useful once it reaches someone who acts on it. Between detec
 
 Status per capability and PR: [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md) (top section). Architecture and data flow: [`design/14_ARCHITECTURE_AND_DATA_FLOW.md`](design/14_ARCHITECTURE_AND_DATA_FLOW.md).
 
-## Run the demo (Windows PowerShell)
+## Run the demo (Windows)
+
+**One click.** From the repository root:
+
+```powershell
+./start-demo.ps1
+```
+
+Windows users can also **double-click `start-demo.bat`** (a thin wrapper around the PowerShell script; the window stays open if something fails).
+
+The launcher needs Python 3.11 or later. It uses `poc\.venv` (on the first run it creates it and installs `poc\requirements-lock.txt`, which needs PyPI access), replays scenario S01 end to end over loopback, builds the dashboard from that fresh timeline, checks that it carries the Event Queue / Event Detail data, and opens it in your default browser. It needs no Docker, cloud access, external endpoint or webhook secret. Everything it writes goes to `%TEMP%\oe-demo` (outputs and a full log; the last line printed is `LOG=<path>`), never into the repository, and committed evidence under `reports\` is not touched. On failure it prints the failed stage, the error and the log path, and exits non-zero.
+
+Optional flags: `-NoOpen` (do not open the browser), `-SkipReplay` (reuse the committed S01 timeline for a near-instant dashboard), `-Reset` (empty the temporary demo workspace first). This is a controlled local proof of concept: simulated space hop, loopback ground hop; not a flight, mission or TAS result.
+
+### Advanced / reproduction path (manual commands)
 
 From the repository root of a clean clone. Outputs go to `$env:TEMP\oe-demo`, outside the repository, so the working tree stays clean.
 

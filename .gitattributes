@@ -8,3 +8,6 @@ poc/datasets/** -text
 # Binary assets
 *.png binary
 *.jpg binary
+
+# Windows batch files must keep CRLF line endings (cmd.exe)
+*.bat text eol=crlf
