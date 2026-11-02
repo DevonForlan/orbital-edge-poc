@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import shutil
-from html.parser import HTMLParser
 
 import pytest
 
@@ -14,38 +13,11 @@ from orbital_edge.dashboard.render import DISCLAIMER, render
 from orbital_edge.experiments.report import _fmt
 
 from conftest import POC_ROOT
+from dashboard_page import cells
 
 ROOT = POC_ROOT.parent
 S02 = ROOT / "reports" / "runs" / "S02_congestion" / "run-16c70a5f25de"
 PHASE5 = ROOT / "reports" / "phase5"
-
-
-class Cells(HTMLParser):
-    """Collect ``data-src`` -> displayed text."""
-
-    def __init__(self):
-        super().__init__()
-        self.cells, self._src, self._buf = {}, None, []
-
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        if "data-src" in a:
-            self._src, self._buf = a["data-src"], []
-
-    def handle_data(self, data):
-        if self._src is not None:
-            self._buf.append(data)
-
-    def handle_endtag(self, tag):
-        if self._src is not None and tag in ("td", "dd", "div"):
-            self.cells[self._src] = "".join(self._buf)
-            self._src = None
-
-
-def cells(html: str) -> dict:
-    p = Cells()
-    p.feed(html)
-    return p.cells
 
 
 def comparison_md(run_dir) -> tuple[list[str], dict[str, list[str]]]:
@@ -102,10 +74,14 @@ def test_sweep_cells_and_adverse_findings_equal_paired_comparisons(page):
 def test_disclaimer_and_evidence_labels_on_every_view(page):
     _, _, html = page
     assert cells(html)["disclaimer"] == DISCLAIMER
-    for marker in ('id="replay"', 'id="baseline"', 'id="adverse"', 'id="pending"'):
+    for marker in ('id="overview"', 'id="flow"', 'id="scenarios"', 'id="policies"', 'id="tradeoffs"', 'id="adverse"',
+                   'id="pending"', 'id="evidence"'):
         assert marker in html
-    assert html.count("class=badge>simulated</span>") >= 2
-    assert "not a mission result" in html and "TAS" in DISCLAIMER
+    # every story / evidence section carries at least one evidence label (chip); the pending note has none by design
+    for block in html.split('<section class="block"')[1:]:
+        if 'id="pending"' not in block[:80]:
+            assert "chip" in block, block[:80]
+    assert "Not a mission, flight or TAS result" in html and "TAS" in DISCLAIMER
 
 
 def test_page_is_offline_and_static(page):
@@ -152,5 +128,5 @@ def test_cli_builds_the_page_for_all_committed_runs(tmp_path):
     out = tmp_path / "dash.html"
     assert build(["--out", str(out)]) == 0
     html = out.read_text(encoding="utf-8")
-    assert html.startswith("<!doctype html>") and html.count("<h3>S") >= 10   # one card per scenario
+    assert html.startswith("<!doctype html>") and html.count('<article class="card scn"') == 10   # one card per scenario
     assert "S10_public_dataset_replay" in html and "public" in html

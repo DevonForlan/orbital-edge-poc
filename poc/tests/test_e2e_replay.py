@@ -117,7 +117,7 @@ def test_dashboard_renders_the_committed_s01_replay_consistently():
     """#5 x #4 integration: the dashboard shows the committed real replay output value for value."""
     from orbital_edge.dashboard.adapter import load_timeline
     from orbital_edge.dashboard.render import render
-    from test_dashboard_timeline import parse
+    from dashboard_page import parse
 
     path = POC_ROOT.parent / "reports" / "e2e" / "S01" / "timeline.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
@@ -130,9 +130,12 @@ def test_dashboard_renders_the_committed_s01_replay_consistently():
     for e in doc["events"]:
         eid = e["event_id"]
         c = {k.split(":", 2)[2]: v[0] for k, v in p.cells.items() if k.startswith(f"queue:{eid}:")}
-        assert c["outcome"] == e["outcome"] == "acknowledged"
-        assert c["acknowledgments"] == str(e["ground"]["acknowledgments"])
-        assert c["ground_attempts"] == str(sum(len(d["attempts"]) for d in e["ground"]["deliveries"]))
+        assert (c["space_outcome"], c["ground_delivery"], c["workflow"], c["ack"]) == (
+            "downlinked", "delivered", "entered", "acknowledged")                       # queue states (simplified columns)
+        assert p.cells[f"tl:{eid}:outcome"][0] == e["outcome"] == "acknowledged"      # technical block: values as given
+        assert p.cells[f"tl:{eid}:ground.acknowledgments"][0] == str(e["ground"]["acknowledgments"])
+        shown = sum(1 for k in p.cells if k.startswith(f"tl:{eid}:ground.deliveries[") and k.endswith("].attempt_no"))
+        assert shown == sum(len(d["attempts"]) for d in e["ground"]["deliveries"])
 
 
 def test_rerun_on_the_same_store_does_not_duplicate_deliveries(tmp_path):

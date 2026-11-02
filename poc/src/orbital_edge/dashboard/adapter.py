@@ -8,6 +8,12 @@ Nothing here computes a metric. Values are taken from generated artefacts as the
   (``phase5-results/1.0``). Paired labels and deltas are shown as generated;
 - an ``e2e-timeline/1.0`` file (``bridge.timeline``), checked with ``validate_timeline``. Its values
   are shown as given; the dashboard adds no duration and never combines the two time bases.
+  If an ``e2e-run-manifest/1.0`` (``manifest.json``) sits next to the timeline and records the sha256 of
+  this very timeline file, its counts and audit verification are shown as given; otherwise it is ignored
+  and the reason is displayed;
+- the ``hypothesis`` text of a scenario, read from the committed scenario file
+  ``poc/scenarios/<scenario_id>.json`` (shown as written; the run manifest's ``scenario_sha256`` is not a
+  hash of that file, so no hash claim is made for it).
 Every artefact is identified by its path relative to the repository and its sha256.
 """
 
@@ -22,6 +28,7 @@ from orbital_edge.bridge.timeline import Timeline, TimelineError, validate_timel
 from orbital_edge.experiments.report import ROWS, _fmt
 
 PHASE5_SCHEMA = "phase5-results/1.0"
+RUN_MANIFEST_SCHEMA = "e2e-run-manifest/1.0"
 # Paired comparisons shown in the Baseline Comparison view (subject is always orbital_edge).
 COMPARATORS = ("priority_only", "fifo")
 SWEEP_METRICS = ("sla_overall", "sla_macro_by_level", "sla_L1", "sla_L2", "sla_L3", "sla_L4",
@@ -44,6 +51,8 @@ class RunView:
     policies: list[str]
     rows: list[tuple[str, dict[str, str]]]  # (row label, {policy: formatted value})
     sources: list[Source] = field(default_factory=list)
+    hypothesis: str | None = None           # as written in poc/scenarios/<id>.json, if that file is present
+    scenario_path: str | None = None
 
 
 @dataclass
@@ -60,6 +69,8 @@ class TimelineView:
     timeline: Timeline
     events: list  # TimelineEvent, in queue order (see ``queue_order``)
     sources: list[Source] = field(default_factory=list)
+    run_manifest: dict | None = None        # e2e-run-manifest/1.0 matching this timeline file, if any
+    manifest_note: str = ""                 # why no run manifest is shown (absent / does not match)
 
 
 def _source(path: Path, root: Path) -> Source:
@@ -92,7 +103,15 @@ def load_run(run_dir: Path, root: Path) -> RunView:
             raise EvidenceError(f"{man_p.name}: missing '{key}'")
     policies = [p for p in manifest["policies"] if p in results]
     rows = [(label, {p: _fmt(fn(results[p]["metrics"])) for p in policies}) for label, fn in ROWS]
-    return RunView(manifest, policies, rows, [_source(man_p, root), _source(met_p, root)])
+    hypothesis, scenario_path = None, None
+    scen = root / "poc" / "scenarios" / f"{manifest['scenario_id']}.json"
+    if scen.is_file():
+        try:
+            hypothesis = json.loads(scen.read_text(encoding="utf-8")).get("hypothesis")
+            scenario_path = scen.resolve().relative_to(root.resolve()).as_posix()
+        except (json.JSONDecodeError, ValueError):
+            hypothesis, scenario_path = None, None
+    return RunView(manifest, policies, rows, [_source(man_p, root), _source(met_p, root)], hypothesis, scenario_path)
 
 
 def load_sweep(phase5_dir: Path, root: Path) -> SweepView:
@@ -136,4 +155,23 @@ def load_timeline(path: Path, root: Path | None = None) -> TimelineView:
         t = validate_timeline(doc)
     except TimelineError as exc:
         raise EvidenceError(f"{path.name}: not a valid e2e-timeline/1.0 document: {exc}") from exc
-    return TimelineView(t, sorted(t.events, key=queue_order), [_source_or_name(path, root)])
+    sources = [_source_or_name(path, root)]
+    manifest, note = _sibling_manifest(path, sources[0].sha256, root, sources)
+    return TimelineView(t, sorted(t.events, key=queue_order), sources, manifest, note)
+
+
+def _sibling_manifest(timeline_path: Path, timeline_sha: str, root: Path | None, sources: list) -> tuple[dict | None, str]:
+    """The ``e2e-run-manifest/1.0`` next to the timeline, used only if it names this exact file (sha256)."""
+    mp = timeline_path.with_name("manifest.json")
+    if not mp.is_file():
+        return None, "no run manifest next to the timeline"
+    try:
+        m = json.loads(mp.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None, "the run manifest next to the timeline is not valid JSON"
+    if m.get("schema_version") != RUN_MANIFEST_SCHEMA or not isinstance(m.get("counts"), dict):
+        return None, f"the manifest next to the timeline is not {RUN_MANIFEST_SCHEMA}"
+    if (m.get("outputs") or {}).get("timeline.json") != timeline_sha:
+        return None, "the run manifest does not record the sha256 of this timeline file (ignored)"
+    sources.append(_source_or_name(mp, root))
+    return m, ""

@@ -134,18 +134,39 @@ def test_every_event_appears_once_in_the_queue_in_deterministic_order(page, doc)
         assert f"#ev-{eid}" in p.links and f"ev-{eid}" in p.ids
 
 
-def test_queue_values_equal_the_fixture(page, doc):
-    _, _, p = page
+GROUND_WORD = {"delivered": "delivered", "failed": "failed", "dead_letter": "dead letter", "pending": "pending",
+               "in_flight": "in flight"}
+
+
+def expected_states(e):
+    """(space, ground, workflow, ack) words of the queue, derived from the fixture document by the documented rules."""
+    sp = e["space"]["simulator_status"]
+    space = "downlinked" if sp == "delivered" else sp.replace("_", " ")
+    g = e["ground"]
+    if g is None:
+        return space, "—", "—", "—"
+    sts = [d["status"] for d in g["deliveries"]]
+    redriven = " (redriven)" if any(d["redrives"] for d in g["deliveries"]) else ""
+    uniq = sorted(set(sts))
+    ground = (GROUND_WORD[uniq[0]] if len(uniq) == 1
+              else ", ".join(f"{sts.count(u)} {GROUND_WORD[u]}" for u in uniq)) + redriven
+    wf = ("entered" if g["workflow_entry_time"] else
+          "not entered" if e["outcome"] in ("failed", "dead_letter") else "pending")
+    ack = ("acknowledged" if g["acknowledgment_time"] else "awaiting ack" if g["workflow_entry_time"] else "—")
+    return space, ground, wf, ack
+
+
+def test_queue_has_six_simple_columns_with_the_documented_states(page, doc):
+    _, html, p = page
+    head = re.search(r"<thead><tr>(.*?)</tr></thead>", html[html.index('id="queue"'):], re.S).group(1)
+    assert re.findall(r"<th[^>]*>(.*?)</th>", head) == ["Event ID", "Priority", "Space outcome", "Ground delivery",
+                                                         "Workflow", "Ack"]
     for e in doc["events"]:
-        eid, g = e["event_id"], e["ground"]
+        eid = e["event_id"]
         c = {k.split(":", 2)[2]: v[0] for k, v in p.cells.items() if k.startswith(f"queue:{eid}:")}
-        assert c["event_id"] == eid
-        assert c["priority"] == f'{e["priority_level"]} {e["priority_label"]}'
-        assert c["space_outcome"] == e["space"]["simulator_status"] and c["outcome"] == e["outcome"]
-        assert c["ground_attempts"] == (str(sum(len(d["attempts"]) for d in g["deliveries"])) if g else "—")
-        assert c["acknowledgments"] == (str(g["acknowledgments"]) if g else "—")
-        assert c["evidence"].startswith("MEASURED_SIMULATION_RESULT")
-        assert ("LOCAL_MEASUREMENT" in c["evidence"]) == (g is not None)
+        assert set(c) == {"event_id", "priority", "space_outcome", "ground_delivery", "workflow", "ack"}
+        assert c["event_id"] == eid and c["priority"] == f'{e["priority_level"]} {e["priority_label"]}'
+        assert (c["space_outcome"], c["ground_delivery"], c["workflow"], c["ack"]) == expected_states(e), eid
 
 
 def test_detail_values_equal_the_fixture(page, doc):
@@ -174,7 +195,7 @@ def test_basis_panels_are_separated_and_labelled(page, doc):
     _, html, p = page
     n = len(doc["events"])
     assert html.count('data-basis="simulated"') == n and html.count('data-basis="wall_clock"') == n
-    labels = re.findall(r'class=basis>basis: (?:<span[^>]*>)?(\w+)', html)
+    labels = re.findall(r'class="?basis"?>basis: (?:<span[^>]*>)?(\w+)', html)
     assert labels.count("simulated") == n and labels.count("wall_clock") == n
     for src, (_, basis) in p.cells.items():
         if not src.startswith("tl:"):
@@ -193,7 +214,11 @@ def test_no_cross_basis_duration_is_displayed(page, doc):
     low = html.lower()
     for part in FORBIDDEN_KEY_PARTS:
         assert part not in low
-    assert "end-to-end" not in low and "space-to-ground" not in low
+    # The page has a section called "End-to-end flow"; what must never appear is a combined latency or duration.
+    claims = low.replace("no end-to-end latency", "")     # the limitations list states that none exists
+    for phrase in ("end-to-end latency", "end-to-end duration", "end-to-end delay", "space-to-ground", "detection-to-workflow",
+                   "total latency"):
+        assert phrase not in claims, phrase
     # The only duration values on the page are the timeline's own single-basis fields.
     durations = {src.split(":", 2)[2] for src in p.cells if src.startswith("tl:") and src.endswith("_s")}
     assert durations <= {"space.availability_to_delivery_s", "ground.enqueue_to_workflow_s",
@@ -270,4 +295,5 @@ def test_cli_without_timeline_is_unchanged_and_with_timeline_adds_screens(tmp_pa
     assert build(["--out", str(b), "--scenario", "S02_congestion", "--timeline", str(SAMPLE)]) == 0
     html_b = b.read_text(encoding="utf-8")
     assert 'id="queue"' in html_b and 'id="detail"' in html_b and 'id="pending"' not in html_b
-    assert 'id="replay"' in html_b and 'id="baseline"' in html_b
+    for section in ("overview", "flow", "scenarios", "policies", "tradeoffs", "evidence", "adverse"):
+        assert f'id="{section}"' in html_b, section
