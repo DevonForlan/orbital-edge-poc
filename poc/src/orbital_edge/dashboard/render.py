@@ -4,7 +4,7 @@ Story first, evidence second: Executive overview, End-to-end flow, Scenario resu
 Trade-offs and limitations, Event queue, Event detail / lifecycle, Technical evidence. The page is a
 presentation of generated artefacts: no external resource (no CDN, font, image or network call), inline CSS
 only, no script. Value elements carry ``data-src`` naming the generated artefact field they show, so tests can
-check the displayed values against the sources. Dark navy by default, light for ``prefers-color-scheme: light``.
+check the displayed values against the sources. Dark navy always; light tokens only apply when printing.
 """
 
 from __future__ import annotations
