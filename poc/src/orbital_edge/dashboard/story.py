@@ -71,7 +71,7 @@ def overview(tv: TimelineView | None) -> str:
                   'with <code>--timeline</code> (or run <code>start-demo.ps1</code>) to add them.</p>')
     steps = "".join(f'<li><span class="s">{e(s)}</span></li>' for s in
                     ("Detection", "Prioritise", "Schedule", "Deliver", "Workflow", "Acknowledge"))
-    return ('<section class="block" id="overview" aria-labelledby="h-overview"><h2 id="h-overview">Executive overview</h2>'
+    return ('<section class="block" id="overview" aria-labelledby="h-overview"><h2 id="h-overview">Executive Overview</h2>'
             f'<p class="sub">{e(PURPOSE)}</p><ol class="strip" aria-label="Orbital Edge flow">{steps}</ol>'
             f'{active}<p class="muted small">{e(BOUNDARY)}</p>{scope()}</section>')
 
@@ -113,7 +113,7 @@ def flow() -> str:
         return (f'<div class="lane {cls}"><h3>{e(title)} <span class="chip chip-{kind}">basis: {e(basis)}</span></h3>'
                 f'<ol>{li}</ol></div>')
 
-    return ('<section class="block" id="flow" aria-labelledby="h-flow"><h2 id="h-flow">End-to-end flow</h2>'
+    return ('<section class="block" id="flow" aria-labelledby="h-flow"><h2 id="h-flow">End-to-End Flow</h2>'
             '<p class="sub">One event travels from detection to acknowledgment. The space side is simulated; the '
             'ground side is a real HTTP run on this machine. The two sides use separate clocks.</p>'
             '<div class="lanes">' + lane("sim", "Space side (simulated)", "simulated", "accent", space)

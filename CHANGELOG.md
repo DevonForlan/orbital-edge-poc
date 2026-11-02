@@ -4,6 +4,9 @@ All notable changes to the Orbital Edge PoC are recorded here. Format based on [
 
 ## [Unreleased]
 
+### Changed
+- Dashboard redesigned into a story-first, TAS-facing demo (Issue #51): Executive Overview with headline numbers and one Evidence Scope block, End-to-End Flow (simulated and wall-clock lanes), Scenario Results as cards in four groups, Policy Comparison charts by question (timeliness, throughput, fairness, resource pressure), Trade-offs and Limitations with adverse results kept, a simplified six-column Event Queue, an Event Detail lifecycle view with technical metadata collapsed, and a Technical Evidence section. Presentation only: no metric, schema, claim or product behaviour changed; offline and self-contained; WCAG AA contrast checked; new `test_dashboard_story.py` — `design/13`.
+
 ### Added
 - One-click Windows demo launcher `start-demo.ps1` (and the thin wrapper `start-demo.bat`): checks Python 3.11+, uses or prepares `poc\.venv`, replays S01 end to end into a temporary workspace outside the repository, builds and verifies the dashboard from the fresh timeline, opens it, prints `LOG=<path>`; flags `-NoOpen`, `-SkipReplay`, `-Reset`. Usability only; no product behaviour, schema, claim or evidence changed — branch `chore/51-demo-launcher` (instruction on Issue #51).
 

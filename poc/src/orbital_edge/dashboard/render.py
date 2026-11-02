@@ -19,8 +19,8 @@ TITLE = "Orbital Edge — post-detection orchestration demo"
 
 
 def _pending() -> str:
-    return ('<section class="block" id="pending" aria-labelledby="h-pending"><h2 id="h-pending">Event queue and event '
-            'detail</h2><p class="sub">These views read the <code>e2e-timeline/1.0</code> export: the simulated space hop '
+    return ('<section class="block" id="pending" aria-labelledby="h-pending"><h2 id="h-pending">Event Queue and Event '
+            'Detail</h2><p class="sub">These views read the <code>e2e-timeline/1.0</code> export: the simulated space hop '
             'and the wall-clock ground hop in separate lanes, never on one duration axis. No timeline is loaded; run '
             '<code>start-demo.ps1</code> or build the page with <code>--timeline</code> to add them.</p></section>')
 

@@ -130,7 +130,7 @@ def event_queue(tv: TimelineView) -> str:
     chips = "".join(chip(f"{k}: {v}") for k, v in sorted(t.counts.items()))
     head = "".join(f'<th scope="col">{e(label)}</th>' for _, label in QUEUE_COLUMNS)
     body = "".join(_queue_row(ev) for ev in tv.events)
-    return ('<section class="block" id="queue" aria-labelledby="h-queue"><h2 id="h-queue">Event queue</h2>'
+    return ('<section class="block" id="queue" aria-labelledby="h-queue"><h2 id="h-queue">Event Queue</h2>'
             '<p class="sub">One row per event, ordered by priority level, then simulated SLA deadline, then event id '
             '(ordering only). Space outcome is the simulator result; ground delivery, workflow and acknowledgment come '
             'from the local loopback run. Select an event id to open its lifecycle below. The queue is read-only.</p>'
@@ -150,6 +150,7 @@ def ts(value: str | None, missing: str) -> str:
 
 def _step(eid: str, key: str, name: str, kind: str, word: str, note: str) -> str:
     cls = kind if kind in ("ok", "bad", "warn") else ""
+    word = "not reached" if word == DASH else word      # a bare dash tells a screen reader nothing
     return (f'<li class="step {cls}"><div class="nm">{e(name)}</div>'
             f'<div class="nm">{status(kind, word, src=f"lc:{eid}:{key}")}</div><div class="nt">{note}</div></li>')
 
@@ -169,7 +170,8 @@ def lifecycle(ev) -> str:
         attempts = sum(len(d.attempts) for d in g.deliveries)
         defer = sum(d.breaker_deferrals for d in g.deliveries)
         redr = sum(len(d.redrives) for d in g.deliveries)
-        ground_note = (f"{len(g.deliveries)} deliveries · attempts {attempts} · breaker deferrals {defer}"
+        n = len(g.deliveries)
+        ground_note = (f"{n} {'delivery' if n == 1 else 'deliveries'} · attempts {attempts} · breaker deferrals {defer}"
                        f" · redrives {redr}<br>enqueued {ts(g.enqueued_at, DASH)}")
     sla = f" · within SLA: {e(fmt(sp.within_sla))}" if sp.within_sla is not None else ""
     wf_time = (g.workflow_entry_time if g else None) or DASH
@@ -288,15 +290,15 @@ def _event_detail(ev, tv: TimelineView) -> str:
     return (f'<article class="card ev" id="{anchor}" aria-labelledby="h-{anchor}">'
             f'<h3 id="h-{anchor}"><code>{e(eid)}</code> '
             f'<span class="chip chip-accent" data-src="tl:{e(eid)}:outcome">{e(ev.outcome)}</span>{prio}</h3>'
-            '<p class="small"><a href="#queue">← back to Event queue</a></p>'
+            '<p class="small"><a href="#queue">← back to Event Queue</a></p>'
             f"{lifecycle(ev)}{_ordering(ev)}{_evidence(ev, tv)}{tech}</article>")
 
 
 def event_detail(tv: TimelineView) -> str:
-    return ('<section class="block" id="detail" aria-labelledby="h-detail"><h2 id="h-detail">Event detail / lifecycle</h2>'
+    return ('<section class="block" id="detail" aria-labelledby="h-detail"><h2 id="h-detail">Event Detail / Lifecycle</h2>'
             '<p class="sub">One event from detection to acknowledgment. The space lifecycle is simulated; the ground '
             'lifecycle is the wall-clock loopback run; they are shown in separate lanes and never combined. '
             'Words such as “downlinked” or “entered” are derived from the timeline fields named in '
             'the technical block; items the timeline does not carry are marked “' + NOT_IN_TIMELINE + '”.</p>'
-            '<p class="hint">Select an event id in the Event queue; the first event is shown until you do.</p>'
+            '<p class="hint">Select an event id in the Event Queue; the first event is shown until you do.</p>'
             f'<div class="detail-list">{"".join(_event_detail(ev, tv) for ev in tv.events)}</div></section>')

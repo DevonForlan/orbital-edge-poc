@@ -107,7 +107,7 @@ def evidence_section(runs: list[RunView], sweep: SweepView | None, tv: TimelineV
     if sweep is not None:
         parts.append('<h3 style="margin-top:24px">Phase 5 sweep detail</h3><details><summary>All 21 sweep cells, labels per '
                      f'metric</summary>{_sweep_matrix(sweep)}</details>')
-    return ('<section class="block" id="evidence" aria-labelledby="h-ev"><h2 id="h-ev">Technical evidence</h2>'
+    return ('<section class="block" id="evidence" aria-labelledby="h-ev"><h2 id="h-ev">Technical Evidence</h2>'
             '<p class="sub">For reviewers who want to verify: run ids, seeds, fingerprints, hashes, schema versions, '
             'source files and evidence classes. Lower visual priority, nothing removed.</p>'
             + "".join(parts) + "</section>")

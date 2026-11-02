@@ -64,8 +64,8 @@ Optional, long (≈10 min): `.\.venv\Scripts\python -m orbital_edge.cli sweep --
 | A4 | Bridge the simulated downlink into the delivery service and acknowledge | `.\.venv\Scripts\python -m orbital_edge.cli e2e-replay S01 --out $env:TEMP\oe-demo\e2e --store $env:TEMP\oe-demo\e2e.sqlite` | JSON summary: 150 records, all `acknowledged`, `audit_valid: true`; `$env:TEMP\oe-demo\e2e\S01\` holds `timeline.json`, `timeline.csv`, `manifest.json`, `summary.md`; `space_section_sha256` equals `..\reports\e2e\S01\manifest.json` |
 | A5 | Signed webhook delivery → workflow → ack over loopback | `.\.venv\Scripts\python -m orbital_edge.cli delivery-demo --out $env:TEMP\oe-demo\delivery_demo.json` | all deliveries `delivered`, all events `acknowledged`, `audit_chain.valid = true`; scripted 503s retried |
 | A6 | Delivery metrics per priority level (local loopback) | `.\.venv\Scripts\python -m orbital_edge.cli delivery-metrics --store $env:TEMP\oe-demo\e2e.sqlite` | `delivery-metrics/1.0` JSON; wall-clock values of this machine only |
-| A7 | Dashboard | `.\.venv\Scripts\python -m orbital_edge.dashboard --out $env:TEMP\oe-demo\dashboard.html`, then open the file in a browser | banner and evidence labels on every view; Mission Replay; Baseline Comparison; Adverse findings |
-| A8 | Timeline views (Event Queue, Event Detail with separate simulated / wall-clock panels) | `.\.venv\Scripts\python -m orbital_edge.dashboard --timeline $env:TEMP\oe-demo\e2e\S01\timeline.json --out $env:TEMP\oe-demo\dashboard.html` | 150 events in the queue; no cross-basis duration anywhere |
+| A7 | Dashboard | `.\.venv\Scripts\python -m orbital_edge.dashboard --out $env:TEMP\oe-demo\dashboard.html`, then open the file in a browser | the story-first page: Executive Overview with the evidence scope, End-to-End Flow, Scenario Results (S01-S10 cards), Policy Comparison charts, Trade-offs and Limitations (adverse results kept), Technical Evidence; opens at the top of the page and is read in that order |
+| A8 | Timeline views (Executive Overview headline numbers, Event Queue, Event Detail / Lifecycle with separate simulated and wall-clock lanes) | `.\.venv\Scripts\python -m orbital_edge.dashboard --timeline $env:TEMP\oe-demo\e2e\S01\timeline.json --out $env:TEMP\oe-demo\dashboard.html` | headline numbers 150 / 150 acknowledged and audit chain valid; 150 events in the queue; select an event id to open its lifecycle; no cross-basis duration anywhere |
 
 ## 4. Mode B — Failure / Recovery
 
@@ -101,6 +101,8 @@ Remove-Item -Recurse -Force $env:TEMP\oe-demo
 Remove-Item Env:OE_WHSEC_DUTY_OFFICER, Env:OE_WHSEC_DASHBOARD, Env:OE_WHSEC_ARCHIVE -ErrorAction SilentlyContinue
 cd ..; git status --short     # expected: no changes
 ```
+
+> **Dashboard redesign (Issue #51, 2026-11-02):** steps A7 and A8 now show the story-first dashboard described in `design/13_DASHBOARD.md`. The rehearsal record below was made with the earlier dashboard; the launcher (`start-demo.ps1`) re-verifies the new page on every run (Event Queue lists every event).
 
 ## 7. Final rehearsal record
 | Item | Value |

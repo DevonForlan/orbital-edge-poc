@@ -15,7 +15,7 @@ DARK = {
     "text": "#e8edf5", "muted": "#a3b3cc", "accent": "#38bdf8", "accent-bg": "#0f2d44",
     "good": "#4ade80", "good-bg": "#10301f", "warn": "#fbbf24", "warn-bg": "#33290d",
     "bad": "#f87171", "bad-bg": "#3a171b",
-    "p-fifo": "#8497b5", "p-priority_only": "#c3cfe3", "p-orbital_edge": "#38bdf8", "p-edf": "#5d6f8f",
+    "p-fifo": "#8497b5", "p-priority_only": "#c3cfe3", "p-orbital_edge": "#38bdf8", "p-edf": "#7385a6",
 }
 LIGHT = {
     "bg": "#f3f6fb", "bg-nav": "#f3f6fb", "surface": "#ffffff", "surface-2": "#e8eef7", "line": "#c9d4e5",
@@ -68,7 +68,7 @@ h4{font-size:14px;margin:12px 0 6px}
 .g-two{grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
 .g-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr))}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
-.card.flat{background:transparent}
+.card.flat{background:transparent}#evidence .tablewrap+.card{margin-top:16px}
 .kpi .num{font-size:34px;font-weight:700;line-height:1.1}.kpi .of{font-size:15px;color:var(--muted);font-weight:400}
 .kpi .lbl{font-weight:600;margin-top:2px}.kpi .src{margin-top:8px}
 .chip{display:inline-block;border:1px solid var(--line);background:var(--surface-2);color:var(--text);

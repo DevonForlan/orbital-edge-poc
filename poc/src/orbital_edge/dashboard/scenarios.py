@@ -109,7 +109,7 @@ def scenario_section(runs: list[RunView]) -> str:
                       f'{"".join(_card(r) for r in members)}</div>')
     nav = "".join(f'<a href="#scn-{e(short_id(r.manifest["scenario_id"]))}">{e(short_id(r.manifest["scenario_id"]))}</a> '
                   for r in runs)
-    return ('<section class="block" id="scenarios" aria-labelledby="h-scn"><h2 id="h-scn">Scenario results</h2>'
+    return ('<section class="block" id="scenarios" aria-labelledby="h-scn"><h2 id="h-scn">Scenario Results</h2>'
             '<p class="sub">Ten controlled scenarios, each with the same workload, contact plan, payload sizes, failures '
             'and seed for every policy. Pick the question you care about; every card ends in the full metric table.</p>'
             f'<p class="small" aria-label="Jump to a scenario">{nav}</p>{"".join(blocks)}'
@@ -128,7 +128,7 @@ QUESTIONS = (
 )
 
 
-def _chart(run: RunView, label: str, kind: str, title: str, question: str) -> str:
+def _chart(run: RunView, label: str, kind: str, title: str, question: str, prefix: str = "") -> str:
     vals = _vals(run, label)
     if vals is None:
         return ""
@@ -141,8 +141,9 @@ def _chart(run: RunView, label: str, kind: str, title: str, question: str) -> st
         scale, note = float(accepted), f"Bars start at 0; a full bar is all {accepted} accepted events."
     else:
         scale = max(nums) if nums else 1.0
-        note = f"Bars start at 0; a full bar is the largest value shown ({_fmt(scale) if nums else 'n/a'})."
-    return bar_chart(title, question, rows, scale=scale, key=f"{_rid(run)}:{label}", scale_note=note,
+        shown = f"{scale:,.0f}" if scale == int(scale) else _fmt(scale)
+        note = f"Bars start at 0; a full bar is the largest value shown ({shown if nums else 'n/a'})."
+    return bar_chart(title, question, rows, scale=scale, key=f"{prefix}{_rid(run)}:{label}", scale_note=note,
                      mark_best=_direction(label))
 
 
@@ -171,10 +172,10 @@ def policy_section(runs: list[RunView]) -> str:
     allq = []
     for qname, qtext, metrics in QUESTIONS:
         lab, kind = metrics[0]
-        figs = "".join(f'<div class="card">{_chart(r, lab, kind, short_id(r.manifest["scenario_id"]) + " " + r.manifest.get("title", ""), qtext)}</div>'
+        figs = "".join(f'<div class="card">{_chart(r, lab, kind, short_id(r.manifest["scenario_id"]) + " " + r.manifest.get("title", ""), qtext, "all:")}</div>'
                        for r in runs if _vals(r, lab) is not None)
         allq.append(f'<h4>{e(qname)}: {e(qtext)}</h4><div class="grid g-two">{figs}</div>')
-    return ('<section class="block" id="policies" aria-labelledby="h-pol"><h2 id="h-pol">Policy comparison</h2>'
+    return ('<section class="block" id="policies" aria-labelledby="h-pol"><h2 id="h-pol">Policy Comparison</h2>'
             '<p class="sub">Why the scheduling policy matters when resources are constrained. The same events, windows '
             'and failures are given to every policy; only the order in which events are sent differs. Featured: '
             f'<b>{e(fsid)}</b> {e(featured.manifest.get("title", ""))}.</p>'
@@ -282,7 +283,7 @@ def tradeoff_section(runs: list[RunView], sweep: SweepView | None) -> str:
                       '</code>. Labels are those generated in <code>paired_comparisons.json</code>; adverse results stay '
                       f'visible below.</p>{_sweep_tally(sweep)}<div style="height:12px"></div>{_adverse(sweep)}')
     limits = "".join(f'<li><span class="chip chip-class">{e(i)}</span> {e(t)}</li>' for i, t in LIMITS)
-    return ('<section class="block" id="tradeoffs" aria-labelledby="h-tr"><h2 id="h-tr">Trade-offs and limitations</h2>'
+    return ('<section class="block" id="tradeoffs" aria-labelledby="h-tr"><h2 id="h-tr">Trade-offs and Limitations</h2>'
             '<p class="sub">Where Orbital Edge v0.1 does better, where it does worse or trades something away. '
             'Nothing is hidden: each marker compares the displayed single-run values with the baselines '
             '(FIFO, Priority-only). + better, − worse, ± mixed, = equal. A marker flags any difference in the '
