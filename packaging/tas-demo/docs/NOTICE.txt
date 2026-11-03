@@ -1,0 +1,12 @@
+ORBITAL EDGE PROOF-OF-CONCEPT DEMO - NOTICE
+
+The Orbital Edge program, scenarios, documents and generated results in this package are an independent
+personal proof of concept by the project owner. They are provided for evaluation of the concept only.
+They are not open-source licensed, and no licence beyond evaluation is granted. Contact the project owner for any
+other use.
+
+This is a pre-validation concept demonstration. See docs\EVIDENCE_SCOPE_AND_LIMITATIONS.txt for what it does and
+does not show. Content was prepared with AI assistance and reviewed by the project owner.
+
+Third-party components (Python runtime and libraries) are redistributed under their own licences; see
+THIRD_PARTY_NOTICES.txt and the licenses folder.

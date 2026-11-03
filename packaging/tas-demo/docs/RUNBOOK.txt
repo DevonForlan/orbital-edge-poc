@@ -1,0 +1,49 @@
+ORBITAL EDGE DEMO - RUNBOOK
+===========================
+
+1. Start
+--------
+Double-click Start_Demo.bat (fresh replay) or Start_Demo_Quick_Preview.bat (instant preview, no replay).
+
+The window shows these stages for a fresh replay:
+  check the package            the bundled program and data are present and the packaged code is the code that loads
+  replay S01 end to end        the scenario runs: simulated space hop -> loopback webhooks -> acknowledgments
+  build the dashboard          one self-contained HTML file is generated from that fresh timeline
+  verify the dashboard         the page must contain all eight sections and one queue row per event
+  open the dashboard           your default browser opens the page
+and ends with "DEMO OK". Expected for S01 (the numbers are read from the run, not typed in): 150 records,
+150 acknowledged, 150 events downlinked in the simulation, audit chain valid.
+
+2. Where the results are
+------------------------
+  output\run-<date>-<time>\Orbital_Edge_Dashboard.html     the dashboard (a quick preview is named ..._QUICK_PREVIEW.html)
+  output\run-<date>-<time>\e2e\S01\                          the replay's timeline, manifest and summary
+  output\logs\demo-<date>-<time>.log                         the log of that run
+Nothing is written to the app\ or runtime\ folders. If the package folder is read-only, the outputs go to a
+per-user folder under %LOCALAPPDATA%\Orbital_Edge_PoC_Demo\ and the window prints the exact path.
+You can delete the output folder at any time.
+
+3. Reading the dashboard (top to bottom)
+----------------------------------------
+  Executive Overview        what Orbital Edge is, the headline numbers of the run you just made, and the evidence scope
+  End-to-End Flow           the path of an event from detection to audit; the space lane (simulated time) and the
+                            ground lane (wall-clock time) are kept apart on purpose
+  Scenario Results          ten scenarios S01-S10 as cards
+  Policy Comparison         FIFO vs priority-only vs Orbital Edge as bars, by question
+  Trade-offs and Limitations  where Orbital Edge is better, worse or mixed; adverse findings are kept
+  Event Queue               one row per event of the run
+  Event Detail / Lifecycle  click an event ID in the queue to see its lifecycle
+  Technical Evidence        run ids, seeds, fingerprints, hashes, schema versions, evidence classes
+
+4. Running it again
+-------------------
+Run the .bat file again. Each run gets its own folder, so nothing is overwritten.
+
+5. Checking that nothing leaves the computer
+--------------------------------------------
+The demo makes no internet connection. The ground delivery goes only to a receiver on 127.0.0.1 (this computer)
+that exists only while the replay runs, with throw-away signing secrets generated in memory.
+
+6. Support
+----------
+Send the LOG= file printed in the window together with a description of what you saw.
