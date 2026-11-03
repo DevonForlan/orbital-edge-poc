@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import re
 import stat
 import sys
 import tempfile
@@ -68,7 +69,13 @@ def verify_zip(zip_path: Path, *, runtime: bool = True) -> tuple[list[str], dict
         for f in TOP_FILES:
             if f not in rels:
                 problems.append(f"missing {f}")
+        plats = [p for p in ("Windows", "macOS") if any(r.startswith(p + "/") for r in rels)]
+        report["platforms"] = plats
+        if not plats:
+            problems.append("the ZIP contains neither a Windows nor a macOS folder")
         for plat, files in (("Windows", WIN_FILES), ("macOS", MAC_FILES)):
+            if plat not in plats:
+                continue
             for f in files:
                 if not runtime and f.startswith(("runtime", "THIRD_PARTY")):
                     continue
@@ -89,23 +96,30 @@ def verify_zip(zip_path: Path, *, runtime: bool = True) -> tuple[list[str], dict
         commit = (info.get("source") or {}).get("commit", "")
         if len(commit) != 40:
             problems.append("BUILD_INFO.json has no 40-character commit")
-        for plat in ("Windows", "macOS"):
-            if plat not in info.get("platforms", {}):
-                problems.append(f"BUILD_INFO.json lacks platform {plat}")
+        if sorted(info.get("platforms", {})) != sorted(plats) or sorted(info.get("contains", [])) != sorted(plats):
+            problems.append("BUILD_INFO.json platforms / contains do not match the folders in the ZIP")
+        if info.get("artifact") != zip_path.name:
+            problems.append(f"BUILD_INFO.json artifact {info.get('artifact')} is not this file ({zip_path.name})")
+        if len(plats) == 1:                      # a single-platform ZIP carries instructions for that platform only
+            other = {"Windows": r"macOS|Apple|Gatekeeper|\.command|Homebrew", "macOS": r"Windows|\.bat|SmartScreen|Microsoft"}[plats[0]]
+            docs = [r for r in rels if r.endswith((".txt", ".md")) and r.count("/") <= 1 and not r.startswith(plats[0] + "/licenses")]
+            for r in docs:
+                if re.search(other, zf.read(prefix + r).decode("utf-8", "replace")):
+                    problems.append(f"{r}: mentions the other platform in a {plats[0]}-only ZIP")
         with tempfile.TemporaryDirectory() as tmp:
             zf.extractall(tmp)
             root = Path(tmp) / build.PKG_NAME
             for p in build.scan_tree(root):
                 problems.append(p)
             if runtime:
-                report.update(_verify_runtimes(root, info, problems))
+                report.update(_verify_runtimes(root, info, problems, plats))
     report["problems"] = len(problems)
     return problems, report
 
 
-def _verify_runtimes(root: Path, info: dict, problems: list[str]) -> dict:
+def _verify_runtimes(root: Path, info: dict, problems: list[str], plats: list[str]) -> dict:
     out: dict = {"macos": {}}
-    for arch in ("arm64", "x86_64"):
+    for arch in (("arm64", "x86_64") if "macOS" in plats else ()):
         rt = root / "macOS" / f"runtime-{arch}"
         survey = macho.survey(rt)
         wrong = sorted(k for k, v in survey["files"].items() if any(s["arch"] != arch for s in v))
@@ -121,7 +135,7 @@ def _verify_runtimes(root: Path, info: dict, problems: list[str]) -> dict:
         out["macos"][arch] = {"macho_files": len(survey["files"]), "archs": survey["archs"], "min_macos": survey["minos"],
                               "arm64_unsigned": len(survey["unsigned_arm64"]),
                               "python_signed": bool(py and py[0]["signed"])}
-    for plat in ("Windows", "macOS"):
+    for plat in plats:
         lic = root / plat / "licenses"
         comps = [d for d in lic.iterdir() if d.is_dir()] if lic.is_dir() else []
         if len(comps) < 15:
@@ -136,16 +150,17 @@ def _verify_runtimes(root: Path, info: dict, problems: list[str]) -> dict:
             name = d.name.rsplit("-", 1)[0]
             if name not in notices:
                 problems.append(f"{plat}/THIRD_PARTY_NOTICES.txt does not mention {name}")
-    win_info = info.get("windows", {})
-    vc = (root / "Windows" / "runtime" / "vcruntime140.dll").is_file()
-    if bool(win_info.get("vcruntime_bundled")) != vc:
-        problems.append("BUILD_INFO vcruntime_bundled does not match the files")
-    if vc and not (root / "Windows" / "MICROSOFT_DISTRIBUTABLE_CODE.txt").is_file():
-        problems.append("vcruntime is bundled but Windows/MICROSOFT_DISTRIBUTABLE_CODE.txt is missing")
-    for f in ("python.exe", "python313.dll"):
-        if not (root / "Windows" / "runtime" / f).is_file():
-            problems.append(f"Windows runtime lacks {f}")
-    out["windows"] = {"vcruntime_bundled": vc}
+    if "Windows" in plats:
+        win_info = info.get("windows", {})
+        vc = (root / "Windows" / "runtime" / "vcruntime140.dll").is_file()
+        if bool(win_info.get("vcruntime_bundled")) != vc:
+            problems.append("BUILD_INFO vcruntime_bundled does not match the files")
+        if vc and not (root / "Windows" / "MICROSOFT_DISTRIBUTABLE_CODE.txt").is_file():
+            problems.append("vcruntime is bundled but Windows/MICROSOFT_DISTRIBUTABLE_CODE.txt is missing")
+        for f in ("python.exe", "python313.dll"):
+            if not (root / "Windows" / "runtime" / f).is_file():
+                problems.append(f"Windows runtime lacks {f}")
+        out["windows"] = {"vcruntime_bundled": vc}
     return out
 
 

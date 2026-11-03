@@ -92,6 +92,7 @@ $cmd = $env:ComSpec
 
 Write-Host '== isolation of the test environment'
 $r = Invoke-Clean $cmd @('/c', 'where python 2>nul & where py 2>nul & where git 2>nul & where pip 2>nul') $Box $null
+if (-not [string]::IsNullOrWhiteSpace($r.Out)) { Write-Host ('    found on the test PATH: ' + $r.Out.Trim()) }
 Check ([string]::IsNullOrWhiteSpace($r.Out)) 'python, py, git and pip cannot be found on the test PATH'
 $report.isolation = 'sanitised PATH (system folders only), no PYTHON*/VIRTUAL_ENV/PIP_* variables, HTTP(S)/ALL_PROXY -> 127.0.0.1:9, run from a copy outside the repository; same user account, same machine (no VM / Windows Sandbox available)'
 $preOe = Join-Path $env:TEMP 'oe-demo\dashboard.html'
@@ -104,7 +105,7 @@ foreach ($n in 'Start_Demo.bat', 'Start_Demo_Quick_Preview.bat', 'README.txt', '
 foreach ($n in 'README_FIRST.txt', 'NOTICE.txt', 'BUILD_INFO.json', 'SHA256SUMS.txt', 'docs\RUNBOOK.txt', 'docs\EVIDENCE_SCOPE_AND_LIMITATIONS.txt') {
     Check (Test-Path -LiteralPath (Join-Path $Root $n)) ("present: $n")
 }
-Check (Test-Path -LiteralPath (Join-Path $Root 'macOS\Start_Demo.command')) 'present: macOS\Start_Demo.command (the combined ZIP)'
+if (Test-Path -LiteralPath (Join-Path $Root 'macOS')) { Check (Test-Path -LiteralPath (Join-Path $Root 'macOS\Start_Demo.command')) 'present: macOS\Start_Demo.command (the combined ZIP)' }
 $before = [ordered]@{ app = Tree-Hash (Join-Path $Pkg 'app'); runtime = Tree-Hash (Join-Path $Pkg 'runtime') }
 
 Write-Host '== fresh replay (Start_Demo.bat)'
@@ -191,10 +192,20 @@ Check ($rl.Code -eq 1 -and $rl.Out -match 'incomplete' -and $rl.Out -match 'Extr
 
 Write-Host '== the bundled Visual C++ runtime is the one that is loaded (no system prerequisite)'
 Check ((Test-Path -LiteralPath (Join-Path $Pkg 'runtime\vcruntime140.dll')) -and (Test-Path -LiteralPath (Join-Path $Pkg 'runtime\vcruntime140_1.dll'))) 'vcruntime140.dll and vcruntime140_1.dll are in the package'
-$probe = "import ctypes,ctypes.wintypes as w;k=ctypes.WinDLL('kernel32',use_last_error=True);k.GetModuleHandleW.restype=w.HMODULE;k.GetModuleHandleW.argtypes=[w.LPCWSTR];k.GetModuleFileNameW.argtypes=[w.HMODULE,w.LPWSTR,w.DWORD];b=ctypes.create_unicode_buffer(520);h=k.GetModuleHandleW('vcruntime140.dll');k.GetModuleFileNameW(h,b,520);print(b.value)"
-$rp = Invoke-Clean $py @('-I', '-B', '-c', ('"' + $probe + '"')) $Pkg $null
+$probeFile = Join-Path $Box 'probe_vcruntime.py'
+Set-Content -LiteralPath $probeFile -Encoding ASCII -Value @(
+    'import ctypes, ctypes.wintypes as w',
+    'k = ctypes.WinDLL("kernel32", use_last_error=True)',
+    'k.GetModuleHandleW.restype = w.HMODULE',
+    'k.GetModuleHandleW.argtypes = [w.LPCWSTR]',
+    'k.GetModuleFileNameW.argtypes = [w.HMODULE, w.LPWSTR, w.DWORD]',
+    'h = k.GetModuleHandleW("vcruntime140.dll")',
+    'b = ctypes.create_unicode_buffer(1040)',
+    'k.GetModuleFileNameW(h, b, 1040)',
+    'print(b.value)')
+$rp = Invoke-Clean $py @('-I', '-B', ('"' + $probeFile + '"')) $Pkg $null
 $loaded = $rp.Out.Trim()
-Write-Host ("    vcruntime140.dll loaded from: " + $loaded)
+Write-Host ("    vcruntime140.dll loaded from: " + $loaded + ' | stderr: ' + $rp.Err.Trim() + ' | exit ' + $rp.Code)
 Check ($loaded.EndsWith('Windows\runtime\vcruntime140.dll', [StringComparison]::OrdinalIgnoreCase) -or $loaded.Contains('extracted\Orbital_Edge_PoC_Demo\Windows\runtime')) 'the process loads vcruntime140.dll from the package, not from the system'
 $report.vcruntime_loaded_from_package = $true
 

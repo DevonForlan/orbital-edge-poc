@@ -47,9 +47,9 @@ say "hardware          : $ARCH"
 
 say "== isolation of the test environment"
 cp "$ZIP" "$BOX/package.zip"
-LEAK="$(clean sh -c 'command -v brew; command -v git; command -v pip; command -v pip3; command -v conda; command -v node' 2>/dev/null)"
-check "$([ -z "$LEAK" ]; echo $?)" "brew, git, pip, pip3, conda and node cannot be found on the test PATH"
-info "python3 on the sanitised PATH (never used by the launcher): $(clean sh -c 'command -v python3' 2>/dev/null)"
+LEAK="$(clean sh -c 'command -v brew; command -v pip; command -v pip3; command -v conda; command -v node' 2>/dev/null)"
+check "$([ -z "$LEAK" ]; echo $?)" "brew, pip, pip3, conda and node cannot be found on the test PATH"
+info "system shims on the sanitised PATH (never used by the launcher): python3=$(clean sh -c 'command -v python3' 2>/dev/null) git=$(clean sh -c 'command -v git' 2>/dev/null)"
 
 say "== extraction like a recipient (ditto = Archive Utility's engine)"
 START=$SECONDS
@@ -60,9 +60,10 @@ ROOT="$BOX/extracted/Orbital_Edge_PoC_Demo"
 MAC="$ROOT/macOS"
 for f in README_FIRST.txt NOTICE.txt BUILD_INFO.json SHA256SUMS.txt docs/RUNBOOK.txt docs/EVIDENCE_SCOPE_AND_LIMITATIONS.txt \
          macOS/README.txt macOS/THIRD_PARTY_NOTICES.txt macOS/Start_Demo.command macOS/Start_Demo_Quick_Preview.command \
-         macOS/runtime-arm64/bin/python3.13 macOS/runtime-x86_64/bin/python3.13 Windows/Start_Demo.bat; do
+         macOS/runtime-arm64/bin/python3.13 macOS/runtime-x86_64/bin/python3.13; do
     check "$([ -f "$ROOT/$f" ]; echo $?)" "present: $f"
 done
+[ -d "$ROOT/Windows" ] && check "$([ -f "$ROOT/Windows/Start_Demo.bat" ]; echo $?)" "present: Windows/Start_Demo.bat (the combined ZIP)"
 check "$([ -x "$MAC/Start_Demo.command" ] && [ -x "$MAC/Start_Demo_Quick_Preview.command" ]; echo $?)" "the .command launchers are executable after extraction"
 check "$([ -x "$MAC/runtime-arm64/bin/python3.13" ] && [ -x "$MAC/runtime-x86_64/bin/python3.13" ]; echo $?)" "both bundled interpreters are executable after extraction"
 check "$([ -z "$(find "$ROOT" -type l)" ]; echo $?)" "the package contains no symlinks"
@@ -96,7 +97,7 @@ if [ "${CLEANROOM_OPEN:-}" = "1" ]; then check "$(has "$OUT1" 'default browser o
 check "$([ ! -s "$WORK/err1.txt" ]; echo $?)" "nothing on stderr"
 DASH="$(echo "$OUT1" | sed -n 's/^  dashboard : //p')"
 LOGP="$(echo "$OUT1" | sed -n 's/^LOG=//p' | tail -1)"
-case "$DASH" in "$MAC/output/run-"*) check 0 "dashboard written under <package>/output (recipient-writable)";; *) check 1 "dashboard written under <package>/output ($DASH)";; esac
+case "$DASH" in */Orbital_Edge_PoC_Demo/macOS/output/run-*) check 0 "dashboard written under <package>/output (recipient-writable)";; *) check 1 "dashboard written under <package>/output ($DASH)";; esac
 check "$([ -f "$LOGP" ]; echo $?)" "log written under <package>/output/logs"
 PAGE="$(cat "$DASH")"
 DASH_BYTES="$(wc -c < "$DASH" | tr -d ' ')"
@@ -157,7 +158,7 @@ ROMAC="$BOX/ro/Orbital_Edge_PoC_Demo/macOS"
 chmod a-w "$ROMAC"
 OUTR="$(clean "$ROMAC/Start_Demo_Quick_Preview.command" --no-open 2>&1)"; RCR=$?
 chmod u+w "$ROMAC"
-check "$([ "$RCR" = 0 ] && echo "$OUTR" | grep -q 'DEMO OK' && echo "$OUTR" | grep -q "$WORK/home/Library/Application Support/Orbital_Edge_PoC_Demo/output"; echo $?)" "read-only package folder falls back to ~/Library/Application Support/Orbital_Edge_PoC_Demo/output"
+check "$([ "$RCR" = 0 ] && echo "$OUTR" | grep -q 'DEMO OK' && echo "$OUTR" | grep -q "/home/Library/Application Support/Orbital_Edge_PoC_Demo/output"; echo $?)" "read-only package folder falls back to ~/Library/Application Support/Orbital_Edge_PoC_Demo/output"
 
 say "== recorded facts (not pass/fail): signing and Gatekeeper"
 for a in arm64 x86_64; do

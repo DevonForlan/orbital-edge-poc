@@ -1,6 +1,6 @@
 """Build the cross-platform (Windows + macOS) portable TAS demo package.
 
-    poc/.venv/Scripts/python packaging/tas-demo/build_tas_package.py          # -> dist/Orbital_Edge_PoC_Demo_CrossPlatform.zip
+    poc/.venv/Scripts/python packaging/tas-demo/build_tas_package.py          # -> dist/Orbital_Edge_PoC_Demo_{Windows,macOS,CrossPlatform}.zip
     poc/.venv/Scripts/python packaging/tas-demo/build_tas_package.py --no-runtime --no-zip --out <dir>   # program part only (tests)
 
 Standard library only (run it with the project dev environment, because the dashboard's own run-selection rule is
@@ -38,7 +38,8 @@ POC = REPO / "poc"
 DIST = REPO / "dist"
 PKG_NAME = "Orbital_Edge_PoC_Demo"
 STAGE_ROOT = DIST / "tas-demo"
-ZIP_PATH = DIST / "Orbital_Edge_PoC_Demo_CrossPlatform.zip"
+# the three delivered ZIPs: variant name -> platform folders it contains
+VARIANTS = {"Windows": ("Windows",), "macOS": ("macOS",), "CrossPlatform": ("Windows", "macOS")}
 CACHE = DIST / ".cache"
 ZIP_TIME = (2026, 11, 3, 0, 0, 0)
 
@@ -209,9 +210,25 @@ def stage_app(plat: Path) -> dict:
     return {"scenario_runs": [d.parent.name + "/" + d.name for d in runs]}
 
 
+def _crlf(path: Path) -> bytes:
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
+
+
+def notice_bytes(platforms: tuple[str, ...]) -> bytes:
+    text = (HERE / "docs" / "NOTICE.txt").read_bytes().decode("utf-8").replace("\r\n", "\n")
+    for plat in platforms:
+        text += (HERE / "docs" / f"NOTICE_{plat.upper()}.txt").read_bytes().decode("utf-8").replace("\r\n", "\n")
+    return text.replace("\n", "\r\n").encode("utf-8")
+
+
+def readme_first_path(platforms: tuple[str, ...]) -> Path:
+    return HERE / "docs" / ("README_FIRST.txt" if len(platforms) > 1 else f"README_FIRST_{platforms[0].upper()}.txt")
+
+
 def stage_top_docs(root: Path) -> None:
-    _copy_text(HERE / "docs" / "README_FIRST.txt", root / "README_FIRST.txt", "crlf")
-    _copy_text(HERE / "docs" / "NOTICE.txt", root / "NOTICE.txt", "crlf")
+    """The combined (cross-platform) top level; the single-platform ZIPs derive their own versions of these files."""
+    (root / "README_FIRST.txt").write_bytes(_crlf(readme_first_path(VARIANTS["CrossPlatform"])))
+    (root / "NOTICE.txt").write_bytes(notice_bytes(VARIANTS["CrossPlatform"]))
     for f in ("RUNBOOK.txt", "EVIDENCE_SCOPE_AND_LIMITATIONS.txt"):
         _copy_text(HERE / "docs" / f, root / "docs" / f, "crlf")
 
@@ -458,20 +475,42 @@ def file_mode(rel: str) -> int:
     return 0o644
 
 
-def write_zip(root: Path, out: Path) -> None:
+def variant_entries(root: Path, variant: str) -> dict[str, bytes]:
+    """Files (relative path -> bytes) of one delivered ZIP, derived from the staged cross-platform tree."""
+    platforms = VARIANTS[variant]
+    entries: dict[str, bytes] = {}
+    for p in sorted(root.rglob("*")):
+        rel = p.relative_to(root).as_posix()
+        if p.is_file() and not (rel.split("/")[0] in ("Windows", "macOS") and rel.split("/")[0] not in platforms):
+            entries[rel] = p.read_bytes()
+    entries["README_FIRST.txt"] = _crlf(readme_first_path(platforms))
+    entries["NOTICE.txt"] = notice_bytes(platforms)
+    info = json.loads(entries["BUILD_INFO.json"].decode("utf-8"))
+    info["artifact"] = f"{PKG_NAME}_{variant}.zip"
+    info["contains"] = list(platforms)
+    for plat, key in (("Windows", "windows"), ("macOS", "macos")):
+        if plat not in platforms:
+            info.pop(key, None)
+            info["platforms"].pop(plat, None)
+    entries["BUILD_INFO.json"] = (json.dumps(info, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    entries.pop("SHA256SUMS.txt", None)
+    entries["SHA256SUMS.txt"] = ("\n".join(f"{hashlib.sha256(b).hexdigest()}  {r}" for r, b in sorted(entries.items())) + "\n").encode()
+    return entries
+
+
+def write_zip(root: Path, out: Path, variant: str = "CrossPlatform") -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()
-    files = sorted((p for p in root.rglob("*") if p.is_file()),
-                   key=lambda p: (p.relative_to(root).as_posix() != "README_FIRST.txt", p.relative_to(root).as_posix()))
+    entries = variant_entries(root, variant)
+    names = sorted(entries, key=lambda r: (r != "README_FIRST.txt", r))
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for p in files:
-            rel = p.relative_to(root).as_posix()
+        for rel in names:
             zi = zipfile.ZipInfo(f"{PKG_NAME}/{rel}", ZIP_TIME)
             zi.create_system = 3                                   # Unix: macOS honours the mode bits (executables)
             zi.external_attr = (0o100000 | file_mode(rel)) << 16
             zi.compress_type = zipfile.ZIP_DEFLATED
-            zf.writestr(zi, p.read_bytes(), compresslevel=9)
+            zf.writestr(zi, entries[rel], compresslevel=9)
     (out.parent / (out.name + ".sha256")).write_text(f"{sha256_file(out)}  {out.name}\n", encoding="ascii")
 
 
@@ -479,7 +518,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--no-runtime", action="store_true", help="stage the program, data and documents only (no download)")
     ap.add_argument("--out", type=Path, default=STAGE_ROOT, help="staging folder (default dist/tas-demo)")
-    ap.add_argument("--zip", type=Path, default=ZIP_PATH, help="ZIP to write (default dist/Orbital_Edge_PoC_Demo_CrossPlatform.zip)")
+    ap.add_argument("--zip-dir", type=Path, default=DIST, help="folder for the three ZIPs (default dist/)")
     ap.add_argument("--no-zip", action="store_true")
     ap.add_argument("--no-bundle-vcruntime", action="store_true",
                     help="do not ship Microsoft's vcruntime140*.dll (the Windows launcher then needs the system Visual C++ "
@@ -515,8 +554,11 @@ def main(argv: list[str] | None = None) -> int:
     if a.no_zip:
         print(f"staged {root}")
         return 0
-    write_zip(root, a.zip)
-    print(f"wrote {a.zip} ({a.zip.stat().st_size / 1e6:.1f} MB), sha256 {sha256_file(a.zip)}")
+    for variant, plats in VARIANTS.items():
+        if all((root / p).is_dir() for p in plats):
+            out = a.zip_dir / f"{PKG_NAME}_{variant}.zip"
+            write_zip(root, out, variant)
+            print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB), sha256 {sha256_file(out)}")
     return 0
 
 

@@ -30,7 +30,7 @@ By using or passing on the Windows folder of this package you agree that you wil
   2. use Microsoft's trademarks in the name of your program or in a way that suggests it comes from or is endorsed
      by Microsoft;
   3. distribute the Microsoft files to run on anything other than a Microsoft operating system (they are used only by
-     the Windows folder; the macOS folder does not contain them);
+     the Windows package);
   4. include the Microsoft files in malicious, deceptive or unlawful programs.
 The files are provided "as is"; Microsoft and the Orbital Edge project owner give no warranty for them. Microsoft's
 own terms for redistributable code are described at

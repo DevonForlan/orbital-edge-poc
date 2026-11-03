@@ -9,10 +9,6 @@ This is a pre-validation concept demonstration. See docs/EVIDENCE_SCOPE_AND_LIMI
 does not show. Content was prepared with AI assistance and reviewed by the project owner.
 
 Third-party components (Python runtimes and libraries) are redistributed under their own licences; see
-Windows\THIRD_PARTY_NOTICES.txt and macOS/THIRD_PARTY_NOTICES.txt and the licenses folders next to them. The
-Microsoft Visual C++ runtime files in the Windows folder have additional conditions of use:
-Windows\MICROSOFT_DISTRIBUTABLE_CODE.txt.
+THIRD_PARTY_NOTICES.txt and the licenses folder in your platform folder.
 
-Code signing: nothing in this package is signed with an Apple Developer ID, notarized by Apple or Authenticode-signed
-by the Orbital Edge project (the bundled Windows python.exe and python313.dll carry the Python Software Foundation
-signature; the macOS Python for Apple Silicon carries the compiler's ad-hoc signature).
+Code signing: nothing in this package is signed by the Orbital Edge project, and nothing is notarized (details below).

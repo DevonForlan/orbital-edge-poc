@@ -31,8 +31,9 @@ TAS = ROOT / "packaging" / "tas-demo"
 FORBIDDEN_CLAIMS = ("flight validated", "flight proven", "tas validated", "tas tested", "onboard proven",
                     "real satellite latency", "real mission sla", "operational readiness", "production ready",
                     "mission validated", "production-readiness claim")
-DOCS = ("README_FIRST.txt", "README_WINDOWS.txt", "README_MACOS.txt", "NOTICE.txt", "RUNBOOK.txt",
-        "EVIDENCE_SCOPE_AND_LIMITATIONS.txt", "MICROSOFT_DISTRIBUTABLE_CODE.txt")
+DOCS = ("README_FIRST.txt", "README_FIRST_WINDOWS.txt", "README_FIRST_MACOS.txt", "README_WINDOWS.txt", "README_MACOS.txt",
+        "NOTICE.txt", "NOTICE_WINDOWS.txt", "NOTICE_MACOS.txt", "RUNBOOK.txt", "EVIDENCE_SCOPE_AND_LIMITATIONS.txt",
+        "MICROSOFT_DISTRIBUTABLE_CODE.txt")
 
 
 def _load(name: str):
@@ -135,7 +136,7 @@ def test_checksums_and_build_info_describe_the_staged_tree(staged, build):
 
 
 def test_zip_modes_line_endings_and_static_verification(staged, build, tmp_path):
-    out = tmp_path / "p.zip"
+    out = tmp_path / "Orbital_Edge_PoC_Demo_CrossPlatform.zip"
     build.write_zip(staged, out)
     verify = _load("verify_package")
     problems, report = verify.verify_zip(out, runtime=False)
@@ -157,11 +158,36 @@ def test_build_is_reproducible_for_one_tree(build, tmp_path):
     hashes = []
     for i in range(2):
         out = tmp_path / f"s{i}"
-        assert build.main(["--no-runtime", "--no-zip", "--out", str(out)]) == 0
-        z = tmp_path / f"p{i}.zip"
-        build.write_zip(out / build.PKG_NAME, z)
-        hashes.append(build.sha256_file(z))
-    assert hashes[0] == hashes[1]
+        assert build.main(["--no-runtime", "--out", str(out), "--zip-dir", str(tmp_path / f"z{i}")]) == 0
+        hashes.append({p.name: build.sha256_file(p) for p in sorted((tmp_path / f"z{i}").glob("*.zip"))})
+    assert hashes[0] == hashes[1] and set(hashes[0]) == {
+        "Orbital_Edge_PoC_Demo_Windows.zip", "Orbital_Edge_PoC_Demo_macOS.zip", "Orbital_Edge_PoC_Demo_CrossPlatform.zip"}
+
+
+def test_the_three_zips_hold_the_right_platforms_with_their_own_docs_and_checksums(staged, build, tmp_path):
+    verify = _load("verify_package")
+    prefix = build.PKG_NAME + "/"
+    seen = {}
+    for variant, plats in build.VARIANTS.items():
+        z = tmp_path / f"{variant}.zip"
+        build.write_zip(staged, z, variant)
+        z2 = tmp_path / f"Orbital_Edge_PoC_Demo_{variant}.zip"
+        z.rename(z2)
+        problems, report = verify.verify_zip(z2, runtime=False)
+        assert problems == [], (variant, problems)
+        with zipfile.ZipFile(z2) as zf:
+            tops = {n[len(prefix):].split("/")[0] for n in zf.namelist()}
+            assert {"Windows", "macOS"} & tops == set(plats)
+            info = json.loads(zf.read(prefix + "BUILD_INFO.json"))
+            assert info["artifact"] == z2.name and info["contains"] == list(plats) and sorted(info["platforms"]) == sorted(plats)
+            assert len(info["source"]["commit"]) == 40
+            sums = zf.read(prefix + "SHA256SUMS.txt").decode()
+            assert all(f"  {p}/" in sums for p in plats) and all(f"  {o}/" not in sums for o in {"Windows", "macOS"} - set(plats))
+            seen[variant] = (zf.read(prefix + "README_FIRST.txt").decode(), zf.read(prefix + "NOTICE.txt").decode())
+    assert "Windows" in seen["Windows"][0] and "macOS" not in seen["Windows"][0] and "Gatekeeper" not in seen["Windows"][1]
+    assert "macOS" in seen["macOS"][0] and "Windows" not in seen["macOS"][0] and "Microsoft" not in seen["macOS"][1]
+    assert "Windows" in seen["CrossPlatform"][0] and "macOS" in seen["CrossPlatform"][0]
+    assert "python.exe" in seen["CrossPlatform"][1] and "ad-hoc" in seen["CrossPlatform"][1]
 
 
 # --- the real launcher, from each platform folder ------------------------------------------------------------------
@@ -350,11 +376,12 @@ def test_macho_inspector_reads_architecture_signature_and_minimum_version(macho,
 
 
 def test_verifier_rejects_a_wrong_mode_a_missing_file_and_a_checksum_mismatch(staged, build, tmp_path):
-    good = tmp_path / "good.zip"
+    good = tmp_path / "Orbital_Edge_PoC_Demo_CrossPlatform.zip"
     build.write_zip(staged, good)
     verify = _load("verify_package")
     assert verify.verify_zip(good, runtime=False)[0] == []
-    bad = tmp_path / "bad.zip"
+    (tmp_path / "b").mkdir()
+    bad = tmp_path / "b" / "Orbital_Edge_PoC_Demo_CrossPlatform.zip"
     with zipfile.ZipFile(good) as zin, zipfile.ZipFile(bad, "w", zipfile.ZIP_DEFLATED) as zout:
         for i in zin.infolist():
             data = zin.read(i.filename)
