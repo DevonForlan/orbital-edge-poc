@@ -176,6 +176,22 @@ def _ignore(_dir, names):
     return [n for n in names if n in ("__pycache__", ".pytest_cache") or n.endswith((".pyc", ".egg-info"))]
 
 
+TEXT_SUFFIXES = (".py", ".json", ".md", ".txt", ".toml", ".cfg", ".csv")
+
+
+def copy_normalised(src, dst) -> str:
+    """Copy for the program and data: text files are shipped with LF, exactly the bytes git commits (``* text=auto
+    eol=lf``), whatever line endings the building machine's working tree has (tools on Windows may have written CRLF).
+    Otherwise the package would differ per build machine, and the sha256 values the dashboard shows for the shipped
+    evidence files would not match the committed ones."""
+    src, dst = Path(src), Path(dst)
+    data = src.read_bytes()
+    if src.suffix.lower() in TEXT_SUFFIXES:
+        data = data.replace(b"\r\n", b"\n")
+    dst.write_bytes(data)
+    return str(dst)
+
+
 def _copy_text(src: Path, dst: Path, eol: str) -> None:
     """Text files ship with one fixed line ending, whatever the checkout's: CRLF for Windows files, LF for macOS ones."""
     text = src.read_bytes().decode("utf-8").replace("\r\n", "\n")
@@ -189,24 +205,24 @@ def stage_app(plat: Path) -> dict:
     from orbital_edge.dashboard.adapter import latest_runs          # selection rule of the dashboard itself
 
     app = plat / "app"
-    shutil.copytree(POC / "src", app / "poc" / "src", ignore=_ignore)
+    shutil.copytree(POC / "src", app / "poc" / "src", ignore=_ignore, copy_function=copy_normalised)
     for d in ("scenarios", "policies", "schemas"):
-        shutil.copytree(POC / d, app / "poc" / d, ignore=_ignore)
+        shutil.copytree(POC / d, app / "poc" / d, ignore=_ignore, copy_function=copy_normalised)
     runs = latest_runs(REPO / "reports" / "runs")
     for d in runs:
         dst = app / "reports" / "runs" / d.parent.name / d.name
         dst.mkdir(parents=True)
         for f in ("manifest.json", "metrics.json", "comparison.md"):
             if (d / f).is_file():
-                shutil.copy2(d / f, dst / f)
+                copy_normalised(d / f, dst / f)
     (app / "reports" / "phase5").mkdir(parents=True)
     for f in ("sweep_manifest.json", "paired_comparisons.json"):
-        shutil.copy2(REPO / "reports" / "phase5" / f, app / "reports" / "phase5" / f)
+        copy_normalised(REPO / "reports" / "phase5" / f, app / "reports" / "phase5" / f)
     (app / "reports" / "e2e" / "S01").mkdir(parents=True)
     for f in ("manifest.json", "timeline.json", "summary.md"):
-        shutil.copy2(REPO / "reports" / "e2e" / "S01" / f, app / "reports" / "e2e" / "S01" / f)
+        copy_normalised(REPO / "reports" / "e2e" / "S01" / f, app / "reports" / "e2e" / "S01" / f)
     (app / "launcher").mkdir()
-    shutil.copy2(HERE / "launcher" / "run_demo.py", app / "launcher" / "run_demo.py")
+    copy_normalised(HERE / "launcher" / "run_demo.py", app / "launcher" / "run_demo.py")
     return {"scenario_runs": [d.parent.name + "/" + d.name for d in runs]}
 
 
