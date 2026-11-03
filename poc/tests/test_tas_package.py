@@ -84,6 +84,21 @@ def test_staged_package_has_the_documented_layout_and_only_that(staged):
         assert sorted(p.name for p in (staged / plat / "app" / "reports").iterdir()) == ["e2e", "phase5", "runs"]
 
 
+def test_shipped_text_files_are_lf_and_equal_the_committed_bytes(staged, build, tmp_path):
+    crlf_bytes, lf_bytes = bytes([13, 10]), bytes([10])
+    crlf = [p.relative_to(staged).as_posix() for p in (staged / "Windows" / "app").rglob("*")
+            if p.is_file() and p.suffix in build.TEXT_SUFFIXES and crlf_bytes in p.read_bytes()]
+    assert crlf == []
+    src = tmp_path / "x.json"
+    src.write_bytes(b'{"a": 1}' + crlf_bytes + b'{"b": 2}' + crlf_bytes)
+    build.copy_normalised(src, tmp_path / "y.json")
+    assert (tmp_path / "y.json").read_bytes() == b'{"a": 1}' + lf_bytes + b'{"b": 2}' + lf_bytes
+    binary = bytes([0]) + crlf_bytes + bytes([1])
+    (tmp_path / "z.bin").write_bytes(binary)
+    build.copy_normalised(tmp_path / "z.bin", tmp_path / "w.bin")
+    assert (tmp_path / "w.bin").read_bytes() == binary                       # not a text file: untouched
+
+
 def test_both_platform_folders_carry_identical_program_and_data(staged, build):
     assert build.tree_digest(staged / "Windows" / "app") == build.tree_digest(staged / "macOS" / "app")
 
