@@ -3,7 +3,9 @@ ORBITAL EDGE DEMO - RUNBOOK
 
 1. Start
 --------
-Double-click Start_Demo.bat (fresh replay) or Start_Demo_Quick_Preview.bat (instant preview, no replay).
+Open the folder for your computer and double-click its fresh-replay launcher (Start_Demo), or its Quick Preview
+launcher (instant preview, no replay). README.txt in that folder tells you the exact file name, what your operating
+system may ask the first time (the files are not signed or notarized), and where things are.
 
 The window shows these stages for a fresh replay:
   check the package            the bundled program and data are present and the packaged code is the code that loads
@@ -16,12 +18,12 @@ and ends with "DEMO OK". Expected for S01 (the numbers are read from the run, no
 
 2. Where the results are
 ------------------------
-  output\run-<date>-<time>\Orbital_Edge_Dashboard.html     the dashboard (a quick preview is named ..._QUICK_PREVIEW.html)
-  output\run-<date>-<time>\e2e\S01\                          the replay's timeline, manifest and summary
-  output\logs\demo-<date>-<time>.log                         the log of that run
-Nothing is written to the app\ or runtime\ folders. If the package folder is read-only, the outputs go to a
-per-user folder under %LOCALAPPDATA%\Orbital_Edge_PoC_Demo\ and the window prints the exact path.
-You can delete the output folder at any time.
+Inside your platform folder, under "output":
+  output/run-<date>-<time>/Orbital_Edge_Dashboard.html     the dashboard (a quick preview is named ..._QUICK_PREVIEW.html)
+  output/run-<date>-<time>/e2e/S01/                        the replay's timeline, manifest and summary
+  output/logs/demo-<date>-<time>.log                       the log of that run
+Nothing is written to the app or runtime folders. If the package folder is read-only, the outputs go to a per-user
+folder and the window prints the exact path. You can delete the output folder at any time.
 
 3. Reading the dashboard (top to bottom)
 ----------------------------------------
@@ -37,7 +39,7 @@ You can delete the output folder at any time.
 
 4. Running it again
 -------------------
-Run the .bat file again. Each run gets its own folder, so nothing is overwritten.
+Run the launcher again. Each run gets its own folder, so nothing is overwritten.
 
 5. Checking that nothing leaves the computer
 --------------------------------------------

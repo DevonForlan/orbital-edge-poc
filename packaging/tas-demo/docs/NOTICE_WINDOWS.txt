@@ -1,0 +1,4 @@
+
+Windows: the Windows files are not Authenticode-signed by the Orbital Edge project; the bundled python.exe and python313.dll
+carry the Python Software Foundation signature. The Microsoft Visual C++ runtime files in the Windows folder have
+additional conditions of use: MICROSOFT_DISTRIBUTABLE_CODE.txt.

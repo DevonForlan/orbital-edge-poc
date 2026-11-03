@@ -29,5 +29,6 @@ Known limitations of the demo
     sweep's tolerance-based labels.
   - Orbital Edge is not better everywhere: the dashboard keeps the adverse findings visible.
   - The dashboard shows one event timeline (S01). The page grows with the number of events.
-  - The package is unsigned (see README.txt about Windows warnings) and was checked on Windows x64 only.
+  - The package is not signed or notarized (README.txt in your platform folder explains the operating-system prompt).
+    On which machines it was actually executed is stated in the delivery notes; anything else is untested.
   - Content was prepared with AI assistance and requires human review before any use as documentation.

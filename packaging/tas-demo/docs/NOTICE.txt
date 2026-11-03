@@ -5,8 +5,10 @@ personal proof of concept by the project owner. They are provided for evaluation
 They are not open-source licensed, and no licence beyond evaluation is granted. Contact the project owner for any
 other use.
 
-This is a pre-validation concept demonstration. See docs\EVIDENCE_SCOPE_AND_LIMITATIONS.txt for what it does and
+This is a pre-validation concept demonstration. See docs/EVIDENCE_SCOPE_AND_LIMITATIONS.txt for what it does and
 does not show. Content was prepared with AI assistance and reviewed by the project owner.
 
-Third-party components (Python runtime and libraries) are redistributed under their own licences; see
-THIRD_PARTY_NOTICES.txt and the licenses folder.
+Third-party components (Python runtimes and libraries) are redistributed under their own licences; see
+THIRD_PARTY_NOTICES.txt and the licenses folder in your platform folder.
+
+Code signing: nothing in this package is signed by the Orbital Edge project, and nothing is notarized (details below).

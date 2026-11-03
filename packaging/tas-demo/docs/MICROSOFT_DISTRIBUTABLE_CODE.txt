@@ -1,0 +1,41 @@
+MICROSOFT VISUAL C++ RUNTIME FILES IN THIS FOLDER - CONDITIONS OF USE
+=====================================================================
+
+The files runtime\vcruntime140.dll and runtime\vcruntime140_1.dll are Microsoft Distributable Code (the Microsoft
+Visual C++ runtime). They are included unmodified, exactly as python.org ships them inside its Windows "embeddable
+package" of Python, so that this demo starts on a Windows PC that does not have the Visual C++ Redistributable
+installed.
+
+What Python's own licence says
+------------------------------
+The licence text of the Python Windows binary build (included here as licenses\CPython-embeddable\LICENSE.txt,
+section "Additional Conditions for this Windows binary build") states, in part:
+
+  "If you further distribute programs that include the Microsoft Distributable Code, you must comply with the
+  restrictions on distribution specified by Microsoft. In particular, you must require distributors and external end
+  users to agree to terms that protect the Microsoft Distributable Code at least as much as Microsoft's own
+  requirements for the Distributable Code. [...] Redistribution of the Windows binary build of the Python
+  interpreter complies with this agreement, provided that you do not:
+  - alter any copyright, trademark or patent notice in Microsoft's Distributable Code;
+  - use Microsoft's trademarks in your programs' names or in a way that suggests your programs come from or are
+    endorsed by Microsoft;
+  - distribute Microsoft's Distributable Code to run on a platform other than Microsoft operating systems,
+    run-time technologies or application platforms; or
+  - include Microsoft Distributable Code in malicious, deceptive or unlawful programs."
+
+Terms that apply to you as a user or redistributor of this package
+-------------------------------------------------------------------
+By using or passing on the Windows folder of this package you agree that you will NOT:
+  1. alter any copyright, trademark or patent notice in the Microsoft files, or modify the files;
+  2. use Microsoft's trademarks in the name of your program or in a way that suggests it comes from or is endorsed
+     by Microsoft;
+  3. distribute the Microsoft files to run on anything other than a Microsoft operating system (they are used only by
+     the Windows package);
+  4. include the Microsoft files in malicious, deceptive or unlawful programs.
+The files are provided "as is"; Microsoft and the Orbital Edge project owner give no warranty for them. Microsoft's
+own terms for redistributable code are described at
+https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files and apply in addition.
+
+If you prefer not to accept these terms, delete runtime\vcruntime140.dll and runtime\vcruntime140_1.dll; the demo then
+needs the Microsoft Visual C++ 2015-2022 Redistributable (x64) to be installed on the PC
+(https://aka.ms/vs/17/release/vc_redist.x64.exe), and Start_Demo.bat will tell you if it is missing.
