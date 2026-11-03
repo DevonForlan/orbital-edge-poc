@@ -99,6 +99,11 @@ def test_shipped_text_files_are_lf_and_equal_the_committed_bytes(staged, build, 
     assert (tmp_path / "w.bin").read_bytes() == binary                       # not a text file: untouched
 
 
+def test_the_windows_runtime_path_file_is_written_with_lf_whatever_the_builder(build):
+    src = (TAS / "build_tas_package.py").read_text(encoding="utf-8")
+    assert '"python313._pth").write_bytes(' in src and '"python313._pth").write_text(' not in src
+
+
 def test_both_platform_folders_carry_identical_program_and_data(staged, build):
     assert build.tree_digest(staged / "Windows" / "app") == build.tree_digest(staged / "macOS" / "app")
 
