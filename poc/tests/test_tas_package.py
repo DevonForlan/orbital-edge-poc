@@ -104,6 +104,16 @@ def test_the_windows_runtime_path_file_is_written_with_lf_whatever_the_builder(b
     assert '"python313._pth").write_bytes(' in src and '"python313._pth").write_text(' not in src
 
 
+def test_tree_digest_does_not_depend_on_the_builders_path_ordering(build, tmp_path):
+    for name in ("B1.txt", "a2.txt", "C3.txt", "b4.txt"):         # Windows would order these case-insensitively
+        (tmp_path / name).write_text(name, encoding="utf-8")
+    import hashlib
+    expect = hashlib.sha256()
+    for name in sorted(("B1.txt", "a2.txt", "C3.txt", "b4.txt")):   # plain string order
+        expect.update(name.encode() + bytes([0]) + hashlib.sha256(name.encode()).hexdigest().encode() + bytes([10]))
+    assert build.tree_digest(tmp_path) == expect.hexdigest()
+
+
 def test_both_platform_folders_carry_identical_program_and_data(staged, build):
     assert build.tree_digest(staged / "Windows" / "app") == build.tree_digest(staged / "macOS" / "app")
 

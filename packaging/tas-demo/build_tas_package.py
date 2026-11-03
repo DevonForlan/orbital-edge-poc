@@ -474,7 +474,7 @@ def stage_macos(root: Path, with_runtime: bool) -> dict:
 # --- checksums, build info, ZIP -----------------------------------------------------------------------------------
 def tree_digest(folder: Path) -> str:
     h = hashlib.sha256()
-    for p in sorted(x for x in folder.rglob("*") if x.is_file()):
+    for p in sorted((x for x in folder.rglob("*") if x.is_file()), key=lambda x: x.relative_to(folder).as_posix()):   # not Path order: it is case-insensitive on Windows
         h.update(p.relative_to(folder).as_posix().encode() + b"\0" + sha256_file(p).encode() + b"\n")
     return h.hexdigest()
 
