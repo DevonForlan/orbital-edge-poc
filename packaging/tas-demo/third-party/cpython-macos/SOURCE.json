@@ -1,0 +1,31 @@
+{
+  "archives": {
+    "aarch64": "5706f1fdf82f7ea10b56a9b9cbadfa5f372010568a9794f19e0af4c48d975f34",
+    "x86_64": "3b07eb16ae3d4f15e71ba5173f5ebf98156a4fbb1fc62a531b680efadff28feb"
+  },
+  "metadata": {
+    "aarch64": {
+      "apple_sdk_deployment_target": "11.0",
+      "apple_sdk_version": "15.0",
+      "libpython_link_mode": "shared",
+      "licenses": [
+        "Python-2.0",
+        "CNRI-Python"
+      ],
+      "python_version": "3.13.18",
+      "target_triple": "aarch64-apple-darwin"
+    },
+    "x86_64": {
+      "apple_sdk_deployment_target": "10.15",
+      "apple_sdk_version": "15.0",
+      "libpython_link_mode": "shared",
+      "licenses": [
+        "Python-2.0",
+        "CNRI-Python"
+      ],
+      "python_version": "3.13.18",
+      "target_triple": "x86_64-apple-darwin"
+    }
+  },
+  "source": "astral-sh/python-build-standalone release 20261026, pgo+lto-full archives (python/licenses/*, PYTHON.json)"
+}

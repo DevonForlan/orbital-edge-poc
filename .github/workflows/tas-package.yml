@@ -1,0 +1,142 @@
+name: TAS package
+
+# Builds the cross-platform (Windows + macOS) portable TAS demo ZIP and verifies it on clean GitHub-hosted machines:
+# a static verification of the ZIP, a Windows clean-room run (windows-2025) and macOS clean-room runs on Apple Silicon
+# (macos-14) and Intel (macos-15-intel). Nothing is published or released: the ZIP is only a workflow artifact.
+# Packaging only: no secret is used, nothing is sent outside the runners, and the demo itself only talks to loopback.
+
+on:
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "poc/src/**"
+      - "poc/tests/test_tas_package.py"
+      - ".github/workflows/tas-package.yml"
+  push:
+    branches: [main]
+    paths:
+      - "packaging/**"
+      - ".github/workflows/tas-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tas-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and statically verify the ZIP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: poc/pyproject.toml
+      - name: Install the project (the build imports the dashboard's run-selection rule)
+        working-directory: poc
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" -c requirements-lock.txt
+      - name: Build the cross-platform ZIP
+        run: python packaging/tas-demo/build_tas_package.py
+      - name: Static verification (layout, modes, checksums, Mach-O architectures and signatures, licences, scan)
+        run: python packaging/tas-demo/verify_package.py dist/Orbital_Edge_PoC_Demo_CrossPlatform.zip --json dist/verify_report.json
+      - name: Reproducibility (a second build of the same commit must give the same SHA-256)
+        run: |
+          cp dist/Orbital_Edge_PoC_Demo_CrossPlatform.zip.sha256 dist/first.sha256
+          python packaging/tas-demo/build_tas_package.py --out dist/second-stage --zip dist/second.zip
+          test "$(cut -d' ' -f1 dist/first.sha256)" = "$(cut -d' ' -f1 dist/second.zip.sha256)"
+          rm -rf dist/second-stage dist/second.zip dist/second.zip.sha256
+      - name: Summary
+        run: |
+          {
+            echo "### TAS package"
+            echo '```'
+            cat dist/Orbital_Edge_PoC_Demo_CrossPlatform.zip.sha256
+            ls -l dist/Orbital_Edge_PoC_Demo_CrossPlatform.zip | awk '{print $5 " bytes"}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tas-package
+          path: |
+            dist/Orbital_Edge_PoC_Demo_CrossPlatform.zip
+            dist/Orbital_Edge_PoC_Demo_CrossPlatform.zip.sha256
+            dist/verify_report.json
+          retention-days: 14
+
+  macos:
+    name: macOS clean-room (${{ matrix.arch }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            arch: arm64
+          - os: macos-15-intel
+            arch: x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tas-package
+          path: artifact
+      - name: Clean-room check (fresh folder, sanitised environment, ditto extraction)
+        env:
+          CLEANROOM_OPEN: "1"
+        run: bash packaging/tas-demo/cleanroom/cleanroom_verify_macos.sh artifact/Orbital_Edge_PoC_Demo_CrossPlatform.zip ${{ matrix.arch }} | tee clean_room_macos_${{ matrix.arch }}.txt
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### macOS clean-room (${{ matrix.arch }}, ${{ matrix.os }})"
+            echo '```'
+            grep -v "^    |" clean_room_macos_${{ matrix.arch }}.txt | grep -E "FAIL|INFO|CLEANROOM|zip |machine|hardware" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cleanroom-macos-${{ matrix.arch }}
+          path: clean_room_macos_${{ matrix.arch }}.txt
+          retention-days: 14
+
+  windows:
+    name: Windows clean-room
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tas-package
+          path: artifact
+      - name: Clean-room check (sanitised environment; only the ZIP is copied)
+        shell: powershell
+        run: |
+          & packaging\tas-demo\cleanroom\cleanroom_verify.ps1 -Zip artifact\Orbital_Edge_PoC_Demo_CrossPlatform.zip *>&1 | Tee-Object -FilePath clean_room_windows.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Summary
+        if: always()
+        shell: powershell
+        run: |
+          '### Windows clean-room' | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          '```' | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          Select-String -Path clean_room_windows.txt -Pattern 'FAIL|CLEANROOM|zip ' | ForEach-Object { $_.Line } | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          '```' | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cleanroom-windows
+          path: clean_room_windows.txt
+          retention-days: 14

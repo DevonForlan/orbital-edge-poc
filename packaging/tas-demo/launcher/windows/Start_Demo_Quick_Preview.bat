@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "OE_STRICT_RUNTIME=1"
 title Orbital Edge PoC Demo - quick preview
 set "ROOT=%~dp0"
 if not exist "%ROOT%runtime\python.exe" goto :incomplete
@@ -18,7 +19,7 @@ exit /b %RC%
 
 :needvc
 echo The Microsoft Visual C++ 2015-2022 Redistributable (x64) was not found on this computer.
-echo It is a standard Windows component that most PCs already have; this package does not include it.
+echo It is a standard Windows component that most PCs already have; this copy of the package was built without it.
 echo Please install it from Microsoft: https://aka.ms/vs/17/release/vc_redist.x64.exe
 echo (ask your IT department if you cannot install software), then double-click this file again.
 echo.

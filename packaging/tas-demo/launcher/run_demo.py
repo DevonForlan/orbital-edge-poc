@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -33,6 +34,8 @@ SRC = POC / "src"
 
 SECTIONS = ("Executive Overview", "End-to-End Flow", "Scenario Results", "Policy Comparison",
             "Trade-offs and Limitations", "Event Queue", "Event Detail / Lifecycle", "Technical Evidence")
+PYCACHE: Path | None = None           # bytecode cache outside the program files (set in main)
+STRICT = os.environ.get("OE_STRICT_RUNTIME") == "1"      # set by the packaged launchers: libraries must come from the bundled runtime
 SCOPE = "controlled local PoC - simulated space hop, loopback ground hop; not a flight, mission or TAS result"
 
 
@@ -75,6 +78,8 @@ def choose_output_root() -> Path:
     first = PKG / "output"
     if _writable(first):
         return first
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Orbital_Edge_PoC_Demo" / "output"
     base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
     return Path(base) / "Orbital_Edge_PoC_Demo" / "output"
 
@@ -83,9 +88,13 @@ def child_env() -> dict[str, str]:
     env = dict(os.environ)
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    env["PYTHONPATH"] = str(SRC)          # ignored by the bundled interpreter (its ._pth already lists it)
+    env["PYTHONNOUSERSITE"] = "1"
+    env["PYTHONPATH"] = str(SRC)          # ignored by the Windows bundled interpreter (its ._pth already lists it)
     env.pop("PYTHONHOME", None)
+    env.pop("PYTHONSTARTUP", None)
+    env.pop("PYTHONDONTWRITEBYTECODE", None)
+    if PYCACHE is not None:               # compiled bytecode goes next to the outputs, never into the program files
+        env["PYTHONPYCACHEPREFIX"] = str(PYCACHE)
     return env
 
 
@@ -126,6 +135,10 @@ def open_page(log: Logger, path: Path) -> str:
     try:
         if hasattr(os, "startfile"):
             os.startfile(str(path))      # type: ignore[attr-defined]  # Windows: default browser
+        elif sys.platform == "darwin":
+            r = subprocess.run(["/usr/bin/open", str(path)], capture_output=True, text=True)
+            if r.returncode != 0:
+                raise OSError(r.stderr.strip() or f"open exited with {r.returncode}")
         elif not webbrowser.open(path.as_uri()):
             raise OSError("no browser was found")
         return "default browser open call succeeded"
@@ -146,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
         except (AttributeError, ValueError):
             pass
 
+    global PYCACHE
     out_root = choose_output_root()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     mode = "QUICK PREVIEW" if a.quick else "FRESH REPLAY"
@@ -162,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
         log.say("Local controlled proof of concept. No internet access and no installation are used.")
         log.say(f"package folder : {PKG}")
         log.say(f"output folder  : {out_root}")
+        log.say(f"platform       : {sys.platform} {platform.machine()}")
         log.say(f"LOG={log_path}")
 
         stage = "check the package"
@@ -169,9 +184,13 @@ def main(argv: list[str] | None = None) -> int:
                      APP / "reports" / "runs", APP / "reports" / "phase5" / "paired_comparisons.json"):
             if not need.exists():
                 raise DemoError(f"the package is incomplete (missing {need.relative_to(PKG)}); extract the whole ZIP again")
-        where = run_child(log, ["-c", "import orbital_edge, sys; print(orbital_edge.__file__)"]).stdout.strip()
+        PYCACHE = out_root / "_pycache"
+        probe = run_child(log, ["-c", "import orbital_edge, pydantic; print(orbital_edge.__file__); print(pydantic.__file__)"])
+        where, lib = probe.stdout.strip().splitlines()[:2]
         if Path(where).resolve().parent.parent.parent.parent != APP.resolve():
             raise DemoError("the program is not loading the packaged code: " + where)
+        if STRICT and PKG.resolve() not in Path(lib).resolve().parents:
+            raise DemoError("the program is not loading the packaged libraries: " + lib)
         log.say(f"Python {sys.version.split()[0]} (bundled with this package), packaged code loaded")
 
         run_dir.mkdir(parents=True, exist_ok=True)

@@ -37,7 +37,8 @@ Copy-Item -LiteralPath $Zip -Destination (Join-Path $Box 'package.zip')
 $sw = [Diagnostics.Stopwatch]::StartNew()
 Expand-Archive -LiteralPath (Join-Path $Box 'package.zip') -DestinationPath (Join-Path $Box 'extracted') -Force
 $report.extract_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 1)
-$Pkg = Join-Path $Box 'extracted\Orbital_Edge_PoC_Demo'
+$Root = Join-Path $Box 'extracted\Orbital_Edge_PoC_Demo'
+$Pkg = Join-Path $Root 'Windows'
 Write-Host ("clean-room folder : {0}" -f $Box)
 $report.zip_bytes = (Get-Item -LiteralPath $Zip).Length
 $report.extracted_bytes = (Get-ChildItem -LiteralPath $Pkg -Recurse -File | Measure-Object Length -Sum).Sum
@@ -97,9 +98,13 @@ $preOe = Join-Path $env:TEMP 'oe-demo\dashboard.html'
 $preStamp = if (Test-Path -LiteralPath $preOe) { (Get-Item -LiteralPath $preOe).LastWriteTimeUtc.Ticks } else { 0 }
 
 Write-Host '== package contents'
-foreach ($n in 'Start_Demo.bat', 'Start_Demo_Quick_Preview.bat', 'README.txt', 'NOTICE.txt', 'THIRD_PARTY_NOTICES.txt', 'runtime\python.exe', 'docs\RUNBOOK.txt', 'docs\EVIDENCE_SCOPE_AND_LIMITATIONS.txt') {
-    Check (Test-Path -LiteralPath (Join-Path $Pkg $n)) ("present: $n")
+foreach ($n in 'Start_Demo.bat', 'Start_Demo_Quick_Preview.bat', 'README.txt', 'THIRD_PARTY_NOTICES.txt', 'MICROSOFT_DISTRIBUTABLE_CODE.txt', 'runtime\python.exe') {
+    Check (Test-Path -LiteralPath (Join-Path $Pkg $n)) ("present: Windows\$n")
 }
+foreach ($n in 'README_FIRST.txt', 'NOTICE.txt', 'BUILD_INFO.json', 'SHA256SUMS.txt', 'docs\RUNBOOK.txt', 'docs\EVIDENCE_SCOPE_AND_LIMITATIONS.txt') {
+    Check (Test-Path -LiteralPath (Join-Path $Root $n)) ("present: $n")
+}
+Check (Test-Path -LiteralPath (Join-Path $Root 'macOS\Start_Demo.command')) 'present: macOS\Start_Demo.command (the combined ZIP)'
 $before = [ordered]@{ app = Tree-Hash (Join-Path $Pkg 'app'); runtime = Tree-Hash (Join-Path $Pkg 'runtime') }
 
 Write-Host '== fresh replay (Start_Demo.bat)'
@@ -116,8 +121,8 @@ Check (-not ($run1.Err -match '\S')) 'nothing on stderr'
 $report.fresh_seconds = $run1.Seconds
 $dash = [regex]::Match($run1.Out, '(?m)^\s+dashboard : (.+)$').Groups[1].Value.Trim()
 $logp = [regex]::Match($run1.Out, '(?m)^LOG=(.+)$').Groups[1].Value.Trim()
-Check ($dash.Contains('\extracted\Orbital_Edge_PoC_Demo\output\run-') -and (Test-Path -LiteralPath $dash)) 'dashboard written under <package>\output (recipient-writable)'
-Check ($logp.Contains('\extracted\Orbital_Edge_PoC_Demo\output\logs\') -and (Test-Path -LiteralPath $logp)) 'log written under <package>\output\logs\'
+Check ($dash.Contains('\extracted\Orbital_Edge_PoC_Demo\Windows\output\run-') -and (Test-Path -LiteralPath $dash)) 'dashboard written under <package>\output (recipient-writable)'
+Check ($logp.Contains('\extracted\Orbital_Edge_PoC_Demo\Windows\output\logs\') -and (Test-Path -LiteralPath $logp)) 'log written under <package>\output\logs\'
 $report.dashboard_bytes = (Get-Item -LiteralPath $dash).Length
 $page = [IO.File]::ReadAllText($dash, [Text.Encoding]::UTF8)
 foreach ($s in 'Executive Overview', 'End-to-End Flow', 'Scenario Results', 'Policy Comparison', 'Trade-offs and Limitations', 'Event Queue', 'Event Detail / Lifecycle', 'Technical Evidence') {
@@ -184,18 +189,33 @@ Copy-Item -LiteralPath $bat -Destination $lone
 $rl = Invoke-Clean $cmd @('/c', ('"' + (Join-Path $lone 'Start_Demo.bat') + '"')) $lone $null
 Check ($rl.Code -eq 1 -and $rl.Out -match 'incomplete' -and $rl.Out -match 'Extract All') 'a lone Start_Demo.bat says to extract the whole ZIP and exits 1'
 
-Write-Host '== missing Visual C++ runtime -> clear message (simulated by pointing SystemRoot at an empty folder)'
+Write-Host '== the bundled Visual C++ runtime is the one that is loaded (no system prerequisite)'
+Check ((Test-Path -LiteralPath (Join-Path $Pkg 'runtime\vcruntime140.dll')) -and (Test-Path -LiteralPath (Join-Path $Pkg 'runtime\vcruntime140_1.dll'))) 'vcruntime140.dll and vcruntime140_1.dll are in the package'
+$probe = "import ctypes,ctypes.wintypes as w;k=ctypes.WinDLL('kernel32',use_last_error=True);k.GetModuleHandleW.restype=w.HMODULE;k.GetModuleHandleW.argtypes=[w.LPCWSTR];k.GetModuleFileNameW.argtypes=[w.HMODULE,w.LPWSTR,w.DWORD];b=ctypes.create_unicode_buffer(520);h=k.GetModuleHandleW('vcruntime140.dll');k.GetModuleFileNameW(h,b,520);print(b.value)"
+$rp = Invoke-Clean $py @('-I', '-B', '-c', ('"' + $probe + '"')) $Pkg $null
+$loaded = $rp.Out.Trim()
+Write-Host ("    vcruntime140.dll loaded from: " + $loaded)
+Check ($loaded.EndsWith('Windows\runtime\vcruntime140.dll', [StringComparison]::OrdinalIgnoreCase) -or $loaded.Contains('extracted\Orbital_Edge_PoC_Demo\Windows\runtime')) 'the process loads vcruntime140.dll from the package, not from the system'
+$report.vcruntime_loaded_from_package = $true
+
+Write-Host '== a copy without the Microsoft runtime files and without a system copy gives a clear message'
+$novc = Join-Path $Box 'novc'
+New-Item -ItemType Directory -Force -Path $novc | Out-Null
+foreach ($n in 'Start_Demo.bat') { Copy-Item -LiteralPath (Join-Path $Pkg $n) -Destination $novc }
+New-Item -ItemType Directory -Force -Path (Join-Path $novc 'runtime') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $novc 'app\launcher') | Out-Null
+Set-Content -LiteralPath (Join-Path $novc 'runtime\python.exe') -Value 'x'
+Set-Content -LiteralPath (Join-Path $novc 'app\launcher\run_demo.py') -Value 'x'
 $fakeRoot = Join-Path $Box 'fake-systemroot'
 New-Item -ItemType Directory -Force -Path (Join-Path $fakeRoot 'System32') | Out-Null
-$rv = Invoke-Clean $cmd @('/c', ('"' + $bat + '"')) $Pkg @{ SystemRoot = $fakeRoot }
-Check ($rv.Code -eq 1 -and $rv.Out -match 'Visual C\+\+ 2015-2022 Redistributable' -and $rv.Out -match 'aka\.ms') 'without the VC++ runtime the .bat explains what to install and exits 1'
-Check (-not (Test-Path -LiteralPath (Join-Path $Pkg 'runtime\vcruntime140.dll'))) 'Microsoft vcruntime140.dll is not redistributed in the package (system copy is used)'
+$rv = Invoke-Clean $cmd @('/c', ('"' + (Join-Path $novc 'Start_Demo.bat') + '"')) $novc @{ SystemRoot = $fakeRoot }
+Check ($rv.Code -eq 1 -and $rv.Out -match 'Visual C\+\+ 2015-2022 Redistributable' -and $rv.Out -match 'aka\.ms') 'without any VC++ runtime the .bat explains what to install and exits 1'
 
 Write-Host '== package folder not writable -> per-user fallback'
 $ro = Join-Path $Box 'ro'
 New-Item -ItemType Directory -Force -Path $ro | Out-Null
 Expand-Archive -LiteralPath (Join-Path $Box 'package.zip') -DestinationPath $ro -Force
-$roPkg = Join-Path $ro 'Orbital_Edge_PoC_Demo'
+$roPkg = Join-Path $ro 'Orbital_Edge_PoC_Demo\Windows'
 $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $fallback = Join-Path $env:LOCALAPPDATA 'Orbital_Edge_PoC_Demo\output'
 $hadFallback = Test-Path -LiteralPath $fallback
