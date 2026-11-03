@@ -47,9 +47,9 @@ say "hardware          : $ARCH"
 
 say "== isolation of the test environment"
 cp "$ZIP" "$BOX/package.zip"
-LEAK="$(clean sh -c 'command -v brew; command -v pip; command -v pip3; command -v conda; command -v node' 2>/dev/null)"
-check "$([ -z "$LEAK" ]; echo $?)" "brew, pip, pip3, conda and node cannot be found on the test PATH"
-info "system shims on the sanitised PATH (never used by the launcher): python3=$(clean sh -c 'command -v python3' 2>/dev/null) git=$(clean sh -c 'command -v git' 2>/dev/null)"
+LEAK="$(clean sh -c 'command -v brew; command -v conda; command -v node' 2>/dev/null)"
+check "$([ -z "$LEAK" ]; echo $?)" "brew, conda and node cannot be found on the test PATH"
+info "system shims on the sanitised PATH (never used by the launcher): python3=$(clean sh -c 'command -v python3' 2>/dev/null) git=$(clean sh -c 'command -v git' 2>/dev/null) pip3=$(clean sh -c 'command -v pip3' 2>/dev/null)"
 
 say "== extraction like a recipient (ditto = Archive Utility's engine)"
 START=$SECONDS

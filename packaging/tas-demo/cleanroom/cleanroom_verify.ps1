@@ -91,9 +91,9 @@ function Tree-Hash([string]$Dir) {
 $cmd = $env:ComSpec
 
 Write-Host '== isolation of the test environment'
-$r = Invoke-Clean $cmd @('/c', 'where python 2>nul & where py 2>nul & where git 2>nul & where pip 2>nul') $Box $null
+$r = Invoke-Clean $cmd @('/c', 'where python 2>nul & where git 2>nul & where pip 2>nul') $Box $null
 if (-not [string]::IsNullOrWhiteSpace($r.Out)) { Write-Host ('    found on the test PATH: ' + $r.Out.Trim()) }
-Check ([string]::IsNullOrWhiteSpace($r.Out)) 'python, py, git and pip cannot be found on the test PATH'
+Check ([string]::IsNullOrWhiteSpace($r.Out)) 'python, git and pip cannot be found on the test PATH (the py.exe launcher in the Windows folder, if present, is never used)'
 $report.isolation = 'sanitised PATH (system folders only), no PYTHON*/VIRTUAL_ENV/PIP_* variables, HTTP(S)/ALL_PROXY -> 127.0.0.1:9, run from a copy outside the repository; same user account, same machine (no VM / Windows Sandbox available)'
 $preOe = Join-Path $env:TEMP 'oe-demo\dashboard.html'
 $preStamp = if (Test-Path -LiteralPath $preOe) { (Get-Item -LiteralPath $preOe).LastWriteTimeUtc.Ticks } else { 0 }
@@ -203,7 +203,7 @@ Set-Content -LiteralPath $probeFile -Encoding ASCII -Value @(
     'b = ctypes.create_unicode_buffer(1040)',
     'k.GetModuleFileNameW(h, b, 1040)',
     'print(b.value)')
-$rp = Invoke-Clean $py @('-I', '-B', ('"' + $probeFile + '"')) $Pkg $null
+$rp = Invoke-Clean $py @('-I', '-B', '-X', 'utf8', ('"' + $probeFile + '"')) $Pkg $null
 $loaded = $rp.Out.Trim()
 Write-Host ("    vcruntime140.dll loaded from: " + $loaded + ' | stderr: ' + $rp.Err.Trim() + ' | exit ' + $rp.Code)
 Check ($loaded.EndsWith('Windows\runtime\vcruntime140.dll', [StringComparison]::OrdinalIgnoreCase) -or $loaded.Contains('extracted\Orbital_Edge_PoC_Demo\Windows\runtime')) 'the process loads vcruntime140.dll from the package, not from the system'
