@@ -31,6 +31,10 @@ A detection is only useful once it reaches someone who acts on it. Between detec
 
 Status per capability and PR: [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md) (top section). Architecture and data flow: [`design/14_ARCHITECTURE_AND_DATA_FLOW.md`](design/14_ARCHITECTURE_AND_DATA_FLOW.md).
 
+## Portable demo for TAS (Windows, no install)
+
+A self-contained ZIP (embedded Python runtime, pinned wheels, the demo program and committed data; about 15 MB) lets a recipient **unzip, double-click `Start_Demo.bat` and see the dashboard** without Python, pip, internet or administrator rights. Build, licensing review, security scan and verification: `packaging/tas-demo/PACKAGING.md`. The ZIP is a local build artefact (`dist/`, git-ignored), built with `poc/.venv/Scripts/python packaging/tas-demo/build_tas_package.py`.
+
 ## Run the demo (Windows)
 
 **One click.** From the repository root:

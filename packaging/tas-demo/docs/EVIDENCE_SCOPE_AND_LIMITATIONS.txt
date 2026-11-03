@@ -1,0 +1,33 @@
+ORBITAL EDGE DEMO - EVIDENCE SCOPE AND LIMITATIONS
+==================================================
+
+Stage: concept / pre-validation. Independent personal proof of concept of the project owner. No organisation
+resource commitment, no customer validation, no TAS collaboration.
+
+What each number is
+-------------------
+  Space side           MEASURED_SIMULATION_RESULT of a controlled simulation; its parameters are
+                       CONTROLLED_ASSUMPTIONs, not mission parameters.
+  Ground side          LOCAL_MEASUREMENT: wall-clock timings on this computer against a loopback receiver.
+  S10                  PUBLIC_DATA_REPLAY: NASA FIRMS public data used as a replay input.
+  Mission / TAS data   TAS_INPUT_REQUIRED: unknown mission parameters stay unknown. No TAS data was used.
+
+What this demo does NOT show
+----------------------------
+  - no flight validation, no mission validation, no TAS validation;
+  - no real satellite latency and no real end-to-end mission latency (simulated and wall-clock time are never
+    added together; only an ordering check crosses them);
+  - no production readiness and no operational readiness;
+  - no on-board processing, ground station, CCSDS or DTN implementation;
+  - no real emergency-response or external endpoint: delivery is loopback-only by design;
+  - no novelty claim for prioritised event delivery, which already exists elsewhere.
+
+Known limitations of the demo
+-----------------------------
+  - Results come from single committed runs per scenario plus a Phase 5 sensitivity sweep of the controlled
+    simulation; better / worse markers on the dashboard compare displayed single-run values and are not the
+    sweep's tolerance-based labels.
+  - Orbital Edge is not better everywhere: the dashboard keeps the adverse findings visible.
+  - The dashboard shows one event timeline (S01). The page grows with the number of events.
+  - The package is unsigned (see README.txt about Windows warnings) and was checked on Windows x64 only.
+  - Content was prepared with AI assistance and requires human review before any use as documentation.
