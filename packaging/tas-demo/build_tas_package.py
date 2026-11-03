@@ -361,7 +361,7 @@ def stage_windows(root: Path, bundle_vcruntime: bool, with_runtime: bool) -> dic
     if unknown:
         raise SystemExit(f"unreviewed native files in the Windows runtime: {unknown}")
     # the interpreter loads only these paths (isolated; PYTHONPATH, user site and the registry are ignored)
-    (rt / "python313._pth").write_text("python313.zip\n.\n../app/poc/src\nLib/site-packages\n", encoding="ascii")
+    (rt / "python313._pth").write_bytes(b"python313.zip\n.\n../app/poc/src\nLib/site-packages\n")   # bytes: LF on every builder
     hashes = install_wheels(rt / "Lib" / "site-packages", ["win_amd64"], "win")
     rows = wheel_licences(rt / "Lib" / "site-packages", win / "licenses")
     (win / "licenses" / "CPython-embeddable").mkdir()
