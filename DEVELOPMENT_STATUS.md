@@ -6,6 +6,8 @@
 
 **RC status: release-candidate checklist 23 / 23 on the merged commit `bbd4c67` — LOCAL POC COMPLETE (2026-10-30).** This is a statement about a local proof of concept under controlled assumptions (simulated space hop, loopback ground hop, public-data replay input), not a flight, mission, partner (TAS) or operational statement; see [`validation/RC_CHECKLIST.md`](validation/RC_CHECKLIST.md) and [`FINAL_PROJECT_STATE.md`](FINAL_PROJECT_STATE.md). `main` is at `bbd4c67` (#52, #53, #54 merged). The tag `v0.1.0-rc1` is suggested only and has not been created.
 
+**TAS Review Pack (2026-11-04, Issue #63, documentation only):** `docs/tas-review-pack/` builds the external-facing `Orbital_Edge_TAS_Review_Pack.pdf` (11 pages: concise proposal + technical validation brief) into git-ignored `dist/tas-review-pack/`. Numbers are read from committed run files and re-checked by `verify_review_pack.py`; evidence classes and limitations follow `validation/CLAIMS_REGISTER.md` and `validation/LIMITATIONS_REGISTER.md`. Owner review is required before external use.
+
 ### Capabilities
 
 | Capability | Where | Status | Evidence |
