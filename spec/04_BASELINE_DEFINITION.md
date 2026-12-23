@@ -48,7 +48,7 @@ All policies are non-preemptive within a window and re-chosen at every decision 
 
 Format: `poc/scenarios/mission_profiles/*.json` (schema `mission_profile.v0.1.0`). One file = one mission. Each parameter: `value`, `unit`, `definition`, `status ∈ {verified_public_fact, source_document_claim, to_be_obtained, tas_input_required}`, `source_ids`, `applicability`, `required_for_simulation`. A sourced status requires a value and ≥1 source ID; an unobtained status forbids a value (validated).
 
-| Profile | Recorded public parameters (sources) | Missing required (待取得 / to be obtained) |
+| Profile | Recorded public parameters (sources) | Missing required (to be obtained) |
 |---|---|---|
 | `L2_sentinel2` | Altitude 786 km (A-10); swath 290 km (A-10); revisit 5 d (A-09); real-time stream 490 Mbit/s (A-09); EDRS 1.8 Gbit/s (A-11); up to 90 min delay without relay (A-13); one L2A product 130,222,032 B (C-17, single sample) | `contact_windows`, `link_share_for_events`, `onboard_event_availability_latency` |
 | `L2_phisat2` | Launch 2024-08-16 (A-03); 510 km SSO (A-04); GSD 4.8 m (A-04; 4.75 m per C-24 — discrepancy noted); ~12 acquisitions/day (A-04); up to 45 min processing (A-04); S/X-band (A-04); PhiFireAI returns nothing when no fire (A-06) | `downlink_rate_bps`, `contact_windows`, `event_output_size_bytes`, `onboard_event_availability_latency` |
